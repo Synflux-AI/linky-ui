@@ -1,0 +1,179 @@
+import { cleanupDom, mountEl } from './_dom.js'
+import { afterEach, describe, expect, it } from 'bun:test'
+import { createToastStore } from '../src/core/toast.js'
+import { createVersionWatcher } from '../src/core/versionUpgrade.js'
+
+const { createApp, h, nextTick, ref } = await import('vue')
+const {
+  LkBadge, LkButton, LkInput, LkNotice, LkSegmented, LkSwitch, LkToastHost, LkVersionBanner,
+} = await import('../src/vue/index.js')
+
+const unmounts: Array<() => void> = []
+function mount(render: () => ReturnType<typeof h>) {
+  const root = mountEl()
+  const app = createApp({ render })
+  app.mount(root)
+  unmounts.push(() => app.unmount())
+  return root
+}
+
+afterEach(() => cleanupDom(unmounts))
+
+describe('Vue basic controls', () => {
+  it('renders LkButton variants, sizes, icon mode, and loading state', () => {
+    const root = mount(() => h('div', [
+      h(LkButton, null, () => 'Default'),
+      h(LkButton, { variant: 'primary' }, () => 'Primary'),
+      h(LkButton, { variant: 'ghost', size: 'sm' }, () => 'Ghost'),
+      h(LkButton, { variant: 'danger', loading: true }, () => 'Delete'),
+      h(LkButton, { icon: true, loading: true, 'aria-label': 'Refresh' }, () => 'R'),
+    ]))
+    const btns = root.querySelectorAll('button')
+    expect(btns[0]?.className).toContain('lk-btn--secondary')
+    expect(btns[1]?.className).toContain('lk-btn--primary')
+    expect(btns[2]?.className).toContain('lk-btn--ghost')
+    expect(btns[2]?.className).toContain('lk-btn--sm')
+    expect(btns[3]?.disabled).toBe(true)
+    expect(btns[3]?.getAttribute('aria-busy')).toBe('true')
+    expect(btns[3]?.querySelector('.lk-spinner')).not.toBeNull()
+    expect(btns[4]?.className).toContain('lk-btn--icon')
+    expect(btns[4]?.textContent).toBe('')
+    expect(btns[4]?.querySelector('.lk-spinner')).not.toBeNull()
+  })
+
+  it('renders LkBadge tones without status dots', () => {
+    const root = mount(() => h('div', [
+      h(LkBadge, null, () => 'Neutral'),
+      h(LkBadge, { tone: 'ok' }, () => 'Healthy'),
+    ]))
+    const badges = root.querySelectorAll('.lk-badge')
+    expect(badges[0]?.className).toContain('lk-badge--neutral')
+    expect(badges[1]?.className).toContain('lk-badge--ok')
+    expect(badges[1]?.children.length).toBe(0)
+  })
+
+  it('handles LkInput v-model, null values, invalid state, and anti-autofill toggle', async () => {
+    const val = ref<string | number | null>(null)
+    const ac = ref('off')
+    const root = mount(() => h(LkInput, {
+      modelValue: val.value, autocomplete: ac.value, invalid: true, placeholder: 'Name',
+      'onUpdate:modelValue': (v: string) => { val.value = v },
+    }))
+    const input = root.querySelector('input')!
+    expect(input.value).toBe('')
+    expect(input.className).toContain('lk-input--invalid')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-form-type']) {
+      expect(input.hasAttribute(attr)).toBe(true)
+    }
+    input.value = 'alice'
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+    expect(val.value).toBe('alice')
+
+    ac.value = 'email'
+    await nextTick()
+    for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-form-type']) {
+      expect(input.hasAttribute(attr)).toBe(false)
+    }
+  })
+
+  it('toggles LkSwitch and respects disabled', async () => {
+    const on = ref(false)
+    const disabled = ref(false)
+    const root = mount(() => h(LkSwitch, {
+      modelValue: on.value, disabled: disabled.value, label: 'Enable alerts',
+      'onUpdate:modelValue': (v: boolean) => { on.value = v },
+    }))
+    const btn = root.querySelector('button')!
+    expect(btn.getAttribute('role')).toBe('switch')
+    expect(btn.getAttribute('aria-checked')).toBe('false')
+    btn.click(); await nextTick()
+    expect(on.value).toBe(true)
+    expect(btn.getAttribute('aria-checked')).toBe('true')
+    expect(btn.className).toContain('is-checked')
+    disabled.value = true; await nextTick()
+    btn.click(); await nextTick()
+    expect(on.value).toBe(true)
+  })
+
+  it('supports LkSegmented default, plain, and disabled options', async () => {
+    const tab = ref<string | number>('a')
+    const root = mount(() => h(LkSegmented, {
+      modelValue: tab.value, plain: true, ariaLabel: 'Range',
+      options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C', disabled: true }],
+      'onUpdate:modelValue': (v: string | number) => { tab.value = v },
+    }))
+    const wrap = root.querySelector('.lk-segmented')!
+    expect(wrap.className).toContain('lk-segmented--plain')
+    const items = root.querySelectorAll('button')
+    expect(items[0]?.getAttribute('aria-pressed')).toBe('true')
+    items[2]?.click(); await nextTick()
+    expect(tab.value).toBe('a')
+    items[1]?.click(); await nextTick()
+    expect(tab.value).toBe('b')
+    expect(items[1]?.className).toContain('is-active')
+  })
+
+  it('renders LkNotice tones with appropriate aria roles', () => {
+    const root = mount(() => h('div', [
+      h(LkNotice, { tone: 'warn', title: 'Notice' }, () => 'Body text'),
+      h(LkNotice, { tone: 'err' }, () => 'Error text'),
+    ]))
+    const notices = root.querySelectorAll('.lk-notice')
+    expect(notices[0]?.getAttribute('role')).toBe('status')
+    expect(notices[0]?.querySelector('.lk-notice__title')?.textContent).toBe('Notice')
+    expect(notices[1]?.getAttribute('role')).toBe('alert')
+  })
+})
+
+describe('LkToastHost and LkVersionBanner', () => {
+  it('reacts to store updates, store swap, dismiss, and unsubscribes on unmount', async () => {
+    const storeA = createToastStore({ defaultDurationMs: 0 })
+    const storeB = createToastStore({ defaultDurationMs: 0 })
+    const active = ref(storeA)
+    const root = mountEl()
+    const app = createApp({ render: () => h(LkToastHost, { store: active.value, teleportTo: false }) })
+    app.mount(root)
+
+    storeA.ok('Saved'); await nextTick()
+    expect(root.querySelector('.lk-toast--ok .lk-toast__message')?.textContent).toBe('Saved')
+    ;(root.querySelector('.lk-toast__close') as HTMLButtonElement).click(); await nextTick()
+    expect(root.querySelectorAll('.lk-toast').length).toBe(0)
+
+    storeB.err('Failed')
+    active.value = storeB; await nextTick()
+    expect(root.querySelector('.lk-toast--err')?.getAttribute('role')).toBe('alert')
+
+    app.unmount()
+    expect(() => storeB.info('After unmount')).not.toThrow()
+  })
+
+  it('supports watcher-driven and controlled LkVersionBanner modes', async () => {
+    let reloads = 0
+    const watcher = createVersionWatcher({
+      currentVersion: '1.0.0', win: null, doc: null,
+      onReload: () => { reloads += 1 },
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: '1.1.0' }) }),
+    })
+    const events: string[] = []
+    const root = mount(() => h('div', [
+      h(LkVersionBanner, { watcher, isAdmin: true, onRefresh: () => events.push('w-refresh'), onDismiss: () => events.push('w-dismiss') }),
+      h(LkVersionBanner, { hasUpdate: true, latestVersion: '2.0.0', isAdmin: false, dismissible: false, onRefresh: () => events.push('c-refresh') }),
+    ]))
+    expect(root.querySelectorAll('.lk-version-bar').length).toBe(1)
+    expect(root.querySelector('.lk-version-bar__text')?.textContent).toBe('页面已升级，刷新后生效')
+    expect(root.querySelector('.lk-version-bar__dismiss')).toBeNull()
+
+    await watcher.checkNow(true); await nextTick()
+    const bars = root.querySelectorAll('.lk-version-bar')
+    expect(bars.length).toBe(2)
+    expect(bars[0]?.querySelector('.lk-version-bar__text')?.textContent).toBe('发现新版本 v1.1.0，刷新后生效')
+    ;(bars[0]?.querySelector('.lk-version-bar__action') as HTMLButtonElement).click()
+    expect(reloads).toBe(1)
+    ;(bars[0]?.querySelector('.lk-version-bar__dismiss') as HTMLButtonElement).click(); await nextTick()
+    expect(root.querySelectorAll('.lk-version-bar').length).toBe(1)
+    ;(root.querySelector('.lk-version-bar__action') as HTMLButtonElement).click()
+    expect(events).toEqual(['w-refresh', 'w-dismiss', 'c-refresh'])
+  })
+})
