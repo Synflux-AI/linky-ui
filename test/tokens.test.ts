@@ -156,6 +156,30 @@ describe('tokens CSS and JS sync', () => {
     expect(versionActionBlock).not.toMatch(/9999px|rounded-full/)
   })
 
+  it('validates src/vue/vue.css and dist/vue/vue.css redlines and zero global resets', () => {
+    const srcVueCss = readFileSync(join(process.cwd(), 'src', 'vue', 'vue.css'), 'utf8')
+    const distVueCss = readFileSync(join(process.cwd(), 'dist', 'vue', 'vue.css'), 'utf8')
+    expect(distVueCss.replace(/\r\n/g, '\n')).toBe(srcVueCss.replace(/\r\n/g, '\n'))
+    expect(srcVueCss.trimStart().startsWith("@import '../tokens/primitives.css';")).toBe(true)
+    expect(srcVueCss).toContain('.lk-spinner')
+    expect(srcVueCss).not.toMatch(/#000(?:000)?(?![0-9a-f])/i)
+    expect(srcVueCss).not.toMatch(/gradient/i)
+    expect(srcVueCss).not.toMatch(/prefers-color-scheme\s*:\s*dark|\.dark\b|data-theme\s*=\s*["']dark["']/i)
+    const actionBlock = srcVueCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(actionBlock).not.toMatch(/9999px|rounded-full/)
+
+    const withoutCommentsAndKeyframes = srcVueCss
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@keyframes\s+[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    for (const match of withoutCommentsAndKeyframes.matchAll(/([^{}]+)\{/g)) {
+      const prelude = (match[1] ?? '').trim()
+      if (!prelude || prelude.startsWith('@')) continue
+      for (const selector of prelude.split(',')) {
+        expect(selector.trim().startsWith('.lk-')).toBe(true)
+      }
+    }
+  })
+
   it('contains zero emoji or dingbat glyphs across src/, test/, and README.md', () => {
     const root = process.cwd()
     const files: string[] = ['README.md']

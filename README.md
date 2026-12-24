@@ -9,7 +9,7 @@ Shared design tokens, CSS primitives, and framework-agnostic utilities for Linky
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.1.0
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.2.0
 ```
 
 ## Usage
@@ -54,7 +54,49 @@ export function renderPage(nonce: string, body: string): string {
 const bannerText = formatVersionBannerText({ isAdmin: false })
 ```
 
-### 4. Pure TypeScript Core
+### 4. Vue 3 Components (`@linky/ui/vue`)
+
+Pre-compiled TypeScript `defineComponent` + `h()` render functions with zero Tailwind dependency and an optional `vue >= 3.4.0` peer dependency.
+
+Non-Tailwind Vue 3 + Vite:
+
+```css
+@import '@linky/ui/vue.css';
+```
+
+Tailwind CSS v4 + Vue 3:
+
+```css
+@import 'tailwindcss';
+@import '@linky/ui/theme.css';
+@import '@linky/ui/vue.css';
+```
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { createToastStore } from '@linky/ui/core/toast'
+import { LkButton, LkDialog, LkInput, LkToastHost, LkVersionBanner } from '@linky/ui/vue'
+
+const open = ref(false)
+const name = ref('')
+const toasts = createToastStore()
+</script>
+
+<template>
+  <LkVersionBanner :has-update="false" />
+  <LkButton variant="primary" @click="open = true">New Item</LkButton>
+  <LkDialog v-model:open="open" title="Create Item">
+    <LkInput v-model="name" placeholder="Name" />
+    <template #footer>
+      <LkButton variant="primary" @click="toasts.ok('Saved'); open = false">Save</LkButton>
+    </template>
+  </LkDialog>
+  <LkToastHost :store="toasts" />
+</template>
+```
+
+### 5. Pure TypeScript Core
 
 ```ts
 import { LINKY_TOKENS } from '@linky/ui/tokens'
@@ -74,6 +116,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/theme.css` | Tailwind CSS v4 `@theme` bridge |
 | `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn`, `.lk-segmented`, `.lk-badge`, `.lk-input`, `.lk-table`, `.lk-notice`, `.lk-empty`, `.lk-tabs`, `.lk-switch`, `.lk-version-bar`, `.lk-dialog`, `.lk-drawer`, and `.lk-toast` classes |
 | `@linky/ui/css` | Inlinable `TOKENS_CSS`, `PRIMITIVES_CSS`, and `THEME_CSS` string exports for Workers |
+| `@linky/ui/vue` | Pre-compiled Vue 3 components (`LkButton`, `LkBadge`, `LkInput`, `LkSwitch`, `LkSegmented`, `LkNotice`, `LkDialog`, `LkConfirmDialog`, `LkDrawer`, `LkToastHost`, `LkVersionBanner`) |
+| `@linky/ui/vue.css` | Standalone Vue component styles (imports `primitives.css`, no global resets) |
 | `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
 | `@linky/ui/core` | Barrel re-export of all core utilities |
 | `@linky/ui/core/overlay` | Drawer/dialog stack, body scroll lock, backdrop click guard |

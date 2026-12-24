@@ -1,0 +1,143 @@
+import { cleanupDom, mountEl } from './_dom.js'
+import { afterEach, describe, expect, it } from 'bun:test'
+import { getOverlayStackDepth } from '../src/core/overlayStack.js'
+
+const { createApp, h, nextTick, ref } = await import('vue')
+const { LkConfirmDialog, LkDialog, LkDrawer } = await import('../src/vue/index.js')
+
+const unmounts: Array<() => void> = []
+function mount(render: () => ReturnType<typeof h>) {
+  const root = mountEl()
+  const app = createApp({ render })
+  app.mount(root)
+  const unmount = () => app.unmount()
+  unmounts.push(unmount)
+  return { root, unmount }
+}
+
+function dispatchPointer(el: Element, type: string, x: number, y: number) {
+  const ev = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })
+  el.dispatchEvent(ev)
+}
+
+function dispatchEsc() {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+}
+
+afterEach(() => cleanupDom(unmounts))
+
+describe('LkDialog, LkConfirmDialog, and LkDrawer', () => {
+  it('teleports LkDialog, locks scroll, restores focus on close, and respects backdrop guard', async () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    const open = ref(false)
+    mount(() => h(LkDialog, {
+      open: open.value, title: 'Edit Item', width: '500px',
+      'onUpdate:open': (v: boolean) => { open.value = v },
+    }, {
+      default: () => h('p', 'Dialog body'),
+      footer: () => h('span', 'Footer'),
+    }))
+    expect(document.body.querySelector('.lk-dialog')).toBeNull()
+
+    open.value = true; await nextTick()
+    const backdrop = document.body.querySelector('.lk-backdrop')!
+    const dialog = document.body.querySelector('.lk-dialog') as HTMLElement
+    expect(dialog.getAttribute('role')).toBe('dialog')
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(dialog.style.width).toBe('500px')
+    expect(dialog.querySelector('svg')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    // Drag beyond 10px threshold keeps dialog open
+    dispatchPointer(backdrop, 'pointerdown', 10, 10)
+    dispatchPointer(backdrop, 'click', 30, 30)
+    await nextTick()
+    expect(open.value).toBe(true)
+
+    // Pointer starting inside panel keeps dialog open
+    dispatchPointer(dialog, 'pointerdown', 20, 20)
+    dispatchPointer(backdrop, 'click', 20, 20)
+    await nextTick()
+    expect(open.value).toBe(true)
+
+    // Valid backdrop click closes dialog and restores scroll + focus
+    dispatchPointer(backdrop, 'pointerdown', 10, 10)
+    dispatchPointer(backdrop, 'click', 14, 12)
+    await nextTick()
+    expect(open.value).toBe(false)
+    expect(document.body.style.overflow).toBe('')
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('closes only the topmost stacked overlay on Escape and cleans up on unmount', async () => {
+    const drawerOpen = ref(true)
+    const dialogOpen = ref(true)
+    const { unmount } = mount(() => h('div', [
+      h(LkDrawer, {
+        open: drawerOpen.value, title: 'Details', size: 'wide', mobileFullScreen: true,
+        'onUpdate:open': (v: boolean) => { drawerOpen.value = v },
+      }, () => 'Drawer body'),
+      h(LkDialog, {
+        open: dialogOpen.value, title: 'Confirm',
+        'onUpdate:open': (v: boolean) => { dialogOpen.value = v },
+      }, () => 'Nested dialog'),
+    ]))
+    await nextTick()
+    const drawer = document.body.querySelector('.lk-drawer') as HTMLElement
+    expect(drawer.className).toContain('lk-drawer--wide')
+    expect(drawer.className).toContain('lk-drawer--mobile-full')
+    expect(getOverlayStackDepth()).toBe(2)
+    expect(document.body.style.overflow).toBe('hidden')
+
+    dispatchEsc(); await nextTick()
+    expect(dialogOpen.value).toBe(false)
+    expect(drawerOpen.value).toBe(true)
+    expect(getOverlayStackDepth()).toBe(1)
+    expect(document.body.style.overflow).toBe('hidden')
+
+    // Unmounting while drawer is still open must release scroll lock and stack
+    unmount()
+    expect(getOverlayStackDepth()).toBe(0)
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('handles LkConfirmDialog danger, loading, confirm, and cancel', async () => {
+    const open = ref(true)
+    const loading = ref(false)
+    const events: string[] = []
+    mount(() => h(LkConfirmDialog, {
+      open: open.value, title: 'Delete record', message: 'Cannot be undone',
+      danger: true, loading: loading.value,
+      'onUpdate:open': (v: boolean) => { open.value = v },
+      onConfirm: () => events.push('confirm'),
+      onCancel: () => events.push('cancel'),
+    }))
+    await nextTick()
+    const buttons = document.body.querySelectorAll('.lk-dialog__footer button')
+    expect(buttons[0]?.textContent).toBe('取消')
+    expect(buttons[1]?.textContent).toBe('确认')
+    expect(buttons[1]?.className).toContain('lk-btn--danger')
+    ;(buttons[1] as HTMLButtonElement).click()
+    expect(events).toEqual(['confirm'])
+
+    loading.value = true; await nextTick()
+    expect(document.body.querySelector('.lk-overlay-close')).toBeNull()
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(true)
+    dispatchEsc(); await nextTick()
+    expect(open.value).toBe(true)
+
+    loading.value = false; await nextTick()
+    ;(buttons[0] as HTMLButtonElement).click(); await nextTick()
+    expect(open.value).toBe(false)
+    expect(events).toEqual(['confirm', 'cancel'])
+  })
+
+  it('supports inline rendering when teleportTo is false', async () => {
+    const { root } = mount(() => h(LkDialog, { open: true, title: 'Inline', teleportTo: false }, () => 'Inside root'))
+    await nextTick()
+    expect(root.querySelector('.lk-dialog')).not.toBeNull()
+  })
+})
