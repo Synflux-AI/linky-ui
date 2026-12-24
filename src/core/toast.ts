@@ -35,16 +35,26 @@ export interface ToastStore {
   subscribe(fn: (items: readonly ToastItem[]) => void): () => void
 }
 
+const MAX_TIMER_DELAY_MS = 2_147_483_647
+const EMPTY_ITEMS: readonly ToastItem[] = Object.freeze([])
+
+function sanitizeDuration(value: number | undefined, fallback: number): number {
+  if (value === undefined) return fallback
+  if (value === Number.POSITIVE_INFINITY) return 0
+  if (!Number.isFinite(value)) return fallback
+  return value <= 0 ? 0 : Math.min(value, MAX_TIMER_DELAY_MS)
+}
+
 /** Framework-agnostic toast queue with bounded eviction and injectable timers. */
 export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
-  const defaultDurationMs = options.defaultDurationMs ?? 3500
-  const maxItems = Math.max(1, Math.floor(options.maxItems ?? 5))
+  const defaultDurationMs = sanitizeDuration(options.defaultDurationMs, 3500)
+  const maxItems = Number.isFinite(options.maxItems) ? Math.max(1, Math.floor(options.maxItems!)) : 5
   const now = options.now ?? (() => Date.now())
   const setTimer = options.setTimer ?? ((fn, ms) => globalThis.setTimeout(fn, ms))
   const clearTimer = options.clearTimer ?? ((h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>))
 
   let seq = 0
-  let items: ToastItem[] = []
+  let items: readonly ToastItem[] = EMPTY_ITEMS
   const timers = new Map<string, unknown>()
   const listeners = new Set<(next: readonly ToastItem[]) => void>()
 
@@ -63,22 +73,22 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
     cancelTimer(id)
     const next = items.filter((item) => item.id !== id)
     if (next.length === items.length) return
-    items = next
+    items = next.length === 0 ? EMPTY_ITEMS : Object.freeze(next)
     emit()
   }
 
   const push = (input: string | ToastPushInput): string => {
     const data: ToastPushInput = typeof input === 'string' ? { message: input } : input
     const id = data.id ?? `lk-toast-${++seq}`
-    const durationMs = data.durationMs ?? defaultDurationMs
+    const durationMs = sanitizeDuration(data.durationMs, defaultDurationMs)
     cancelTimer(id)
     const next = items.filter((item) => item.id !== id)
     while (next.length >= maxItems) {
       const evicted = next.shift()
       if (evicted) cancelTimer(evicted.id)
     }
-    next.push({ id, message: data.message, tone: data.tone ?? 'info', durationMs, createdAt: now() })
-    items = next
+    next.push(Object.freeze({ id, message: data.message, tone: data.tone ?? 'info', durationMs, createdAt: now() }))
+    items = Object.freeze(next)
     if (durationMs > 0) timers.set(id, setTimer(() => dismiss(id), durationMs))
     emit()
     return id
@@ -95,7 +105,7 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       for (const handle of timers.values()) clearTimer(handle)
       timers.clear()
       if (items.length === 0) return
-      items = []
+      items = EMPTY_ITEMS
       emit()
     },
     getItems: () => items,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 import {
   createVersionWatcher,
   formatVersionBannerText,
@@ -120,22 +120,31 @@ describe('createVersionWatcher', () => {
 
     const flush = async () => { for (let i = 0; i < 4; i += 1) await Promise.resolve() }
     watcher.start(); watcher.start()
-    expect([w.intervalCount, d.listenerCount]).toEqual([1, 1])
+    expect([w.intervalCount, d.listenerCount, w.listenerCount('focus')]).toEqual([1, 1, 1])
     await watcher.checkNow(false)
     ts += 30_000; d.setVisibility('visible'); await flush()
     expect(calls).toBe(1)
-    ts += 30_000; d.setVisibility('visible'); await flush()
+    w.dispatch('focus', {}); await flush()
+    expect(calls).toBe(1)
+    ts += 30_000; w.dispatch('focus', {}); await flush()
     expect(calls).toBe(2)
     w.tick(); await flush()
     expect(calls).toBe(3)
     watcher.reload()
     expect(w.reloads).toBe(1)
     watcher.stop()
-    expect([w.intervalCount, d.listenerCount]).toEqual([0, 0])
+    expect([w.intervalCount, d.listenerCount, w.listenerCount('focus')]).toEqual([0, 0, 0])
 
-    const ssr = createVersionWatcher({ win: null, doc: null })
-    expect(await ssr.checkNow(true)).toBe(false)
-    ssr.start(); ssr.reload(); ssr.stop()
+    const intervalSpy = spyOn(globalThis, 'setInterval')
+    try {
+      const ssr = createVersionWatcher({ win: null, doc: null })
+      const ssrVer = createVersionWatcher({ currentVersion: '1.0.0', win: null, doc: null, fetchFn: async () => ({ ok: true, json: async () => ({ version: '1.0.0' }) }) })
+      expect(await ssr.checkNow(true)).toBe(false)
+      ssr.start(); ssrVer.start(); ssr.reload(); ssr.stop(); ssrVer.stop()
+      expect(intervalSpy).not.toHaveBeenCalled()
+    } finally {
+      intervalSpy.mockRestore()
+    }
   })
 })
 
@@ -156,11 +165,16 @@ describe('installChunkRecovery', () => {
     ts += 5_000
     w.dispatch('unhandledrejection', { reason: new Error('unrelated') })
     expect(w.reloads).toBe(1)
-    for (const msg of ['Failed to fetch dynamically imported module: /a.js', 'Importing a module script failed.', 'Loading chunk 9 failed.']) {
+    for (const msg of [
+      'Failed to fetch dynamically imported module: /a.js',
+      'Importing a module script failed.',
+      'error loading dynamically imported module: /x.js',
+      'Loading chunk 9 failed.',
+    ]) {
       w.dispatch('unhandledrejection', { reason: { message: msg } })
       ts += 10_000
     }
-    expect(w.reloads).toBe(4)
+    expect(w.reloads).toBe(5)
     stop()
     expect([w.listenerCount('vite:preloadError'), w.listenerCount('unhandledrejection')]).toEqual([0, 0])
 

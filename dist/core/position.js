@@ -13,12 +13,15 @@ export function computePopoverPosition(anchor, panel, viewport, options = {}) {
     const chosenSide = panel.height > spacePreferred && spaceOpposite > spacePreferred
         ? (preferredSide === 'bottom' ? 'top' : 'bottom')
         : preferredSide;
-    const maxHeight = Math.max(0, chosenSide === 'bottom' ? spaceBelow : spaceAbove);
-    const rawTop = chosenSide === 'bottom' ? anchorBottom + offset : anchor.top - offset - panel.height;
+    const maxViewportHeight = Math.max(0, viewport.height - padding * 2);
+    const maxHeight = Math.max(0, Math.min(chosenSide === 'bottom' ? spaceBelow : spaceAbove, maxViewportHeight));
+    const effectiveHeight = Math.min(panel.height, maxHeight);
+    const rawTop = chosenSide === 'bottom' ? anchorBottom + offset : anchor.top - offset - effectiveHeight;
+    const maxTop = Math.max(padding, viewport.height - effectiveHeight - padding);
     const rawLeft = align === 'start' ? anchor.left : anchorRight - panel.width;
     const maxLeft = Math.max(padding, viewport.width - panel.width - padding);
     return {
-        top: Math.max(padding, rawTop),
+        top: Math.min(Math.max(rawTop, padding), maxTop),
         left: Math.min(Math.max(rawLeft, padding), maxLeft),
         placement: `${chosenSide}-${align}`,
         maxHeight,

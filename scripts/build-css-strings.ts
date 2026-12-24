@@ -9,9 +9,13 @@ function readNormalized(filename: string): string {
   return readFileSync(join(srcDir, filename), 'utf8').replace(/\r\n/g, '\n')
 }
 
+function stripTokensImport(css: string): string {
+  return css.replace(/^\s*@import\s+['"]\.\/tokens\.css['"];\s*\n*/, '')
+}
+
 const tokensCss = readNormalized('tokens.css')
-const primitivesCss = readNormalized('primitives.css')
-const themeCss = readNormalized('theme.css')
+const primitivesCss = stripTokensImport(readNormalized('primitives.css'))
+const themeCss = stripTokensImport(readNormalized('theme.css'))
 
 mkdirSync(outDir, { recursive: true })
 

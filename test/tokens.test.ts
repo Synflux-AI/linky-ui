@@ -112,10 +112,15 @@ describe('tokens CSS and JS sync', () => {
     expect(primitivesCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
   })
 
-  it('exports exact LF-normalized CSS strings from dist/tokens/css.js', () => {
+  it('exports LF-normalized inline CSS strings without @import in dist/tokens/css.js', () => {
+    const strip = (s: string) => s.replace(/\r\n/g, '\n').replace(/^\s*@import\s+['"]\.\/tokens\.css['"];\s*\n*/, '')
     expect(TOKENS_CSS).toBe(tokensCss.replace(/\r\n/g, '\n'))
-    expect(PRIMITIVES_CSS).toBe(primitivesCss.replace(/\r\n/g, '\n'))
-    expect(THEME_CSS).toBe(themeCss.replace(/\r\n/g, '\n'))
+    expect(PRIMITIVES_CSS).toBe(strip(primitivesCss))
+    expect(THEME_CSS).toBe(strip(themeCss))
+    expect(PRIMITIVES_CSS).not.toMatch(/@import\b/i)
+    expect(THEME_CSS).not.toMatch(/@import\b/i)
+    expect(PRIMITIVES_CSS).toContain('.lk-card')
+    expect(THEME_CSS).toContain('@theme')
   })
 
   it('enforces notice, version bar, and primitive class redlines', () => {
@@ -129,10 +134,17 @@ describe('tokens CSS and JS sync', () => {
       '.lk-backdrop',
       '.lk-dialog',
       '.lk-drawer',
+      '.lk-drawer__title',
       '.lk-toast-stack',
     ]
     for (const cls of requiredClasses) {
       expect(primitivesCss).toContain(cls)
+    }
+
+    const baseToastIdx = primitivesCss.search(/\.lk-toast\s*\{/)
+    expect(baseToastIdx).toBeGreaterThan(-1)
+    for (const mod of ['.lk-toast--info', '.lk-toast--ok', '.lk-toast--warn', '.lk-toast--err']) {
+      expect(primitivesCss.indexOf(mod)).toBeGreaterThan(baseToastIdx)
     }
 
     const noticeBlock = primitivesCss.match(/\.lk-notice\s*\{([^}]*)\}/)?.[1] ?? ''

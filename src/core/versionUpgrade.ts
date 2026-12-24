@@ -72,7 +72,7 @@ export interface ChunkRecoveryOptions {
   onReload?: () => void
 }
 
-const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i
+const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i
 
 const trimVersion = (value: string | null | undefined): string | null => {
   const s = typeof value === 'string' ? value.trim() : ''
@@ -107,13 +107,14 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   const url = options.url ?? '/version.json'
   const pollIntervalMs = options.pollIntervalMs ?? 300_000
   const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000
-  const fetchImpl = options.fetchFn ?? (typeof fetch !== 'undefined' ? fetch : undefined)
+  const fetchImpl: VersionFetchFn | undefined =
+    options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined)
   const now = options.now ?? (() => Date.now())
   const onReload = options.onReload ?? (() => win?.location?.reload?.())
 
   let state: VersionState = { currentVersion, latestVersion: null, hasUpdate: false, dismissed: false }
   const listeners = new Set<(next: VersionState) => void>()
-  let timer: unknown = null
+  let clearTimerFn: (() => void) | null = null
   let inFlight: Promise<boolean> | null = null
   let lastCheckAt: number | null = null
   let started = false
@@ -125,6 +126,9 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
 
   const onVisibilityChange = () => {
     if (doc?.visibilityState !== 'hidden') void checkNow(false)
+  }
+  const onFocus = () => {
+    void checkNow(false)
   }
 
   async function runCheck(): Promise<boolean> {
@@ -160,24 +164,30 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
 
   return {
     start() {
-      if (started) return
+      if (started || !state.currentVersion || !fetchImpl || (!win && !doc)) return
       started = true
-      if (pollIntervalMs > 0) {
-        timer = win?.setInterval
-          ? win.setInterval(() => void checkNow(true), pollIntervalMs)
-          : globalThis.setInterval(() => void checkNow(true), pollIntervalMs)
+      if (win && pollIntervalMs > 0) {
+        if (win.setInterval) {
+          const handle = win.setInterval(() => void checkNow(true), pollIntervalMs)
+          clearTimerFn = () => {
+            if (win.clearInterval) win.clearInterval(handle)
+            else globalThis.clearInterval(handle as ReturnType<typeof setInterval>)
+          }
+        } else {
+          const handle = globalThis.setInterval(() => void checkNow(true), pollIntervalMs)
+          clearTimerFn = () => { globalThis.clearInterval(handle) }
+        }
       }
       doc?.addEventListener?.('visibilitychange', onVisibilityChange)
+      win?.addEventListener?.('focus', onFocus)
     },
     stop() {
       if (!started) return
       started = false
-      if (timer !== null) {
-        if (win?.clearInterval) win.clearInterval(timer)
-        else globalThis.clearInterval(timer as ReturnType<typeof setInterval>)
-        timer = null
-      }
+      clearTimerFn?.()
+      clearTimerFn = null
       doc?.removeEventListener?.('visibilitychange', onVisibilityChange)
+      win?.removeEventListener?.('focus', onFocus)
     },
     checkNow,
     dismiss() {

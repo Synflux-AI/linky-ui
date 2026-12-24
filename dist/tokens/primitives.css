@@ -297,16 +297,16 @@
   border: 1px solid var(--lk-border); border-radius: var(--lk-radius-control);
   color: var(--lk-ink); font-family: var(--lk-font-sans); font-size: 13px; line-height: 1.45;
 }
-.lk-notice--info, .lk-toast--info {
+.lk-notice--info {
   background: var(--lk-primary-50); border-color: var(--lk-primary-200); color: var(--lk-primary-700);
 }
-.lk-notice--warn, .lk-toast--warn {
+.lk-notice--warn {
   background: var(--lk-warn-soft); border-color: var(--lk-warn-border); color: var(--lk-warn);
 }
 .lk-notice--alert {
   background: var(--lk-alert-soft); border-color: var(--lk-alert-border); color: var(--lk-alert);
 }
-.lk-notice--err, .lk-toast--err {
+.lk-notice--err {
   background: var(--lk-err-soft); border-color: var(--lk-err-border); color: var(--lk-err);
 }
 .lk-notice__title { margin: 0 0 2px; font-weight: 600; }
@@ -397,7 +397,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 14px 16px; border-bottom: 1px solid var(--lk-border);
 }
-.lk-dialog__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--lk-ink-strong); }
+.lk-dialog__title, .lk-drawer__title { margin: 0; font-size: 15px; font-weight: 600; color: var(--lk-ink-strong); }
 .lk-dialog__body, .lk-drawer__body { flex: 1 1 auto; overflow-y: auto; padding: 16px; }
 .lk-dialog__footer, .lk-drawer__footer {
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
@@ -428,6 +428,7 @@
   border-radius: var(--lk-radius-control); box-shadow: var(--lk-shadow-popover);
   font-family: var(--lk-font-sans); font-size: 13px; line-height: 1.4; color: var(--lk-ink);
 }
-.lk-toast--ok {
-  background: var(--lk-ok-soft); border-color: var(--lk-ok-border); color: var(--lk-ok);
-}
+.lk-toast--info { background: var(--lk-primary-50); border-color: var(--lk-primary-200); color: var(--lk-primary-700); }
+.lk-toast--ok { background: var(--lk-ok-soft); border-color: var(--lk-ok-border); color: var(--lk-ok); }
+.lk-toast--warn { background: var(--lk-warn-soft); border-color: var(--lk-warn-border); color: var(--lk-warn); }
+.lk-toast--err { background: var(--lk-err-soft); border-color: var(--lk-err-border); color: var(--lk-err); }
