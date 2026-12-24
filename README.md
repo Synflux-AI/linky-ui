@@ -39,7 +39,22 @@ Import the standalone token variables and optional compact `.lk-*` primitives (n
 </div>
 ```
 
-### 3. Pure TypeScript Core
+### 3. Pure Cloudflare Workers (`<style nonce="...">`)
+
+Use `@linky/ui/css` to inline design tokens and compact primitives without Vite or runtime `node:fs`:
+
+```ts
+import { TOKENS_CSS, PRIMITIVES_CSS } from '@linky/ui/css'
+import { formatVersionBannerText } from '@linky/ui/core/version'
+
+export function renderPage(nonce: string, body: string): string {
+  return `<style nonce="${nonce}">${TOKENS_CSS}\n${PRIMITIVES_CSS}</style>${body}`
+}
+
+const bannerText = formatVersionBannerText({ isAdmin: false })
+```
+
+### 4. Pure TypeScript Core
 
 ```ts
 import { LINKY_TOKENS } from '@linky/ui/tokens'
@@ -57,7 +72,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | --- | --- |
 | `@linky/ui/tokens.css` | Pure `:root` CSS custom properties (`--lk-*`) |
 | `@linky/ui/theme.css` | Tailwind CSS v4 `@theme` bridge |
-| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn`, `.lk-segmented`, `.lk-badge`, `.lk-input` classes |
+| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn`, `.lk-segmented`, `.lk-badge`, `.lk-input`, `.lk-table`, `.lk-notice`, `.lk-empty`, `.lk-tabs`, `.lk-switch`, `.lk-version-bar`, `.lk-dialog`, `.lk-drawer`, and `.lk-toast` classes |
+| `@linky/ui/css` | Inlinable `TOKENS_CSS`, `PRIMITIVES_CSS`, and `THEME_CSS` string exports for Workers |
 | `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
 | `@linky/ui/core` | Barrel re-export of all core utilities |
 | `@linky/ui/core/overlay` | Drawer/dialog stack, body scroll lock, backdrop click guard |
@@ -66,6 +82,9 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/palette` | Chart series palette, warm error ramp, semantic color map |
 | `@linky/ui/core/fmt` | USD cost, compact count/token formatting, floored cache hit rate |
 | `@linky/ui/core/no-emoji` | Regexes and scanner for disallowing emoji and UI dingbat glyphs |
+| `@linky/ui/core/version` | Version manifest polling, role-aware upgrade copy, and chunk error recovery |
+| `@linky/ui/core/toast` | Bounded toast notification store with injectable timers |
+| `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
 
 ## Development
 

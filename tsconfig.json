@@ -12,5 +12,5 @@
     "newLine": "lf",
     "noEmit": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "scripts"]
 }

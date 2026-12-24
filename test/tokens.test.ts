@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
+import { PRIMITIVES_CSS, THEME_CSS, TOKENS_CSS } from '../dist/tokens/css.js'
+import { findDisallowedEmoji } from '../src/core/noEmoji.js'
 import { LINKY_TOKENS } from '../src/tokens/index.js'
 
 const tokensDir = join(process.cwd(), 'src', 'tokens')
@@ -108,5 +110,67 @@ describe('tokens CSS and JS sync', () => {
     }
 
     expect(primitivesCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
+  })
+
+  it('exports LF-normalized inline CSS strings without @import in dist/tokens/css.js', () => {
+    const strip = (s: string) => s.replace(/\r\n/g, '\n').replace(/^\s*@import\s+['"]\.\/tokens\.css['"];\s*\n*/, '')
+    expect(TOKENS_CSS).toBe(tokensCss.replace(/\r\n/g, '\n'))
+    expect(PRIMITIVES_CSS).toBe(strip(primitivesCss))
+    expect(THEME_CSS).toBe(strip(themeCss))
+    expect(PRIMITIVES_CSS).not.toMatch(/@import\b/i)
+    expect(THEME_CSS).not.toMatch(/@import\b/i)
+    expect(PRIMITIVES_CSS).toContain('.lk-card')
+    expect(THEME_CSS).toContain('@theme')
+  })
+
+  it('enforces notice, version bar, and primitive class redlines', () => {
+    const requiredClasses = [
+      '.lk-table-wrap',
+      '.lk-notice',
+      '.lk-empty',
+      '.lk-tabs',
+      '.lk-switch',
+      '.lk-version-bar',
+      '.lk-backdrop',
+      '.lk-dialog',
+      '.lk-drawer',
+      '.lk-drawer__title',
+      '.lk-toast-stack',
+    ]
+    for (const cls of requiredClasses) {
+      expect(primitivesCss).toContain(cls)
+    }
+
+    const baseToastIdx = primitivesCss.search(/\.lk-toast\s*\{/)
+    expect(baseToastIdx).toBeGreaterThan(-1)
+    for (const mod of ['.lk-toast--info', '.lk-toast--ok', '.lk-toast--warn', '.lk-toast--err']) {
+      expect(primitivesCss.indexOf(mod)).toBeGreaterThan(baseToastIdx)
+    }
+
+    const noticeBlock = primitivesCss.match(/\.lk-notice\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(noticeBlock).toMatch(/border:\s*1px\s+solid/)
+    expect(noticeBlock).not.toMatch(/border-left/)
+
+    const versionActionBlock = primitivesCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(versionActionBlock).toContain('border-radius: var(--lk-radius-control)')
+    expect(versionActionBlock).not.toMatch(/9999px|rounded-full/)
+  })
+
+  it('contains zero emoji or dingbat glyphs across src/, test/, and README.md', () => {
+    const root = process.cwd()
+    const files: string[] = ['README.md']
+    for (const dir of ['src', 'test']) {
+      for (const rel of readdirSync(join(root, dir), { recursive: true }) as string[]) {
+        if (/\.(ts|css)$/.test(rel)) files.push(join(dir, rel))
+      }
+    }
+    const offenders: string[] = []
+    for (const rel of files) {
+      const content = readFileSync(join(root, rel), 'utf8')
+      for (const hit of findDisallowedEmoji(content)) {
+        offenders.push(`${rel}:${hit.line}:${hit.column} ${hit.codePoint}`)
+      }
+    }
+    expect(offenders).toEqual([])
   })
 })

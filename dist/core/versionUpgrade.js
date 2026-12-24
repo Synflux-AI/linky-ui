@@ -1,0 +1,198 @@
+const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i;
+const trimVersion = (value) => {
+    const s = typeof value === 'string' ? value.trim() : '';
+    return s.length > 0 ? s : null;
+};
+const resolveDoc = (doc) => doc === undefined ? (typeof document !== 'undefined' ? document : null) : doc;
+const resolveWin = (win) => win === undefined ? (typeof window !== 'undefined' ? window : null) : win;
+/** Formats upgrade banner copy with version detail restricted to admins. */
+export function formatVersionBannerText({ isAdmin, latestVersion }) {
+    if (isAdmin) {
+        const normalized = trimVersion(latestVersion)?.replace(/^[vV]+/, '') ?? '';
+        if (normalized)
+            return `发现新版本 v${normalized}，刷新后生效`;
+    }
+    return '页面已升级，刷新后生效';
+}
+/** Reads `<meta name="app-version">` trimmed content, or `null` outside a matching DOM. */
+export function readMetaVersion(doc) {
+    return trimVersion(resolveDoc(doc)?.querySelector?.('meta[name="app-version"]')?.getAttribute('content'));
+}
+/** Polls a version manifest and notifies subscribers when a different version is deployed. */
+export function createVersionWatcher(options = {}) {
+    const doc = resolveDoc(options.doc);
+    const win = resolveWin(options.win);
+    const currentVersion = options.currentVersion === undefined ? readMetaVersion(doc) : trimVersion(options.currentVersion);
+    const url = options.url ?? '/version.json';
+    const pollIntervalMs = options.pollIntervalMs ?? 300_000;
+    const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000;
+    const fetchImpl = options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined);
+    const now = options.now ?? (() => Date.now());
+    const onReload = options.onReload ?? (() => win?.location?.reload?.());
+    let state = { currentVersion, latestVersion: null, hasUpdate: false, dismissed: false };
+    const listeners = new Set();
+    let clearTimerFn = null;
+    let inFlight = null;
+    let lastCheckAt = null;
+    let started = false;
+    const emit = () => {
+        const snapshot = { ...state };
+        for (const listener of [...listeners])
+            listener(snapshot);
+    };
+    const onVisibilityChange = () => {
+        if (doc?.visibilityState !== 'hidden')
+            void checkNow(false);
+    };
+    const onFocus = () => {
+        void checkNow(false);
+    };
+    async function runCheck() {
+        if (!fetchImpl || !state.currentVersion)
+            return false;
+        try {
+            const res = await fetchImpl(url, { cache: 'no-store' });
+            if (!res.ok)
+                return state.hasUpdate;
+            const fetched = trimVersion((await res.json())?.version);
+            if (!fetched)
+                return state.hasUpdate;
+            const hasUpdate = fetched !== state.currentVersion;
+            const dismissed = hasUpdate && state.latestVersion === fetched ? state.dismissed : false;
+            if (fetched !== state.latestVersion || hasUpdate !== state.hasUpdate || dismissed !== state.dismissed) {
+                state = { ...state, latestVersion: fetched, hasUpdate, dismissed };
+                emit();
+            }
+            return state.hasUpdate;
+        }
+        catch {
+            return state.hasUpdate;
+        }
+    }
+    function checkNow(force = false) {
+        if (!state.currentVersion || !fetchImpl)
+            return Promise.resolve(false);
+        if (inFlight)
+            return inFlight;
+        const ts = now();
+        if (!force && lastCheckAt !== null && ts - lastCheckAt < visibilityThrottleMs) {
+            return Promise.resolve(state.hasUpdate);
+        }
+        lastCheckAt = ts;
+        inFlight = runCheck().finally(() => { inFlight = null; });
+        return inFlight;
+    }
+    return {
+        start() {
+            if (started || !state.currentVersion || !fetchImpl || (!win && !doc))
+                return;
+            started = true;
+            if (win && pollIntervalMs > 0) {
+                if (win.setInterval) {
+                    const handle = win.setInterval(() => void checkNow(true), pollIntervalMs);
+                    clearTimerFn = () => {
+                        if (win.clearInterval)
+                            win.clearInterval(handle);
+                        else
+                            globalThis.clearInterval(handle);
+                    };
+                }
+                else {
+                    const handle = globalThis.setInterval(() => void checkNow(true), pollIntervalMs);
+                    clearTimerFn = () => { globalThis.clearInterval(handle); };
+                }
+            }
+            doc?.addEventListener?.('visibilitychange', onVisibilityChange);
+            win?.addEventListener?.('focus', onFocus);
+        },
+        stop() {
+            if (!started)
+                return;
+            started = false;
+            clearTimerFn?.();
+            clearTimerFn = null;
+            doc?.removeEventListener?.('visibilitychange', onVisibilityChange);
+            win?.removeEventListener?.('focus', onFocus);
+        },
+        checkNow,
+        dismiss() {
+            if (!state.hasUpdate || state.dismissed)
+                return;
+            state = { ...state, dismissed: true };
+            emit();
+        },
+        reload: () => onReload(),
+        getState: () => ({ ...state }),
+        subscribe(fn) {
+            listeners.add(fn);
+            return () => { listeners.delete(fn); };
+        },
+    };
+}
+/** Reloads once on stale dynamic-import chunk failures with a cooldown guard. */
+export function installChunkRecovery(options = {}) {
+    const win = resolveWin(options.win);
+    if (!win?.addEventListener)
+        return () => { };
+    const cooldownMs = options.cooldownMs ?? 10_000;
+    const storageKey = options.storageKey ?? 'lk:chunk-reload-at';
+    const now = options.now ?? (() => Date.now());
+    let storage = options.storage ?? null;
+    if (options.storage === undefined) {
+        try {
+            storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+        }
+        catch {
+            storage = null;
+        }
+    }
+    const onReload = options.onReload ?? (() => win.location?.reload?.());
+    let memoryLastReload = null;
+    const triggerReload = (preventDefault) => {
+        const ts = now();
+        let last = memoryLastReload;
+        if (storage) {
+            try {
+                const stored = Number(storage.getItem(storageKey));
+                if (Number.isFinite(stored) && stored > 0)
+                    last = last === null ? stored : Math.max(last, stored);
+            }
+            catch {
+                // Ignore storage read errors in restricted browsing modes.
+            }
+        }
+        if (last !== null && ts - last < cooldownMs)
+            return;
+        preventDefault?.();
+        memoryLastReload = ts;
+        if (storage) {
+            try {
+                storage.setItem(storageKey, String(ts));
+            }
+            catch {
+                // Ignore storage write errors; memory fallback still guards this tab.
+            }
+        }
+        onReload();
+    };
+    const onPreloadError = (event) => {
+        const prevent = event && typeof event === 'object' ? event.preventDefault : undefined;
+        triggerReload(typeof prevent === 'function' ? () => prevent.call(event) : undefined);
+    };
+    const onUnhandledRejection = (event) => {
+        const reason = event && typeof event === 'object' ? event.reason : undefined;
+        const msg = typeof reason === 'string'
+            ? reason
+            : reason && typeof reason === 'object' && 'message' in reason
+                ? String(reason.message ?? '')
+                : '';
+        if (CHUNK_ERROR_RE.test(msg))
+            triggerReload();
+    };
+    win.addEventListener('vite:preloadError', onPreloadError);
+    win.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => {
+        win.removeEventListener?.('vite:preloadError', onPreloadError);
+        win.removeEventListener?.('unhandledrejection', onUnhandledRejection);
+    };
+}
