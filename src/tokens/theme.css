@@ -1,0 +1,52 @@
+@import './tokens.css';
+
+/* Tailwind CSS v4 bridge: consumers import Tailwind before this file. */
+@theme {
+  --color-canvas: var(--lk-canvas);
+  --color-surface: var(--lk-surface);
+  --color-surface-muted: var(--lk-surface-muted);
+  --color-soft-border: var(--lk-border);
+  --color-border-strong: var(--lk-border-strong);
+
+  --color-ink-strong: var(--lk-ink-strong);
+  --color-ink: var(--lk-ink);
+  --color-ink-2: var(--lk-ink-2);
+  --color-ink-3: var(--lk-ink-3);
+  --color-ink-4: var(--lk-ink-4);
+
+  --color-primary-50: var(--lk-primary-50);
+  --color-primary-100: var(--lk-primary-100);
+  --color-primary-200: var(--lk-primary-200);
+  --color-primary-300: var(--lk-primary-300);
+  --color-primary-400: var(--lk-primary-400);
+  --color-primary-500: var(--lk-primary-500);
+  --color-primary-600: var(--lk-primary-600);
+  --color-primary-700: var(--lk-primary-700);
+  --color-primary-800: var(--lk-primary-800);
+  --color-primary-900: var(--lk-primary-900);
+  --color-primary-950: var(--lk-primary-950);
+
+  --color-ok: var(--lk-ok);
+  --color-ok-soft: var(--lk-ok-soft);
+  --color-warn: var(--lk-warn);
+  --color-warn-soft: var(--lk-warn-soft);
+  --color-alert: var(--lk-alert);
+  --color-alert-soft: var(--lk-alert-soft);
+  --color-err: var(--lk-err);
+  --color-err-strong: var(--lk-err-strong);
+  --color-err-soft: var(--lk-err-soft);
+
+  --font-sans: var(--lk-font-sans);
+  --font-body: var(--lk-font-sans);
+  --font-display: var(--lk-font-sans);
+  --font-mono: var(--lk-font-mono);
+
+  --radius-control: var(--lk-radius-control);
+  --radius-card: var(--lk-radius-card);
+  --radius-dialog: var(--lk-radius-dialog);
+
+  --shadow-segment: var(--lk-shadow-segment);
+  --shadow-card: var(--lk-shadow-card);
+  --shadow-popover: var(--lk-shadow-popover);
+  --shadow-modal: var(--lk-shadow-modal);
+}
