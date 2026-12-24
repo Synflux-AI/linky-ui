@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'bun:test'
+import { LINKY_TOKENS } from '../src/tokens/index.js'
+
+const tokensDir = join(process.cwd(), 'src', 'tokens')
+const tokensCss = readFileSync(join(tokensDir, 'tokens.css'), 'utf8')
+const themeCss = readFileSync(join(tokensDir, 'theme.css'), 'utf8')
+const primitivesCss = readFileSync(join(tokensDir, 'primitives.css'), 'utf8')
+
+function parseCssVars(css: string): Record<string, string> {
+  const vars: Record<string, string> = {}
+  const re = /(--lk-[a-z0-9-]+)\s*:\s*([^;]+);/g
+  let match: RegExpExecArray | null
+  while ((match = re.exec(css)) !== null) {
+    const key = match[1]
+    const value = match[2]?.trim()
+    if (key && value) vars[key] = value
+  }
+  return vars
+}
+
+describe('tokens CSS and JS sync', () => {
+  it('keeps LINKY_TOKENS in exact 1-to-1 sync with tokens.css', () => {
+    const cssVars = parseCssVars(tokensCss)
+    const jsVars: Record<string, string> = {
+      '--lk-canvas': LINKY_TOKENS.color.canvas,
+      '--lk-surface': LINKY_TOKENS.color.surface,
+      '--lk-surface-muted': LINKY_TOKENS.color.surfaceMuted,
+      '--lk-surface-subtle': LINKY_TOKENS.color.surfaceSubtle,
+      '--lk-border': LINKY_TOKENS.color.border,
+      '--lk-border-strong': LINKY_TOKENS.color.borderStrong,
+      '--lk-ink-strong': LINKY_TOKENS.color.inkStrong,
+      '--lk-ink': LINKY_TOKENS.color.ink,
+      '--lk-ink-2': LINKY_TOKENS.color.ink2,
+      '--lk-ink-3': LINKY_TOKENS.color.ink3,
+      '--lk-ink-4': LINKY_TOKENS.color.ink4,
+      '--lk-primary-50': LINKY_TOKENS.color.primary[50],
+      '--lk-primary-100': LINKY_TOKENS.color.primary[100],
+      '--lk-primary-200': LINKY_TOKENS.color.primary[200],
+      '--lk-primary-300': LINKY_TOKENS.color.primary[300],
+      '--lk-primary-400': LINKY_TOKENS.color.primary[400],
+      '--lk-primary-500': LINKY_TOKENS.color.primary[500],
+      '--lk-primary-600': LINKY_TOKENS.color.primary[600],
+      '--lk-primary-700': LINKY_TOKENS.color.primary[700],
+      '--lk-primary-800': LINKY_TOKENS.color.primary[800],
+      '--lk-primary-900': LINKY_TOKENS.color.primary[900],
+      '--lk-primary-950': LINKY_TOKENS.color.primary[950],
+      '--lk-ok': LINKY_TOKENS.color.ok,
+      '--lk-ok-soft': LINKY_TOKENS.color.okSoft,
+      '--lk-ok-border': LINKY_TOKENS.color.okBorder,
+      '--lk-warn': LINKY_TOKENS.color.warn,
+      '--lk-warn-soft': LINKY_TOKENS.color.warnSoft,
+      '--lk-warn-border': LINKY_TOKENS.color.warnBorder,
+      '--lk-alert': LINKY_TOKENS.color.alert,
+      '--lk-alert-soft': LINKY_TOKENS.color.alertSoft,
+      '--lk-alert-border': LINKY_TOKENS.color.alertBorder,
+      '--lk-err': LINKY_TOKENS.color.err,
+      '--lk-err-strong': LINKY_TOKENS.color.errStrong,
+      '--lk-err-soft': LINKY_TOKENS.color.errSoft,
+      '--lk-err-border': LINKY_TOKENS.color.errBorder,
+      '--lk-font-sans': LINKY_TOKENS.font.sans,
+      '--lk-font-mono': LINKY_TOKENS.font.mono,
+      '--lk-control-h': LINKY_TOKENS.size.controlH,
+      '--lk-control-h-sm': LINKY_TOKENS.size.controlHSm,
+      '--lk-badge-h': LINKY_TOKENS.size.badgeH,
+      '--lk-radius-xs': LINKY_TOKENS.radius.xs,
+      '--lk-radius-item': LINKY_TOKENS.radius.item,
+      '--lk-radius-control': LINKY_TOKENS.radius.control,
+      '--lk-radius-card': LINKY_TOKENS.radius.card,
+      '--lk-radius-dialog': LINKY_TOKENS.radius.dialog,
+      '--lk-shadow-segment': LINKY_TOKENS.shadow.segment,
+      '--lk-shadow-card': LINKY_TOKENS.shadow.card,
+      '--lk-shadow-popover': LINKY_TOKENS.shadow.popover,
+      '--lk-shadow-modal': LINKY_TOKENS.shadow.modal,
+    }
+
+    expect(Object.keys(cssVars).sort()).toEqual(Object.keys(jsVars).sort())
+    expect(cssVars).toEqual(jsVars)
+  })
+
+  it('enforces visual redlines across all CSS files', () => {
+    const files = [
+      { name: 'tokens.css', content: tokensCss },
+      { name: 'theme.css', content: themeCss },
+      { name: 'primitives.css', content: primitivesCss },
+    ]
+    for (const file of files) {
+      expect(file.content).not.toMatch(/#000(?:000)?(?![0-9a-f])/i)
+      expect(file.content).not.toMatch(/gradient/i)
+      expect(file.content).not.toMatch(/prefers-color-scheme\s*:\s*dark|\.dark\b|data-theme\s*=\s*["']dark["']/i)
+    }
+  })
+
+  it('imports tokens.css in theme.css and primitives.css with no global resets', () => {
+    expect(themeCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
+    expect(primitivesCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
+
+    const withoutComments = primitivesCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    const selectorMatches = Array.from(withoutComments.matchAll(/([^{}]+)\{/g))
+    for (const match of selectorMatches) {
+      const prelude = (match[1] ?? '').trim()
+      if (!prelude || prelude.startsWith('@')) continue
+      for (const selector of prelude.split(',')) {
+        const trimmed = selector.trim()
+        expect(trimmed.startsWith('.lk-')).toBe(true)
+      }
+    }
+
+    expect(primitivesCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
+  })
+})

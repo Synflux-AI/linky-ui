@@ -1,0 +1,269 @@
+@import './tokens.css';
+
+/* Framework-agnostic compact UI primitives. No global element resets. */
+
+.lk-card {
+  background: var(--lk-surface);
+  border: 1px solid var(--lk-border);
+  border-radius: var(--lk-radius-card);
+  box-shadow: var(--lk-shadow-card);
+}
+
+.lk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--lk-control-h);
+  padding: 0 12px;
+  font-family: var(--lk-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--lk-radius-control);
+  background: transparent;
+  color: var(--lk-ink-2);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.lk-btn:focus-visible {
+  outline: 2px solid var(--lk-primary-300);
+  outline-offset: 1px;
+}
+
+.lk-btn:disabled,
+.lk-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lk-btn--primary {
+  background: var(--lk-primary-600);
+  color: var(--lk-surface);
+}
+
+.lk-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--lk-primary-700);
+}
+
+.lk-btn--secondary {
+  background: var(--lk-surface);
+  border-color: var(--lk-border);
+  color: var(--lk-ink-2);
+}
+
+.lk-btn--secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--lk-surface-muted);
+  border-color: var(--lk-border-strong);
+  color: var(--lk-ink);
+}
+
+.lk-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--lk-ink-2);
+}
+
+.lk-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--lk-surface-muted);
+  color: var(--lk-ink);
+}
+
+.lk-btn--danger {
+  background: var(--lk-err);
+  color: var(--lk-surface);
+}
+
+.lk-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--lk-err-strong);
+}
+
+.lk-btn--sm {
+  height: var(--lk-control-h-sm);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.lk-btn--icon {
+  width: var(--lk-control-h);
+  height: var(--lk-control-h);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--lk-ink-3);
+}
+
+.lk-btn--icon:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--lk-surface-muted);
+  color: var(--lk-ink);
+}
+
+.lk-btn--icon.lk-btn--sm {
+  width: var(--lk-control-h-sm);
+  height: var(--lk-control-h-sm);
+}
+
+.lk-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  height: var(--lk-control-h);
+  padding: 2px;
+  background: var(--lk-surface-muted);
+  border-radius: var(--lk-radius-control);
+}
+
+.lk-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: var(--lk-control-h-sm);
+  padding: 0 10px;
+  font-family: var(--lk-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--lk-radius-item);
+  background: transparent;
+  color: var(--lk-ink-2);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.lk-segmented__item:hover:not(:disabled):not([aria-disabled='true']) {
+  color: var(--lk-ink-strong);
+}
+
+.lk-segmented__item:focus-visible {
+  outline: 2px solid var(--lk-primary-300);
+  outline-offset: 1px;
+}
+
+.lk-segmented__item:disabled,
+.lk-segmented__item[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lk-segmented__item.is-active,
+.lk-segmented__item[aria-selected='true'],
+.lk-segmented__item[aria-pressed='true'],
+.lk-segmented__item[data-active='true'] {
+  background: var(--lk-surface);
+  color: var(--lk-ink-strong);
+  box-shadow: var(--lk-shadow-segment);
+}
+
+.lk-segmented--plain {
+  background: transparent;
+  padding: 0;
+}
+
+.lk-segmented--plain .lk-segmented__item.is-active,
+.lk-segmented--plain .lk-segmented__item[aria-selected='true'],
+.lk-segmented--plain .lk-segmented__item[aria-pressed='true'],
+.lk-segmented--plain .lk-segmented__item[data-active='true'] {
+  background: var(--lk-primary-50);
+  color: var(--lk-primary-700);
+  box-shadow: none;
+}
+
+.lk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: var(--lk-badge-h);
+  padding: 0 6px;
+  font-family: var(--lk-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--lk-radius-xs);
+}
+
+.lk-badge--brand {
+  background: var(--lk-primary-50);
+  border-color: var(--lk-primary-200);
+  color: var(--lk-primary-700);
+}
+
+.lk-badge--neutral {
+  background: var(--lk-surface-muted);
+  border-color: var(--lk-border);
+  color: var(--lk-ink-2);
+}
+
+.lk-badge--ok {
+  background: var(--lk-ok-soft);
+  border-color: var(--lk-ok-border);
+  color: var(--lk-ok);
+}
+
+.lk-badge--warn {
+  background: var(--lk-warn-soft);
+  border-color: var(--lk-warn-border);
+  color: var(--lk-warn);
+}
+
+.lk-badge--err {
+  background: var(--lk-err-soft);
+  border-color: var(--lk-err-border);
+  color: var(--lk-err);
+}
+
+.lk-input {
+  box-sizing: border-box;
+  height: var(--lk-control-h);
+  padding: 0 10px;
+  font-family: var(--lk-font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--lk-ink);
+  background: var(--lk-surface);
+  border: 1px solid var(--lk-border);
+  border-radius: var(--lk-radius-control);
+  outline: none;
+  transition: border-color 120ms ease;
+}
+
+.lk-input::placeholder {
+  color: var(--lk-ink-4);
+}
+
+.lk-input:hover:not(:disabled) {
+  border-color: var(--lk-border-strong);
+}
+
+.lk-input:focus {
+  border-color: var(--lk-primary-600);
+}
+
+.lk-input:disabled {
+  background: var(--lk-surface-muted);
+  color: var(--lk-ink-4);
+  cursor: not-allowed;
+}
+
+.lk-input--invalid,
+.lk-input[aria-invalid='true'] {
+  border-color: var(--lk-err);
+}
+
+@media (max-width: 639px) {
+  .lk-input {
+    font-size: 16px;
+  }
+}

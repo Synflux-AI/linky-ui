@@ -1,2 +1,78 @@
-# linky-ui
-Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products
+# @linky/ui
+
+Shared design tokens, CSS primitives, and framework-agnostic utilities for Linky products.
+
+- Zero runtime dependencies
+- Pre-built `dist/` committed alongside source for zero-config GitHub tarball installs
+- Flat light-mode palette: no gradients, no glow, no pure black, no status dots
+
+## Install
+
+```sh
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.1.0
+```
+
+## Usage
+
+### 1. Tailwind CSS v4 (React / Vue)
+
+Import Tailwind first, then load the `@linky/ui` theme bridge:
+
+```css
+@import 'tailwindcss';
+@import '@linky/ui/theme.css';
+```
+
+### 2. Framework-less HTML (Cloudflare Workers / Vue without Tailwind)
+
+Import the standalone token variables and optional compact `.lk-*` primitives (no global element resets):
+
+```css
+@import '@linky/ui/tokens.css';
+@import '@linky/ui/primitives.css';
+```
+
+```html
+<div class="lk-card">
+  <button class="lk-btn lk-btn--primary" type="button">Save</button>
+  <span class="lk-badge lk-badge--ok">Healthy</span>
+</div>
+```
+
+### 3. Pure TypeScript Core
+
+```ts
+import { LINKY_TOKENS } from '@linky/ui/tokens'
+import { resolvePresetRange, cacheRatePct, pickSeriesColor } from '@linky/ui/core'
+
+const range = resolvePresetRange('24h')
+const rate = cacheRatePct(99_999, 100_000) // "99.99%"
+const primary = LINKY_TOKENS.color.primary[600] // "#3e4ebc"
+const series = pickSeriesColor(0) // "#3e4ebc"
+```
+
+## Subpath Exports
+
+| Subpath | Target |
+| --- | --- |
+| `@linky/ui/tokens.css` | Pure `:root` CSS custom properties (`--lk-*`) |
+| `@linky/ui/theme.css` | Tailwind CSS v4 `@theme` bridge |
+| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn`, `.lk-segmented`, `.lk-badge`, `.lk-input` classes |
+| `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
+| `@linky/ui/core` | Barrel re-export of all core utilities |
+| `@linky/ui/core/overlay` | Drawer/dialog stack, body scroll lock, backdrop click guard |
+| `@linky/ui/core/time` | `Asia/Shanghai` (+08:00) parsing, formatting, presets, range validation |
+| `@linky/ui/core/calendar` | Monday-first 6x7 month grid and two-click range picker state helper |
+| `@linky/ui/core/palette` | Chart series palette, warm error ramp, semantic color map |
+| `@linky/ui/core/fmt` | USD cost, compact count/token formatting, floored cache hit rate |
+| `@linky/ui/core/no-emoji` | Regexes and scanner for disallowing emoji and UI dingbat glyphs |
+
+## Development
+
+```sh
+bun install --frozen-lockfile
+bun run check
+git diff --exit-code dist/
+```
+
+`dist/` is committed to the repository and verified by CI. Always run `bun run check` and commit updated `dist/` artifacts whenever `src/` changes.
