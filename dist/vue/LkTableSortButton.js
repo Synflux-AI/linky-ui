@@ -1,7 +1,8 @@
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, mergeProps } from 'vue';
 import { renderSortIcon } from './_icons.js';
 export const LkTableSortButton = defineComponent({
     name: 'LkTableSortButton',
+    inheritAttrs: false,
     props: {
         label: { type: String, default: undefined },
         direction: { type: null, default: null },
@@ -9,18 +10,24 @@ export const LkTableSortButton = defineComponent({
         disabled: { type: Boolean, default: false },
     },
     emits: { click: (_event) => true },
-    setup(props, { emit, slots }) {
+    setup(props, { attrs, emit, slots }) {
         return () => {
             const stateText = props.direction === 'asc'
                 ? '当前升序'
                 : props.direction === 'desc'
                     ? '当前降序'
                     : '未排序';
-            const ariaLabel = props.label ? `${props.label}，${stateText}` : `排序，${stateText}`;
-            return h('button', {
+            const computedAriaLabel = attrs['aria-label'] != null
+                ? undefined
+                : props.label
+                    ? `${props.label}，${stateText}`
+                    : !slots.default
+                        ? `排序，${stateText}`
+                        : undefined;
+            return h('button', mergeProps(attrs, {
                 type: 'button',
                 disabled: props.disabled,
-                'aria-label': ariaLabel,
+                ...(computedAriaLabel ? { 'aria-label': computedAriaLabel } : {}),
                 class: [
                     'lk-sort-btn',
                     props.direction !== null && 'lk-sort-btn--active',
@@ -28,7 +35,7 @@ export const LkTableSortButton = defineComponent({
                 ],
                 onClick: (e) => { if (!props.disabled)
                     emit('click', e); },
-            }, [
+            }), [
                 slots.default ? slots.default() : (props.label ?? null),
                 renderSortIcon(props.direction, 12),
             ]);

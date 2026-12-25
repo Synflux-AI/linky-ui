@@ -1,9 +1,10 @@
-import { defineComponent, h, onBeforeUnmount, ref } from 'vue';
+import { defineComponent, h, mergeProps, onBeforeUnmount, ref } from 'vue';
 import { copyText } from '../core/clipboard.js';
 import { LkButton } from './LkButton.js';
 import { renderCheckIcon, renderCopyIcon } from './_icons.js';
 export const LkCopyButton = defineComponent({
     name: 'LkCopyButton',
+    inheritAttrs: false,
     props: {
         text: { type: String, required: true },
         label: { type: String, default: undefined },
@@ -46,6 +47,8 @@ export const LkCopyButton = defineComponent({
             if (ok) {
                 copied.value = true;
                 emit('copied', targetText);
+                if (unmounted || currentSeq !== seq)
+                    return;
                 const delay = Number.isFinite(props.resetMs) ? Math.max(0, props.resetMs) : 1800;
                 if (delay > 0) {
                     timer = globalThis.setTimeout(() => {
@@ -60,7 +63,7 @@ export const LkCopyButton = defineComponent({
                 emit('error');
             }
         };
-        return () => h(LkButton, {
+        return () => h(LkButton, mergeProps(attrs, {
             variant: props.variant,
             size: props.size,
             icon: props.icon,
@@ -69,7 +72,7 @@ export const LkCopyButton = defineComponent({
                 ? { 'aria-label': copied.value ? props.copiedLabel : (attrs['aria-label'] ?? props.label ?? '复制') }
                 : {}),
             onClick: handleClick,
-        }, () => props.icon
+        }), () => props.icon
             ? [copied.value ? renderCheckIcon(14) : renderCopyIcon(14)]
             : [
                 copied.value ? renderCheckIcon(14) : renderCopyIcon(14),

@@ -13,7 +13,7 @@ export const LkPagination = defineComponent({
     setup(props, { emit }) {
         return () => {
             const safeTotal = Number.isFinite(props.total) && props.total > 0 ? Math.floor(props.total) : 0;
-            const safePageSize = Number.isFinite(props.pageSize) && props.pageSize > 0 ? Math.floor(props.pageSize) : 1;
+            const safePageSize = Number.isFinite(props.pageSize) ? Math.max(1, Math.floor(props.pageSize)) : 1;
             const totalPages = Math.max(1, Math.ceil(safeTotal / safePageSize));
             const rawPage = Number.isFinite(props.page) ? Math.floor(props.page) : 1;
             const currentPage = Math.min(Math.max(1, rawPage), totalPages);

@@ -282,6 +282,11 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
     expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('第 1 / 1 页')
     expect(btns()[0]?.disabled).toBe(true)
     expect(btns()[1]?.disabled).toBe(true)
+
+    total.value = 25; pageSize.value = 0.5; page.value = 1; showTotal.value = true; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('共 25 条第 1 / 25 页')
+    total.value = 0; pageSize.value = 0.5; page.value = 1; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('共 0 条第 1 / 1 页')
   })
 
   it('handles LkCopyButton copy, rapid re-clicks, reset, unmount cleanup, error, and icon mode', async () => {
@@ -297,10 +302,14 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
       const events: string[] = []
       const root = mount(() => h('div', [
         h(LkCopyButton, { text: 'abc', label: '复制密钥', resetMs: 25, onCopied: (t: string) => events.push(`ok:${t}`), onError: () => events.push('err') }),
-        h(LkCopyButton, { text: 'xyz', icon: true, 'aria-label': 'Copy id', resetMs: 0 }),
+        h(LkCopyButton, { text: 'xyz', icon: true, 'aria-label': 'Copy id', resetMs: 25 }),
       ]))
       const [btn, iconBtn] = Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
       expect(iconBtn?.getAttribute('aria-label')).toBe('Copy id')
+      iconBtn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(iconBtn!.getAttribute('aria-label')).toBe('已复制')
+      await new Promise((r) => setTimeout(r, 35)); await nextTick()
+      expect(iconBtn!.getAttribute('aria-label')).toBe('Copy id')
       btn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
       expect(btn!.textContent).toBe('已复制')
       expect(events).toEqual(['ok:abc'])
@@ -341,6 +350,27 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
       resolveUnmount()
       await new Promise((r) => setTimeout(r, 5))
       expect(lateEvents).toEqual([])
+
+      // Synchronous unmount inside @copied must not schedule a reset timer
+      writeImpl = async () => {}
+      const origSetTimeout = globalThis.setTimeout
+      let scheduledResetTimers = 0
+      globalThis.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+        scheduledResetTimers += 1
+        return origSetTimeout(fn, ms, ...args)
+      }) as typeof globalThis.setTimeout
+      try {
+        const el2 = mountEl()
+        const app2 = createApp({
+          render: () => h(LkCopyButton, { text: 'sync', resetMs: 1800, onCopied: () => app2.unmount() }),
+        })
+        app2.mount(el2)
+        el2.querySelector('button')!.click()
+        await new Promise((r) => origSetTimeout(r, 5))
+        expect(scheduledResetTimers).toBe(0)
+      } finally {
+        globalThis.setTimeout = origSetTimeout
+      }
     } finally {
       if (origClip) Object.defineProperty(navigator, 'clipboard', origClip)
       else delete (navigator as { clipboard?: unknown }).clipboard
@@ -377,6 +407,15 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
     disabled.value = true; await nextTick()
     btn.click()
     expect(clicks.length).toBe(1)
+
+    const slotRoot = mount(() => h('div', [
+      h(LkTableSortButton, { direction: 'desc' }, () => 'Cost'),
+      h(LkTableSortButton, { label: 'Cost', direction: 'desc', 'aria-label': 'Custom sort' }),
+    ]))
+    const [slotBtn, customAriaBtn] = Array.from(slotRoot.querySelectorAll('button')) as HTMLButtonElement[]
+    expect(slotBtn?.getAttribute('aria-label')).toBeNull()
+    expect(slotBtn?.textContent).toBe('Cost')
+    expect(customAriaBtn?.getAttribute('aria-label')).toBe('Custom sort')
   })
 
   it('SSR-renders all 5 new components cleanly with renderToString', async () => {
