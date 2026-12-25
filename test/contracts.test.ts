@@ -86,6 +86,8 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
       }
     }
     expect(missing).toEqual([])
+    expect(getUiContract('bubble-quadrant').cssPrimitives).toContain('.lk-chart__scroll')
+    expect(getUiContract('stacked-bar').cssPrimitives).not.toContain('.lk-chart__scroll')
   })
 
   it('matches every coreModules specifier against package.json exports and real dist/ files', async () => {

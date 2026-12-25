@@ -17,7 +17,7 @@ Framework-agnostic specs for all 6 pure-SVG `@linky/ui` chart patterns. Each hea
 
 ## bubble-quadrant
 
-- **CSS primitives**: `.lk-chart`, `.lk-chart__svg`, `.lk-chart-tick`, `.lk-chart-grid`, `.lk-chart-ref`, `.lk-chart-tooltip`, `.lk-chart-bubble__detail`, `.lk-chart-bubble__detail-body`, `.lk-chart-bubble__detail-placeholder`, `.lk-chart-bubble__detail-actions`, `.lk-chart-bubble__action`, `.lk-chart-bubble__action--active`, `.lk-chart-bubble__node`, `.lk-chart-bubble__node--dimmed`, `.lk-chart-bubble__hit`, `.lk-chart-bubble__label`
+- **CSS primitives**: `.lk-chart`, `.lk-chart__scroll`, `.lk-chart__svg`, `.lk-chart-tick`, `.lk-chart-grid`, `.lk-chart-ref`, `.lk-chart-tooltip`, `.lk-chart-bubble__detail`, `.lk-chart-bubble__detail-body`, `.lk-chart-bubble__detail-placeholder`, `.lk-chart-bubble__detail-actions`, `.lk-chart-bubble__action`, `.lk-chart-bubble__action--active`, `.lk-chart-bubble__node`, `.lk-chart-bubble__node--dimmed`, `.lk-chart-bubble__hit`, `.lk-chart-bubble__label`
 - **Core modules**: `@linky/ui/core/charts`, `@linky/ui/core/palette-neutral`, `@linky/ui/core/position`, `@linky/ui/core/overlay`
 - **Optional Vue wrapper**: `LkBubbleChart` (`@linky/ui/vue` and `@linky/ui/vue/charts`)
 - **Strict interaction invariants**:
@@ -31,7 +31,7 @@ Framework-agnostic specs for all 6 pure-SVG `@linky/ui` chart patterns. Each hea
 
 ## stacked-bar
 
-- **CSS primitives**: `.lk-chart`, `.lk-chart__scroll`, `.lk-chart__svg`, `.lk-chart-tooltip`, `.lk-chart-tooltip__header`, `.lk-chart-tooltip__close`, `.lk-chart-legend`, `.lk-chart-legend__item`, `.lk-chart-legend__item--muted`, `.lk-chart-legend__reset`, `.lk-chart-bar__column`, `.lk-chart-bar__segment`, `.lk-chart-bar__segment--dimmed`, `.lk-chart-bar__weekend`, `.lk-chart-bar__focus`
+- **CSS primitives**: `.lk-chart`, `.lk-chart__svg`, `.lk-chart-tooltip`, `.lk-chart-tooltip__header`, `.lk-chart-tooltip__close`, `.lk-chart-legend`, `.lk-chart-legend__item`, `.lk-chart-legend__item--muted`, `.lk-chart-legend__reset`, `.lk-chart-bar__column`, `.lk-chart-bar__segment`, `.lk-chart-bar__segment--dimmed`, `.lk-chart-bar__weekend`, `.lk-chart-bar__focus`
 - **Core modules**: `@linky/ui/core/charts`, `@linky/ui/core/palette-neutral`, `@linky/ui/core/position`, `@linky/ui/core/overlay`
 - **Optional Vue wrapper**: `LkStackedBarChart` (`@linky/ui/vue` and `@linky/ui/vue/charts`)
 - **Strict interaction invariants**:

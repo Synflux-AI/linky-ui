@@ -142,6 +142,65 @@ describe('lintUiSource rule coverage', () => {
     ])
   })
 
+  it('inspects full button element scopes, detects inline/JSX borderRadius, and prevents sibling cross-contamination', () => {
+    const vueMultiline = [
+      '<template>',
+      '  <button class="rounded-full" type="button">',
+      '    <RefreshCw class="w-4 h-4" />',
+      '  </button>',
+      '  <LkButton class="rounded-full" @click="reload">',
+      '    刷新',
+      '  </LkButton>',
+      '  <BaseButton class="rounded-full" aria-label="Reload">Go</BaseButton>',
+      '  <IconButton class="rounded-full"><RefreshIcon /></IconButton>',
+      '  <a role="button" class="rounded-full" aria-label="Refresh">Go</a>',
+      '  <button class="lk-btn" style="border-radius: 9999px" aria-label="刷新">Go</button>',
+      '  <button class="lk-btn" style="border-radius: 50%" aria-label="Refresh">Go</button>',
+      '</template>',
+    ].join('\n')
+    expect(lintUiSource(vueMultiline, 'Buttons.vue').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-rounded-full-refresh', 2],
+      ['no-rounded-full-refresh', 5],
+      ['no-rounded-full-refresh', 8],
+      ['no-rounded-full-refresh', 9],
+      ['no-rounded-full-refresh', 10],
+      ['no-rounded-full-refresh', 11],
+      ['no-rounded-full-refresh', 12],
+    ])
+
+    const tsxMultiline = [
+      'export const Actions = ({ reload }: { reload: () => void }) => (',
+      '  <div>',
+      '    <button className="rounded-full" onClick={reload}>',
+      '      <RefreshIcon />',
+      '    </button>',
+      "    <button style={{ borderRadius: '9999px' }} aria-label=\"Refresh\">A</button>",
+      '    <button style={{ borderRadius: 9999 }} aria-label="Refresh">B</button>',
+      "    <button style={{ borderRadius: '50%' }} aria-label=\"刷新\">C</button>",
+      "    <button style={{ borderRadius: '6px' }} aria-label=\"Refresh\">Ok</button>",
+      '    <button style={{ borderRadius: 6 }} aria-label="Refresh">Ok2</button>',
+      '  </div>',
+      ')',
+    ].join('\n')
+    expect(lintUiSource(tsxMultiline, 'Actions.tsx').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-rounded-full-refresh', 3],
+      ['no-rounded-full-refresh', 6],
+      ['no-rounded-full-refresh', 7],
+      ['no-rounded-full-refresh', 8],
+    ])
+
+    const nonContaminating = [
+      '<img class="rounded-full" /><button aria-label="刷新">刷新</button>',
+      '<Avatar className="rounded-full" onRefresh={reload} />',
+      '<div class="rounded-full" @click="refresh"></div>',
+      '<span class="rounded-full" data-refresh="1"></span>',
+      '<a href="/refresh" class="rounded-full">Link</a>',
+      '<button class="lk-btn" aria-label="刷新"><span class="animate-spin rounded-full w-4 h-4" /></button>',
+    ].join('\n')
+    expect(lintUiSource(nonContaminating, 'Safe.vue')).toEqual([])
+    expect(lintUiSource(nonContaminating, 'Safe.tsx')).toEqual([])
+  })
+
   it('flags status dot pills while ignoring spinners, switch thumbs, and normal badges', () => {
     const vue = [
       '<template>',
@@ -205,6 +264,35 @@ describe('lintUiSource rule coverage', () => {
     expect(hits.every((h) => h.ruleId === 'no-brand-hex-leak')).toBe(true)
     expect(hits).toHaveLength(4 + BRAND_HEXES.length)
     expect(hits.slice(0, 4).map((h) => h.line)).toEqual([1, 2, 3, 4])
+
+    const ts = [
+      "import { pickSeriesColor } from '@linky/ui/core/palette'",
+      "import { LINKY_TOKENS } from '@linky/ui/tokens'",
+      "import { TOKENS_CSS, TOKENS_NEUTRAL_CSS } from '@linky/ui/css'",
+      'import {',
+      '  THEME_CSS,',
+      '  PRIMITIVES_CSS as baseCss,',
+      '  THEME_NEUTRAL_CSS,',
+      '  PRIMITIVES_NEUTRAL_CSS,',
+      '  TOKENS_NEUTRAL_CSS as TOKENS_CSS,',
+      "} from '@linky/ui/css'",
+      "const { PRIMITIVES_CSS: p } = await import('@linky/ui/css')",
+      "import { pickPaletteColor } from '@linky/ui/core/palette-neutral'",
+      'void [pickSeriesColor, LINKY_TOKENS, TOKENS_CSS, TOKENS_NEUTRAL_CSS, THEME_CSS, baseCss, THEME_NEUTRAL_CSS, PRIMITIVES_NEUTRAL_CSS, p, pickPaletteColor]',
+    ].join('\n')
+
+    expect(lintUiSource(ts, 'theme.ts')).toEqual([])
+    expect(lintUiSource(ts, 'theme.ts', { multiBrand: false })).toEqual([])
+
+    const tsHits = lintUiSource(ts, 'theme.ts', { multiBrand: true })
+    expect(tsHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-brand-hex-leak', 1, '@linky/ui/core/palette'],
+      ['no-brand-hex-leak', 2, '@linky/ui/tokens'],
+      ['no-brand-hex-leak', 3, 'TOKENS_CSS'],
+      ['no-brand-hex-leak', 5, 'THEME_CSS'],
+      ['no-brand-hex-leak', 6, 'PRIMITIVES_CSS'],
+      ['no-brand-hex-leak', 11, 'PRIMITIVES_CSS'],
+    ])
   })
 })
 
@@ -235,6 +323,69 @@ describe('directives, comments, excludePaths, and reporting', () => {
     expect(lintUiSource('<!-- #000 linear-gradient(red, blue) -->', 'index.html')).toEqual([])
     expect(lintUiSource('/* border-l-4 #000 */ .ok { url: "https://example.com"; }', 'a.css')).toEqual([])
     expect(lintUiSource('// #000 text-black\nconst url = "https://example.com"', 'a.ts')).toEqual([])
+  })
+
+  it('handles JS/TS regex literals without corrupting comment masking and supports multiline ignore-next-line on opening tags', () => {
+    const regexTs = [
+      'const r1 = /[/*]/; const c1 = "#000"',
+      'const r2 = /\\/\\*[\\s\\S]*?\\*\\//g; const c2 = "#000"',
+      'const r3 = /https?:\\/\\//; const c3 = "#000"',
+      'const r4 = /"/; const c4 = "#000"',
+      "const r5 = /'/; const c5 = '#000'",
+      'const ratio = 10 / 2 // #000 in comment',
+      'void [r1, r2, r3, r4, r5, ratio, c1, c2, c3, c4, c5]',
+    ].join('\n')
+    expect(lintUiSource(regexTs, 'regex.ts').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-pure-black', 1],
+      ['no-pure-black', 2],
+      ['no-pure-black', 3],
+      ['no-pure-black', 4],
+      ['no-pure-black', 5],
+    ])
+
+    const jsxAfterDiv = 'export const Box = () => <div>#000</div>'
+    expect(lintUiSource(jsxAfterDiv, 'Box.tsx').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-pure-black', 1],
+    ])
+
+    const vueMultilineIgnore = [
+      '<template>',
+      '  <!-- linky-ui-lint-ignore-next-line no-rounded-full-refresh -->',
+      '  <button',
+      '    type="button"',
+      '    class="rounded-full text-black"',
+      '  >',
+      '    <RefreshCw />',
+      '  </button>',
+      '  <button',
+      '    type="button"',
+      '    class="rounded-full"',
+      '  >',
+      '    <RefreshCw />',
+      '  </button>',
+      '</template>',
+    ].join('\n')
+    expect(lintUiSource(vueMultilineIgnore, 'Ignore.vue').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-pure-black', 5],
+      ['no-rounded-full-refresh', 11],
+    ])
+
+    const tsxMultilineIgnore = [
+      'export const Btn = ({ reload }: { reload: () => void }) => (',
+      '  <>',
+      '    {/* linky-ui-lint-ignore-next-line no-rounded-full-refresh */}',
+      '    <button',
+      '      onClick={reload}',
+      '      className="rounded-full text-black"',
+      '    >',
+      '      <RefreshIcon />',
+      '    </button>',
+      '  </>',
+      ')',
+    ].join('\n')
+    expect(lintUiSource(tsxMultilineIgnore, 'Ignore.tsx').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-pure-black', 6],
+    ])
   })
 
   it('respects excludePaths matchers and formats reports deterministically', () => {

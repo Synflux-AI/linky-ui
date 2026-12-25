@@ -362,6 +362,7 @@ export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
     title: 'Pure-SVG Bubble & Quadrant Chart',
     cssPrimitives: [
       '.lk-chart',
+      '.lk-chart__scroll',
       '.lk-chart__svg',
       '.lk-chart-tick',
       '.lk-chart-grid',
@@ -399,7 +400,6 @@ export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
     title: 'Pure-SVG Stacked Bar Chart',
     cssPrimitives: [
       '.lk-chart',
-      '.lk-chart__scroll',
       '.lk-chart__svg',
       '.lk-chart-tooltip',
       '.lk-chart-tooltip__header',

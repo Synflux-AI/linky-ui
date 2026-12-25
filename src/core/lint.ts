@@ -78,6 +78,8 @@ interface MaskedSource {
 interface IgnoreDirectives {
   inlineAll: Set<number>
   inlineRules: Map<number, Set<UiLintRuleId>>
+  nextLineAll: Set<number>
+  nextLineRules: Map<number, Set<UiLintRuleId>>
   blockRanges: Array<{ startLine: number; endLine: number; rules: 'all' | Set<UiLintRuleId> }>
 }
 
@@ -88,6 +90,11 @@ interface OpeningTag {
   raw: string
   selfClosing: boolean
   isClosing: boolean
+}
+
+interface ElementScope {
+  openTag: OpeningTag
+  elementEnd: number
 }
 
 const VOID_HTML_TAGS = new Set([
@@ -120,8 +127,9 @@ const ACCENT_BORDER_CSS_RE =
 
 const ROUNDED_FULL_TW_RE = /(?<![a-zA-Z0-9_-])rounded-full(?![a-zA-Z0-9_-])/g
 const ROUNDED_FULL_CSS_RE = /border-radius\s*:\s*(?:9999px|999px|50%|100%)/gi
+const ROUNDED_FULL_JSX_RE = /\bborderRadius\s*:\s*(?:['"](?:9999px|999px|50%|100%)['"]|9999\b|999\b)/g
 const ROUNDED_FULL_APPLY_RE = /@apply[^;]*\brounded-full\b/gi
-const REFRESH_TOKEN_RE = /refresh|刷新/i
+const REFRESH_TOKEN_RE = /refresh|刷新|\breload\b/i
 
 const SPINNER_GUARD_RE = /lk-spinner|animate-spin|spinner|border-[trbl]-transparent/i
 const DOT_TW_SIZE_RE = /(?<![a-zA-Z0-9_-])(?:w|h|size)-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/
@@ -137,6 +145,34 @@ const BRAND_HEX_RE =
   /(?<![a-zA-Z0-9_-])#(?:f0f1fa|dee1f4|bdc3e8|979fdb|6c78cc|4f5ec2|3e4ebc|3745a6|313d90|293378|20275a)(?![0-9a-fA-F])/gi
 const NON_NEUTRAL_IMPORT_RE =
   /(?<![a-zA-Z0-9_/-])@linky\/ui\/(?:tokens|theme|primitives|vue)\.css(?![a-zA-Z0-9_.-])/g
+const NON_NEUTRAL_JS_IMPORT_RE =
+  /(?<![a-zA-Z0-9_/-])@linky\/ui\/(?:core\/palette|tokens)(?![a-zA-Z0-9_./-])/g
+const CSS_MODULE_NAMED_IMPORT_RE =
+  /\b(?:import|export)\s*(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@linky\/ui\/css['"]/g
+const CSS_MODULE_DESTRUCTURE_RE =
+  /\{([^}]*)\}\s*=\s*(?:await\s+)?(?:import|require)\s*\(\s*['"]@linky\/ui\/css['"]\s*\)/g
+const NON_NEUTRAL_CSS_EXPORTS: Readonly<Record<string, string>> = {
+  TOKENS_CSS: 'TOKENS_NEUTRAL_CSS',
+  THEME_CSS: 'THEME_NEUTRAL_CSS',
+  PRIMITIVES_CSS: 'PRIMITIVES_NEUTRAL_CSS',
+}
+
+const REGEX_PREFIX_KEYWORDS = new Set([
+  'return',
+  'case',
+  'throw',
+  'typeof',
+  'void',
+  'delete',
+  'in',
+  'instanceof',
+  'new',
+  'of',
+  'yield',
+  'await',
+  'else',
+  'do',
+])
 
 const RULE_MESSAGES: Record<UiLintRuleId, string> = {
   'no-emoji': 'Disallowed emoji or UI dingbat glyph; use inline SVG icons instead.',
@@ -145,7 +181,7 @@ const RULE_MESSAGES: Record<UiLintRuleId, string> = {
   'no-rounded-full-refresh': 'Avoid rounded-full refresh buttons; use rectangular --lk-radius-control (6px).',
   'no-status-dot-pill': 'Avoid circular status dots inside badges, pills, or chips; use flat text badges.',
   'no-gradient-glow': 'Avoid gradients in SaaS UI chrome; use flat solid surface and ink tokens.',
-  'no-brand-hex-leak': 'Avoid hardcoded Linky brand primary hexes or non-neutral CSS entries in multi-brand mode.',
+  'no-brand-hex-leak': 'Avoid hardcoded Linky brand primary hexes or non-neutral entries in multi-brand mode.',
 }
 /* linky-ui-lint-ignore-end no-pure-black no-single-side-accent-border no-rounded-full-refresh no-status-dot-pill no-gradient-glow no-brand-hex-leak */
 
@@ -288,6 +324,37 @@ function maskCssRange(
   }
 }
 
+function tryScanRegexLiteral(source: string, start: number, endOffset: number): number {
+  let j = start + 1
+  let inCharClass = false
+  while (j < endOffset) {
+    const ch = source[j]!
+    if (ch === '\n') return -1
+    if (ch === '\\') {
+      if (j + 1 >= endOffset || source[j + 1] === '\n') return -1
+      j += 2
+      continue
+    }
+    if (ch === '[') {
+      inCharClass = true
+      j += 1
+      continue
+    }
+    if (ch === ']') {
+      inCharClass = false
+      j += 1
+      continue
+    }
+    if (ch === '/' && !inCharClass) {
+      j += 1
+      while (j < endOffset && /[a-zA-Z]/.test(source[j]!)) j += 1
+      return j
+    }
+    j += 1
+  }
+  return -1
+}
+
 function maskJsRange(
   source: string,
   startOffset: number,
@@ -297,9 +364,14 @@ function maskJsRange(
   allowContractions: boolean,
 ): void {
   let i = startOffset
+  let canStartRegex = true
   while (i < endOffset) {
-    const ch = source[i]
+    const ch = source[i]!
     const next = source[i + 1]
+    if (/\s/.test(ch)) {
+      i += 1
+      continue
+    }
     if (ch === '"' || (ch === "'" && (!allowContractions || !isWordLike(source[i - 1])))) {
       const quote = ch
       i += 1
@@ -315,6 +387,7 @@ function maskJsRange(
         }
         i += 1
       }
+      canStartRegex = false
       continue
     }
     if (ch === '`') {
@@ -330,6 +403,7 @@ function maskJsRange(
         }
         i += 1
       }
+      canStartRegex = false
       continue
     }
     if (ch === '/' && next === '/') {
@@ -353,7 +427,65 @@ function maskJsRange(
       i = commentEnd
       continue
     }
+    if (ch === '<' && next === '/') {
+      i += 2
+      canStartRegex = false
+      continue
+    }
+    if (ch === '=') {
+      if (next === '>') {
+        i += 2
+        canStartRegex = true
+        continue
+      }
+      i += 1
+      canStartRegex = true
+      continue
+    }
+    if ((ch === '+' && next === '+') || (ch === '-' && next === '-')) {
+      i += 2
+      canStartRegex = false
+      continue
+    }
+    if (ch === '/') {
+      if (canStartRegex) {
+        const regexEnd = tryScanRegexLiteral(source, i, endOffset)
+        if (regexEnd !== -1) {
+          i = regexEnd
+          canStartRegex = false
+          continue
+        }
+      }
+      i += 1
+      canStartRegex = true
+      continue
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      const wordStart = i
+      i += 1
+      while (i < endOffset && /[A-Za-z0-9_$]/.test(source[i]!)) i += 1
+      const word = source.slice(wordStart, i)
+      canStartRegex = REGEX_PREFIX_KEYWORDS.has(word)
+      continue
+    }
+    if (/[0-9]/.test(ch)) {
+      i += 1
+      while (i < endOffset && /[0-9a-fA-FxXoObBn._]/.test(source[i]!)) i += 1
+      canStartRegex = false
+      continue
+    }
+    if (ch === '>' || ch === ')' || ch === ']' || ch === '}') {
+      i += 1
+      canStartRegex = false
+      continue
+    }
+    if ('([{,;?:!&|^~*%<+-'.includes(ch)) {
+      i += 1
+      canStartRegex = true
+      continue
+    }
     i += 1
+    canStartRegex = false
   }
 }
 
@@ -449,15 +581,20 @@ function parseRuleList(raw: string): 'all' | Set<UiLintRuleId> | null {
   return rules.size > 0 ? rules : null
 }
 
-function addInlineIgnore(directives: IgnoreDirectives, line: number, rules: 'all' | Set<UiLintRuleId>): void {
+function addRuleSetEntry(
+  allSet: Set<number>,
+  ruleMap: Map<number, Set<UiLintRuleId>>,
+  line: number,
+  rules: 'all' | Set<UiLintRuleId>,
+): void {
   if (rules === 'all') {
-    directives.inlineAll.add(line)
+    allSet.add(line)
     return
   }
-  let existing = directives.inlineRules.get(line)
+  let existing = ruleMap.get(line)
   if (!existing) {
     existing = new Set<UiLintRuleId>()
-    directives.inlineRules.set(line, existing)
+    ruleMap.set(line, existing)
   }
   for (const r of rules) existing.add(r)
 }
@@ -466,6 +603,8 @@ function parseIgnoreDirectives(comments: readonly ExtractedComment[], lineOffset
   const directives: IgnoreDirectives = {
     inlineAll: new Set<number>(),
     inlineRules: new Map<number, Set<UiLintRuleId>>(),
+    nextLineAll: new Set<number>(),
+    nextLineRules: new Map<number, Set<UiLintRuleId>>(),
     blockRanges: [],
   }
   const openBlocks: Array<{ startLine: number; rules: 'all' | Set<UiLintRuleId> }> = []
@@ -482,7 +621,11 @@ function parseIgnoreDirectives(comments: readonly ExtractedComment[], lineOffset
       if (!parsed) continue
 
       if (kind === 'next-line') {
-        if (endLine + 1 <= totalLines) addInlineIgnore(directives, endLine + 1, parsed)
+        const targetLine = endLine + 1
+        if (targetLine <= totalLines) {
+          addRuleSetEntry(directives.inlineAll, directives.inlineRules, targetLine, parsed)
+          addRuleSetEntry(directives.nextLineAll, directives.nextLineRules, targetLine, parsed)
+        }
       } else if (kind === 'start') {
         openBlocks.push({ startLine, rules: parsed })
       } else if (kind === 'end') {
@@ -507,7 +650,7 @@ function parseIgnoreDirectives(comments: readonly ExtractedComment[], lineOffset
         }
       } else {
         for (let line = startLine; line <= endLine; line += 1) {
-          addInlineIgnore(directives, line, parsed)
+          addRuleSetEntry(directives.inlineAll, directives.inlineRules, line, parsed)
         }
       }
     }
@@ -628,6 +771,86 @@ function scanOpeningTags(text: string, rangeStart: number, rangeEnd: number): Op
   return tags
 }
 
+function isButtonLikeTag(tag: OpeningTag): boolean {
+  if (/^(?:button|(?:lk|base|icon|refresh)-?button|lk-?refresh-?button)$/i.test(tag.name)) {
+    return true
+  }
+  return tag.name.toLowerCase() === 'a' && /\brole\s*=\s*['"]button['"]/i.test(tag.raw)
+}
+
+function buildElementScopes(tags: readonly OpeningTag[], segmentEnd: number): ElementScope[] {
+  const scopes: ElementScope[] = []
+  const stack: number[] = []
+  for (const tag of tags) {
+    if (tag.isClosing) {
+      const targetName = tag.name.toLowerCase()
+      for (let i = stack.length - 1; i >= 0; i -= 1) {
+        const scopeIdx = stack[i]!
+        if (scopes[scopeIdx]!.openTag.name.toLowerCase() === targetName) {
+          scopes[scopeIdx]!.elementEnd = tag.end
+          stack.splice(i)
+          break
+        }
+      }
+      continue
+    }
+    const idx = scopes.length
+    scopes.push({ openTag: tag, elementEnd: tag.selfClosing ? tag.end : segmentEnd })
+    if (!tag.selfClosing) stack.push(idx)
+  }
+  return scopes
+}
+
+function scanJsButtonCalls(
+  text: string,
+  rangeStart: number,
+  rangeEnd: number,
+): Array<{ start: number; end: number; raw: string }> {
+  const calls: Array<{ start: number; end: number; raw: string }> = []
+  const callRe = /(?:\bh|createElement)\s*\(\s*(?:['"](?:button|Lk(?:Refresh)?Button|BaseButton|IconButton)['"]|Lk(?:Refresh)?Button|BaseButton|IconButton)\b/g
+  const slice = text.slice(rangeStart, rangeEnd)
+  let match: RegExpExecArray | null
+  while ((match = callRe.exec(slice)) !== null) {
+    const start = rangeStart + match.index
+    const openParen = text.indexOf('(', start)
+    if (openParen === -1 || openParen >= rangeEnd) continue
+    let depth = 0
+    let quote: string | null = null
+    let i = openParen
+    let end = -1
+    while (i < rangeEnd) {
+      const ch = text[i]!
+      if (quote) {
+        if (ch === '\\' && i + 1 < rangeEnd) {
+          i += 2
+          continue
+        }
+        if (ch === quote) quote = null
+        i += 1
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch
+        i += 1
+        continue
+      }
+      if (ch === '(') depth += 1
+      else if (ch === ')') {
+        depth -= 1
+        if (depth === 0) {
+          end = i + 1
+          break
+        }
+      }
+      i += 1
+    }
+    if (end !== -1) {
+      calls.push({ start, end, raw: text.slice(start, end) })
+    }
+  }
+  return calls
+}
+
 function scanCssDeclarationBlocks(
   text: string,
   rangeStart: number,
@@ -699,6 +922,26 @@ export function lintUiSource(
   const severityOf = (ruleId: UiLintRuleId): UiLintSeverity => options.severities?.[ruleId] ?? 'error'
   const source = maskSource(content, filePath)
   const directives = parseIgnoreDirectives(source.comments, source.lineOffsets, source.lines.length)
+  const segmentTags = new Map<MaskedSegment, OpeningTag[]>()
+  for (const seg of source.segments) {
+    if (seg.kind === 'markup' || (seg.kind === 'script' && isJsxFile(filePath))) {
+      const tags = scanOpeningTags(source.masked, seg.start, seg.end)
+      segmentTags.set(seg, tags)
+      for (const tag of tags) {
+        if (tag.isClosing) continue
+        const openStartLine = indexToLineCol(tag.start, source.lineOffsets).line
+        const openEndLine = indexToLineCol(Math.max(tag.start, tag.end - 1), source.lineOffsets).line
+        if (openStartLine >= openEndLine) continue
+        if (directives.nextLineAll.has(openStartLine)) {
+          directives.blockRanges.push({ startLine: openStartLine, endLine: openEndLine, rules: 'all' })
+        }
+        const rulesForTag = directives.nextLineRules.get(openStartLine)
+        if (rulesForTag && rulesForTag.size > 0) {
+          directives.blockRanges.push({ startLine: openStartLine, endLine: openEndLine, rules: new Set(rulesForTag) })
+        }
+      }
+    }
+  }
   const violations: UiLintViolation[] = []
   const seen = new Set<string>()
 
@@ -763,11 +1006,21 @@ export function lintUiSource(
 
   // 4. no-rounded-full-refresh
   if (isRuleEnabled('no-rounded-full-refresh')) {
-    const flaggedRefreshLines = new Set<number>()
-    const recordRefresh = (offset: number, matchText: string) => {
-      const { line } = indexToLineCol(offset, source.lineOffsets)
-      flaggedRefreshLines.add(line)
-      pushAt('no-rounded-full-refresh', offset, matchText)
+    const pushRoundedMatches = (text: string, baseOffset: number) => {
+      for (const pattern of [ROUNDED_FULL_TW_RE, ROUNDED_FULL_CSS_RE, ROUNDED_FULL_JSX_RE]) {
+        const re = new RegExp(pattern.source, pattern.flags)
+        let m: RegExpExecArray | null
+        while ((m = re.exec(text)) !== null) {
+          pushAt('no-rounded-full-refresh', baseOffset + m.index, m[0])
+        }
+      }
+    }
+
+    const hasRoundedMatch = (text: string): boolean => {
+      for (const pattern of [ROUNDED_FULL_TW_RE, ROUNDED_FULL_CSS_RE, ROUNDED_FULL_JSX_RE]) {
+        if (new RegExp(pattern.source, pattern.flags).test(text)) return true
+      }
+      return false
     }
 
     for (const seg of source.segments) {
@@ -777,44 +1030,30 @@ export function lintUiSource(
           const cssRe = new RegExp(ROUNDED_FULL_CSS_RE.source, 'gi')
           let m: RegExpExecArray | null
           while ((m = cssRe.exec(block.body)) !== null) {
-            recordRefresh(block.bodyStart + m.index, m[0])
+            pushAt('no-rounded-full-refresh', block.bodyStart + m.index, m[0])
           }
           const applyRe = new RegExp(ROUNDED_FULL_APPLY_RE.source, 'gi')
           while ((m = applyRe.exec(block.body)) !== null) {
-            recordRefresh(block.bodyStart + m.index, m[0])
+            pushAt('no-rounded-full-refresh', block.bodyStart + m.index, m[0])
           }
         }
       } else {
-        const allowMarkupTags = seg.kind === 'markup' || isJsxFile(filePath)
-        if (allowMarkupTags) {
-          for (const tag of scanOpeningTags(source.masked, seg.start, seg.end)) {
-            if (tag.isClosing) continue
-            if (!REFRESH_TOKEN_RE.test(tag.raw) || SPINNER_GUARD_RE.test(tag.raw)) continue
-            const twRe = new RegExp(ROUNDED_FULL_TW_RE.source, 'g')
-            let m: RegExpExecArray | null
-            while ((m = twRe.exec(tag.raw)) !== null) {
-              recordRefresh(tag.start + m.index, m[0])
-            }
-            const cssRe = new RegExp(ROUNDED_FULL_CSS_RE.source, 'gi')
-            while ((m = cssRe.exec(tag.raw)) !== null) {
-              recordRefresh(tag.start + m.index, m[0])
-            }
+        const tags = segmentTags.get(seg)
+        if (tags) {
+          for (const scope of buildElementScopes(tags, seg.end)) {
+            if (!isButtonLikeTag(scope.openTag)) continue
+            if (SPINNER_GUARD_RE.test(scope.openTag.raw)) continue
+            if (!hasRoundedMatch(scope.openTag.raw)) continue
+            const elementSource = source.masked.slice(scope.openTag.start, scope.elementEnd)
+            if (!REFRESH_TOKEN_RE.test(elementSource)) continue
+            pushRoundedMatches(scope.openTag.raw, scope.openTag.start)
+          }
+        } else if (seg.kind === 'script') {
+          for (const call of scanJsButtonCalls(source.masked, seg.start, seg.end)) {
+            if (SPINNER_GUARD_RE.test(call.raw) || !REFRESH_TOKEN_RE.test(call.raw)) continue
+            pushRoundedMatches(call.raw, call.start)
           }
         }
-      }
-    }
-
-    // Fallback for single-line JS/TS h(...) render calls not captured as markup tags
-    const maskedLines = source.masked.split('\n')
-    for (let idx = 0; idx < maskedLines.length; idx += 1) {
-      const lineNum = idx + 1
-      if (flaggedRefreshLines.has(lineNum)) continue
-      const lineText = maskedLines[idx] ?? ''
-      if (!REFRESH_TOKEN_RE.test(lineText) || SPINNER_GUARD_RE.test(lineText)) continue
-      const twRe = new RegExp(ROUNDED_FULL_TW_RE.source, 'g')
-      let m: RegExpExecArray | null
-      while ((m = twRe.exec(lineText)) !== null) {
-        recordRefresh((source.lineOffsets[idx] ?? 0) + m.index, m[0])
       }
     }
   }
@@ -838,9 +1077,11 @@ export function lintUiSource(
             recordDot(block.bodyStart + dotOffset, 'status-dot')
           }
         }
-      } else if (seg.kind === 'markup' || isJsxFile(filePath)) {
+      } else {
+        const tags = segmentTags.get(seg)
+        if (!tags) continue
         const stack: Array<{ name: string; isContainer: boolean }> = []
-        for (const tag of scanOpeningTags(source.masked, seg.start, seg.end)) {
+        for (const tag of tags) {
           if (tag.isClosing) {
             for (let i = stack.length - 1; i >= 0; i -= 1) {
               if (stack[i]!.name.toLowerCase() === tag.name.toLowerCase()) {
@@ -892,6 +1133,51 @@ export function lintUiSource(
       const neutral = m.replace(/\.css$/, '-neutral.css')
       return `Non-neutral import ${m} in multi-brand mode; use ${neutral}.`
     })
+    /* linky-ui-lint-ignore-start no-brand-hex-leak */
+    pushRegex('no-brand-hex-leak', NON_NEUTRAL_JS_IMPORT_RE, (m) => {
+      if (m === '@linky/ui/core/palette') {
+        return 'Non-neutral import @linky/ui/core/palette in multi-brand mode; use @linky/ui/core/palette-neutral.'
+      }
+      return 'Non-neutral import @linky/ui/tokens in multi-brand mode; use neutral CSS custom properties.'
+    })
+    /* linky-ui-lint-ignore-end no-brand-hex-leak */
+
+    const scanCssNamedImports = (pattern: RegExp, separator: 'as' | ':') => {
+      const re = new RegExp(pattern.source, pattern.flags)
+      let match: RegExpExecArray | null
+      while ((match = re.exec(source.masked)) !== null) {
+        const list = match[1] ?? ''
+        const bodyStart = match.index + match[0].indexOf('{') + 1
+        let partStart = 0
+        while (partStart <= list.length) {
+          const commaIdx = list.indexOf(',', partStart)
+          const partEnd = commaIdx === -1 ? list.length : commaIdx
+          const rawPart = list.slice(partStart, partEnd)
+          const cleaned = rawPart.replace(/^\s*(?:type\s+)?/, '')
+          const leadLen = rawPart.length - cleaned.length
+          const nameMatch = separator === 'as'
+            ? /^([A-Za-z0-9_$]+)(?:\s+as\s+[A-Za-z0-9_$]+)?\s*$/.exec(cleaned)
+            : /^([A-Za-z0-9_$]+)(?:\s*:\s*[A-Za-z0-9_$]+)?\s*$/.exec(cleaned)
+          if (nameMatch) {
+            const importedName = nameMatch[1]!
+            const neutralAlt = NON_NEUTRAL_CSS_EXPORTS[importedName]
+            if (neutralAlt) {
+              pushAt(
+                'no-brand-hex-leak',
+                bodyStart + partStart + leadLen,
+                importedName,
+                `Non-neutral export ${importedName} from @linky/ui/css in multi-brand mode; use ${neutralAlt}.`,
+              )
+            }
+          }
+          if (commaIdx === -1) break
+          partStart = commaIdx + 1
+        }
+      }
+    }
+
+    scanCssNamedImports(CSS_MODULE_NAMED_IMPORT_RE, 'as')
+    scanCssNamedImports(CSS_MODULE_DESTRUCTURE_RE, ':')
   }
 
   violations.sort((a, b) => a.line - b.line || a.column - b.column || a.ruleId.localeCompare(b.ruleId))
