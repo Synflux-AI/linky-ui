@@ -69,6 +69,14 @@
       "types": "./dist/core/position.d.ts",
       "default": "./dist/core/position.js"
     },
+    "./core/sort": {
+      "types": "./dist/core/sort.d.ts",
+      "default": "./dist/core/sort.js"
+    },
+    "./core/clipboard": {
+      "types": "./dist/core/clipboard.d.ts",
+      "default": "./dist/core/clipboard.js"
+    },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "default": "./dist/vue/index.js"

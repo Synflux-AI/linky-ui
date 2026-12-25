@@ -116,9 +116,9 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/tokens.css` | Pure `:root` CSS custom properties (imports `tokens-neutral.css` + `--lk-primary-*`) |
 | `@linky/ui/theme-neutral.css` | Brand-free Tailwind CSS v4 `@theme` bridge (zero `--color-primary-*`) |
 | `@linky/ui/theme.css` | Full Tailwind CSS v4 `@theme` bridge |
-| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn` (incl. `danger-ghost`), `.lk-segmented` (horizontal scroll), `.lk-badge`, `.lk-input`, `.lk-table`, `.lk-notice`, `.lk-empty`, `.lk-tabs`, `.lk-switch`, `.lk-version-bar`, `.lk-dialog`, `.lk-drawer`, and `.lk-toast` classes (`:where()` low-specificity hover guards) |
+| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn` (incl. `danger-ghost`), `.lk-segmented` (horizontal scroll), `.lk-badge`, `.lk-input`, `.lk-table`, `.lk-notice`, `.lk-empty`, `.lk-tabs`, `.lk-pagination`, `.lk-sort-btn`, `.lk-switch`, `.lk-version-bar`, `.lk-dialog`, `.lk-drawer`, and `.lk-toast` classes (`:where()` low-specificity hover guards) |
 | `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `THEME_NEUTRAL_CSS`, and `THEME_CSS` string exports for Workers (zero `@import`) |
-| `@linky/ui/vue` | Pre-compiled Vue 3 components (`LkButton` with `danger-ghost`, `LkBadge`, `LkInput`, `LkSwitch`, `LkSegmented`, `LkNotice`, `LkDialog`/`LkDrawer` with `busy` close-lock, `LkConfirmDialog`, `LkToastHost`, `LkVersionBanner`) |
+| `@linky/ui/vue` | Pre-compiled Vue 3 components (`LkButton` with `danger-ghost`, `LkBadge`, `LkInput`, `LkSwitch`, `LkSegmented`, `LkNotice`, `LkTabs`, `LkEmpty`, `LkPagination`, `LkCopyButton`, `LkTableSortButton`, `LkDialog`/`LkDrawer` with `busy` close-lock, `LkConfirmDialog`, `LkToastHost`, `LkVersionBanner`) |
 | `@linky/ui/vue.css` | Standalone Vue component styles (imports `primitives.css`, no global resets) |
 | `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
 | `@linky/ui/core` | Barrel re-export of all core utilities |
@@ -132,6 +132,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/version` | Version manifest polling (banner short-circuit & JSON content-type guard), role-aware upgrade copy, and chunk error recovery (`canReload`, `requireStorageLock`, `onReloadBlocked`) |
 | `@linky/ui/core/toast` | Bounded toast notification store with injectable timers |
 | `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
+| `@linky/ui/core/sort` | Three-state sort cycle (`desc -> asc -> none`) and direction helper |
+| `@linky/ui/core/clipboard` | SSR-safe clipboard copy helper with `execCommand('copy')` fallback |
 
 ## Development
 
