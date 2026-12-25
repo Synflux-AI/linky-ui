@@ -1,0 +1,182 @@
+# Control Assembly Contracts
+
+Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each heading matches an `id` in `LINKY_UI_CONTRACTS` (`@linky/ui/contracts`).
+
+## tabs
+
+- **CSS primitives**: `.lk-tabs`, `.lk-tabs__divider`, `.lk-tabs__after`, `.lk-tabs__item`, `.lk-tabs__count`
+- **Core modules**: `@linky/ui/core/lint`
+- **Optional Vue wrapper**: `LkTabs` (generic `modelValue`/`items`, `#option`, `#after`)
+- **Invariants**:
+  - Container uses `role="tablist"`; each item uses `role="tab"`, `aria-selected`, and roving `tabindex` (`0` on active or first enabled item, `-1` elsewhere).
+  - `ArrowRight` / `ArrowLeft` / `Home` / `End` skip disabled tabs, wrap around, move focus, and emit the selected value.
+  - Skip rendering `dividerBefore` at index `0`. Keep horizontal scroll with `overflow-y: hidden` and hidden scrollbar on narrow viewports.
+  - Underline active indicator uses `border-bottom-color` (never thick side stripe or filled dark block).
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Divider skipped at index 0; `#option` and `#after` slots render; `ArrowRight` skips disabled tab and updates focus and value; SSR renders cleanly.
+
+## segmented
+
+- **CSS primitives**: `.lk-segmented`, `.lk-segmented__divider`, `.lk-segmented__item`, `.lk-segmented--plain`, `.lk-segmented--mobile-fill`
+- **Core modules**: `@linky/ui/core/lint`
+- **Optional Vue wrapper**: `LkSegmented` (generic `modelValue`/`options`, `plain`, `asTabs`, `mobileFill`, `#option`)
+- **Invariants**:
+  - Default mode renders `role="group"` with `aria-pressed`; `asTabs` mode renders `role="tablist"` with `role="tab"`, `aria-selected`, roving `tabindex`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled options.
+  - Height `32px` track (`--lk-control-h`), `2px` padding, `28px` item (`--lk-control-h-sm`), white active surface with subtle `--lk-shadow-segment`.
+  - Sanitize `on*` event handler keys out of item `attrs` before spreading to prevent injection/double-binding.
+  - `mobileFill` switches to full-width flex fill on `<640px` with ellipsis truncation.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: `asTabs` switches ARIA roles/attributes and drops `aria-pressed`; `dividerBefore` skips index 0; `onClick`/`onclick` in `attrs` are stripped; `mobileFill` applies `.lk-segmented--mobile-fill`.
+
+## time-range-segmented
+
+- **CSS primitives**: `.lk-segmented`, `.lk-segmented__item`, `.lk-segmented--mobile-fill`, `.lk-time-range`
+- **Core modules**: `@linky/ui/core/time`, `@linky/ui/core/time-range`
+- **Optional Vue wrapper**: `LkTimeRangeSegmented` (wraps `LkSegmented`)
+- **Invariants**:
+  - Preserves all `segmented` ARIA and keyboard invariants with default `aria-label="时间范围"`.
+  - Resolves presets strictly in `Asia/Shanghai` (`+08:00`) via `resolveTimeRange` / `parseLinkedTimeRange`.
+  - Compact responsive padding (`6px` at `<480px`, `8px` at `480px-639px`) prevents wrapping or clipping on mobile.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Class list includes `.lk-segmented.lk-time-range`; `#option` slot and `mobileFill` forward cleanly; clicking option updates `modelValue`.
+
+## comparison-switch
+
+- **CSS primitives**: `.lk-compare-switch`, `.lk-compare-switch__viewport`, `.lk-compare-switch__viewport--peek-right`, `.lk-compare-switch__viewport--peek-left`, `.lk-compare-switch__track`, `.lk-compare-switch__option`, `.lk-compare-switch__option--before`, `.lk-compare-switch__option--after`
+- **Core modules**: `@linky/ui/core/compare-switch`
+- **Optional Vue wrapper**: `LkComparisonSwitch`
+- **Invariants**:
+  - Geometry CSS variables (`--lk-compare-collapsed`, `--lk-compare-expanded`, `--lk-compare-track`, `--lk-compare-shift`) come strictly from `computeComparisonGeometry`.
+  - Hover expansion rules MUST live inside `@media (hover: hover)`; `:focus-visible` expansion stays outside so keyboard users always see all options.
+  - Non-hover clicks (touch or keyboard) cycle to the next option via `nextComparisonValue`; pointer-hover expanded clicks select the clicked option directly via `resolveComparisonClick`.
+  - Unknown `modelValue` falls back safely in geometry and `aria-label` so clicking advances to the next valid option.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Verify collapsed width, shift var, and `--peek-right`/`--peek-left` toggling; non-hover click cycles; `(hover: hover)` click selects target directly; missing value fallback `aria-label`.
+
+## date-range-popover
+
+- **CSS primitives**: `.lk-date-range-host`, `.lk-date-range__trigger`, `.lk-date-range__panel`, `.lk-date-range__header`, `.lk-date-range__slots`, `.lk-date-range__presets`, `.lk-date-range__grid`, `.lk-date-range__cell`, `.lk-date-range__summary`, `.lk-date-range__summary--err`, `.lk-date-range__footer`
+- **Core modules**: `@linky/ui/core/time`, `@linky/ui/core/calendar`, `@linky/ui/core/time-range`, `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkDateRangePopover`
+- **Invariants**:
+  - Calendar grid uses `role="group"` (Monday-first 6x7 via `buildMonthGrid`) and two-click selection via `pickRangeDate` in `Asia/Shanghai` (`+08:00`).
+  - Validation via `validateDateRange` locks the Apply button and renders `role="alert"` summary when exceeding `maxDays`, violating `minDate`/`maxDate`/`allowFuture`, or inverted.
+  - Floating panel positions via `computePopoverPosition` above active overlays (`getFloatingZIndex`).
+  - Pressing `Escape` inside the panel closes ONLY the popover (restoring focus and emitting `cancel`), leaving any enclosing `LkDialog`/`LkDrawer` open; outside `pointerdown` and `subscribeOverlayOpen` dismiss cleanly.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Invalid range disables Apply and shows `role="alert"`; preset click resolves valid UTC+8 bounds; Escape closes popover without closing enclosing `LkDialog`; outside click dismisses; custom `#trigger` receives attrs cleanly.
+
+## range-page-header
+
+- **CSS primitives**: `.lk-range-header`, `.lk-range-header__heading`, `.lk-range-header__title-row`, `.lk-range-header__title`, `.lk-range-header__tz`, `.lk-range-header__subtitle`, `.lk-range-header__controls`
+- **Core modules**: `@linky/ui/core/time-range`
+- **Optional Vue wrapper**: `LkRangePageHeader`
+- **Invariants**:
+  - Uses semantic `<header>` with configurable `headingTag` (`h1` default, `h2`/`h3` for nested sections).
+  - Controls group aligns right (`margin-left: auto`, `min-height: var(--lk-control-h)`) and wraps cleanly on narrow viewports with `min-width: 0`.
+  - Displays optional timezone hint (`UTC+8`) inline beside the title.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Renders title, subtitle, timezone, and `#controls` slot; SSR renders `.lk-range-header`.
+
+## active-filter-bar
+
+- **CSS primitives**: `.lk-filter-bar`, `.lk-filter-bar__prefix`, `.lk-filter-bar__chip`, `.lk-filter-bar__chip--brand`, `.lk-filter-bar__chip--danger`, `.lk-filter-bar__chip-label`, `.lk-filter-bar__chip-value`, `.lk-filter-bar__chip-remove`, `.lk-filter-bar__clear`, `.lk-filter-bar__footnote`
+- **Core modules**: `@linky/ui/core/lint`
+- **Optional Vue wrapper**: `LkActiveFilterBar`
+- **Invariants**:
+  - Renders nothing when `items` is empty.
+  - Chips are flat rectangular controls (`--lk-radius-control`, uniform 1px border) with zero status dot circles.
+  - Negated filters default to `danger` tone with `排除` prefix; each remove button carries an explicit `aria-label`.
+  - Clear-all button defaults to visible when `items.length > 1`.
+- **Redline rules**: `no-emoji`, `no-status-dot-pill`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Empty array renders null; brand and danger chip tones apply; remove emits item `key`; clear emits `clear`; zero dot-pills present.
+
+## stat-card
+
+- **CSS primitives**: `.lk-stat-card`, `.lk-stat-card--dense`, `.lk-stat-card--embedded`, `.lk-stat-card__header`, `.lk-stat-card__label`, `.lk-stat-card__value-row`, `.lk-stat-card__value`, `.lk-stat-card__value--md`, `.lk-stat-card__delta`, `.lk-stat-card__subtext`, `.lk-stat-card__tone--neutral`, `.lk-stat-card__tone--ok`, `.lk-stat-card__tone--warn`, `.lk-stat-card__tone--err`
+- **Core modules**: `@linky/ui/core/fmt`
+- **Optional Vue wrapper**: `LkStatCard`
+- **Invariants**:
+  - Numeric values and deltas render with `font-variant-numeric: tabular-nums`.
+  - Uniform 1px 4-side border on standalone cards (zero left-side thick accent borders); `embedded` removes card border/shadow/background.
+  - Supports `#tooltip`, `#action`, `#label`, `#value`, `#delta`, and `#subtext` slots without clipping (`min-width: 0` + ellipsis).
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Renders `dense`/`embedded` modifiers, tone classes, delta, and tooltip slot; SSR outputs `.lk-stat-card`.
+
+## info-tip
+
+- **CSS primitives**: `.lk-info-tip`, `.lk-info-tip__trigger`, `.lk-info-tip__panel`, `.lk-info-tip__list`, `.lk-info-tip__text`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkInfoTip`
+- **Invariants**:
+  - Trigger is `span[role="button"]` (not nested `<button>`) so placement inside `<label>` stays valid HTML and never hijacks form label clicks.
+  - Opens on click, hover (hover-capable pointers), Enter, or Space; positions via `computePopoverPosition` above active overlays (`getFloatingZIndex`).
+  - Internal scroll events inside `.lk-info-tip__panel` MUST NOT trigger anchor repositioning.
+  - `Escape` closes the tip, stops propagation so enclosing `LkDialog`/`LkDrawer` stays open, and restores focus to the trigger; `subscribeOverlayOpen` auto-dismisses when a new overlay opens.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Trigger is `SPAN[role="button"]` inside `<label>`; `points` renders `<ol><li>`; Escape isolates from `LkDialog` and restores focus; internal scroll does not call `getBoundingClientRect`; new overlay dismisses tip.
+
+## refresh-button
+
+- **CSS primitives**: `.lk-btn`, `.lk-btn--sm`, `.lk-btn--icon`, `.lk-refresh-btn`, `.lk-icon--spin`
+- **Core modules**: `@linky/ui/core/lint`
+- **Optional Vue wrapper**: `LkRefreshButton`
+- **Invariants**:
+  - Rectangular control border radius (`--lk-radius-control`, `6px`); NEVER `rounded-full` or pill-shaped.
+  - Uses inline SVG icon with `.lk-icon--spin` while busy, sets `disabled` and `aria-busy="true"`, and guards against re-entrant clicks while an async `task` promise is pending.
+  - Always preserves an accessible `aria-label` (especially in `iconOnly` mode) and guards state updates after unmount.
+- **Redline rules**: `no-rounded-full-refresh`, `no-emoji`, `no-pure-black`, `no-brand-hex-leak`
+- **Required test assertions**: Pending `task` sets `disabled` + `aria-busy="true"` + `.lk-icon--spin` and ignores duplicate clicks; resolves cleanly back to enabled; rectangular radius.
+
+## last-updated
+
+- **CSS primitives**: `.lk-last-updated`, `.lk-last-updated__label`, `.lk-last-updated__value`, `.lk-last-updated__empty`, `.lk-refresh-btn`
+- **Core modules**: `@linky/ui/core/time`
+- **Optional Vue wrapper**: `LkLastUpdated`
+- **Invariants**:
+  - Timestamps format in `Asia/Shanghai` (`+08:00`) using `tabular-nums`, exposing full formatted timestamp in `title` when `relative` mode is enabled.
+  - Empty, null, or invalid values render explicit `emptyText` (default `尚未采集`) instead of `NaN` or blank space.
+  - Built-in optional refresh action delegates to `LkRefreshButton` (`iconOnly`, `size="sm"`, `variant="ghost"`).
+- **Redline rules**: `no-rounded-full-refresh`, `no-emoji`, `no-pure-black`, `no-brand-hex-leak`
+- **Required test assertions**: Relative age renders with exact UTC+8 `title`; null value renders `emptyText`; clicking embedded refresh emits `refresh`.
+
+## async-overlay-dialog-drawer
+
+- **CSS primitives**: `.lk-backdrop`, `.lk-dialog`, `.lk-dialog__header`, `.lk-dialog__title`, `.lk-dialog__body`, `.lk-dialog__footer`, `.lk-drawer`, `.lk-drawer--form`, `.lk-drawer--detail`, `.lk-drawer--wide`, `.lk-drawer--mobile-full`, `.lk-drawer__header`, `.lk-drawer__title`, `.lk-drawer__body`, `.lk-drawer__footer`, `.lk-drawer-backdrop`, `.lk-overlay-close`, `.lk-confirm__message`
+- **Core modules**: `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkDialog`, `LkConfirmDialog`, `LkDrawer`
+- **Invariants**:
+  - Registers on global overlay stack (`pushOverlay`/`popOverlay`/`isTopOverlay`), reference-counting `document.body.style.overflow = 'hidden'`.
+  - Only the topmost overlay reacts to `Escape`; IME composition events (`isComposing` or `keyCode === 229`) and `defaultPrevented` events are ignored.
+  - Backdrop click closes only when pointerdown and click share the backdrop target within `BACKDROP_DRAG_THRESHOLD_PX` (`10px`).
+  - `busy` (or `loading` on `LkConfirmDialog`) locks backdrop click, Escape, and hides the close button to prevent interrupting in-flight mutations.
+  - Closing or unmounting releases stack entry, restores body scroll at depth `0`, and restores focus to the opener. Preserves consumer `aria-labelledby` when `#header` slot is used.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Drag >10px and inside-to-backdrop clicks ignored; stacked drawer+dialog closes only dialog on Escape; unmount releases scroll lock; IME Escape ignored; `busy` locks all close paths; consumer `aria-labelledby` preserved.
+
+## select
+
+- **CSS primitives**: `.lk-select-host`, `.lk-select-host--block`, `.lk-select`, `.lk-select--sm`, `.lk-select__label`, `.lk-select__placeholder`, `.lk-select__caret`, `.lk-popover`, `.lk-option`, `.lk-option__label`, `.lk-option--active`, `.lk-option--selected`, `.lk-option--disabled`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkSelect` (generic `modelValue`/`options`)
+- **Invariants**:
+  - Single-root `.lk-select-host` wrapper puts caller `class`/`style` on the host and forwards `id`, `aria-*`, and `data-*` onto the inner `button[role="combobox"]`.
+  - Combobox exposes `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, and `aria-activedescendant`; panel uses `role="listbox"` with `role="option"` children.
+  - Positions on open via `computePopoverPosition` with `matchWidth`, vertical auto-flip, `maxHeight`, and `getFloatingZIndex`. Ignores internal scroll events.
+  - `ArrowDown`/`ArrowUp`/`Home`/`End` skip disabled options and wrap; `Enter`/`Space` select; `Tab` closes and restores focus; `Escape` isolates inside overlays and ignores IME composition.
+  - In-place `options` mutation clamps active index and clears stale `aria-activedescendant` when no options remain enabled; reactive `disabled` closes an open panel.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Attr splitting between host and trigger; disabled option click ignored; keyboard nav wraps skipping disabled; internal scroll ignored; Escape isolated inside `LkDialog`; in-place option mutation & unmount cleanup.
+
+## row-actions-menu
+
+- **CSS primitives**: `.lk-row-actions-host`, `.lk-popover`, `.lk-menu`, `.lk-menu__item`, `.lk-menu__item--active`, `.lk-menu__item--danger`, `.lk-menu__divider`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkRowActionsMenu`
+- **Invariants**:
+  - Single-root `.lk-row-actions-host` splits `class`/`style` onto host and remaining attrs onto trigger (`aria-haspopup="menu"`).
+  - Panel renders `role="menu"` with `role="menuitem"` buttons and `role="separator"` dividers (skipping index `0`).
+  - Danger items stay neutral ink at rest and show `--lk-err-soft` / `--lk-err` only on hover, focus-visible, or keyboard-active states (never permanent full-width red fill).
+  - Keyboard navigation (`ArrowDown`/`ArrowUp`/`Home`/`End`/`Enter`/`Space`/`Tab`/`Escape`) skips disabled items, isolates Escape inside `LkDrawer`/`LkDialog`, and recovers focus cleanly to the menu panel on in-place `items` mutation.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Divider skipped at index 0; danger item neutral at rest; disabled item ignored; custom `#trigger` slot works; Escape isolated inside `LkDrawer`; mutation focus recovery and unmount cleanup.

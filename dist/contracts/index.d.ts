@@ -1,0 +1,18 @@
+import type { UiLintRuleId } from '../core/lint.js';
+export type UiContractCategory = 'control' | 'chart';
+export type UiContractId = 'tabs' | 'segmented' | 'time-range-segmented' | 'comparison-switch' | 'date-range-popover' | 'range-page-header' | 'active-filter-bar' | 'stat-card' | 'info-tip' | 'refresh-button' | 'last-updated' | 'async-overlay-dialog-drawer' | 'select' | 'row-actions-menu' | 'bubble-quadrant' | 'stacked-bar' | 'availability-bars' | 'latency-waterfall' | 'timeline-strip' | 'sparkline';
+export interface UiContract {
+    readonly id: UiContractId;
+    readonly category: UiContractCategory;
+    readonly title: string;
+    readonly cssPrimitives: readonly string[];
+    readonly coreModules: readonly string[];
+    readonly vueComponent: string | readonly string[];
+    readonly invariants: readonly string[];
+    readonly redlineRules: readonly UiLintRuleId[];
+    readonly docPath: string;
+}
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.5.0. */
+export declare const LINKY_UI_CONTRACTS: readonly UiContract[];
+export declare function getUiContract(id: UiContractId): UiContract;
+export declare function getUiContract(id: string): UiContract | undefined;
