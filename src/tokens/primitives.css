@@ -502,14 +502,17 @@
 /* Select, Popover, Option, and Menu */
 .lk-select-host {
   display: inline-flex;
+  min-width: min(120px, 100%);
   max-width: 100%;
 }
 .lk-select-host--block {
   display: flex;
   width: 100%;
+  min-width: 0;
 }
 .lk-select-host > .lk-select {
   width: 100%;
+  min-width: 0;
 }
 .lk-select {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;

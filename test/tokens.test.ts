@@ -306,6 +306,21 @@ describe('tokens CSS and JS sync', () => {
     const dangerHoverBlock = primitivesCss.match(/\.lk-btn--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
     expect(primaryHoverBlock).toContain('color: var(--lk-surface)')
     expect(dangerHoverBlock).toContain('color: var(--lk-surface)')
+
+    for (const css of [primitivesCss, PRIMITIVES_CSS]) {
+      const hostIdx = css.search(/\.lk-select-host\s*\{/)
+      const hostBlockIdx = css.search(/\.lk-select-host--block\s*\{/)
+      expect(hostIdx).toBeGreaterThan(-1)
+      expect(hostBlockIdx).toBeGreaterThan(hostIdx)
+      const selectHostBlock = css.match(/\.lk-select-host\s*\{([^}]*)\}/)?.[1] ?? ''
+      const selectHostFullBlock = css.match(/\.lk-select-host--block\s*\{([^}]*)\}/)?.[1] ?? ''
+      const selectHostInner = css.match(/\.lk-select-host\s*>\s*\.lk-select\s*\{([^}]*)\}/)?.[1] ?? ''
+      const standaloneSelect = css.match(/(?:^|\n)\.lk-select\s*\{([^}]*)\}/)?.[1] ?? ''
+      expect(selectHostBlock).toContain('min-width: min(120px, 100%)')
+      expect(selectHostFullBlock).toContain('min-width: 0')
+      expect(selectHostInner).toContain('min-width: 0')
+      expect(standaloneSelect).toContain('min-width: 120px')
+    }
   })
 
   it('validates src/vue/vue.css and dist/vue/vue.css redlines and zero global resets', () => {
