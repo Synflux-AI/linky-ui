@@ -1,0 +1,154 @@
+import { onBeforeMount, onBeforeUnmount, ref, watch } from 'vue';
+import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js';
+import { computePopoverPosition } from '../core/position.js';
+let popoverSeq = 0;
+let activePopoverDismiss = null;
+export const nextPopoverId = (prefix) => `lk-${prefix}-${++popoverSeq}`;
+const FOCUSABLE_SEL = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+export function resolveElement(el) {
+    if (typeof HTMLElement === 'undefined' || !el)
+        return null;
+    if (el instanceof HTMLElement)
+        return el;
+    const root = el.$el;
+    return root instanceof HTMLElement ? root : null;
+}
+export function focusElement(el) {
+    if (!el || el.isConnected === false)
+        return;
+    try {
+        const target = el.matches(FOCUSABLE_SEL) ? el : (el.querySelector(FOCUSABLE_SEL) ?? el);
+        if (typeof target.focus === 'function')
+            target.focus();
+    }
+    catch { /* detached node */ }
+}
+export function findEnabledIndex(items, current, dir) {
+    const len = items.length;
+    if (len === 0)
+        return -1;
+    if (dir === 'first')
+        return items.findIndex((item) => !item.disabled);
+    if (dir === 'last') {
+        for (let i = len - 1; i >= 0; i -= 1)
+            if (!items[i]?.disabled)
+                return i;
+        return -1;
+    }
+    const step = dir === 'next' ? 1 : -1;
+    const start = current >= 0 && current < len ? current : (dir === 'next' ? -1 : 0);
+    for (let offset = 1; offset <= len; offset += 1) {
+        const idx = (start + step * offset + len * 2) % len;
+        if (!items[idx]?.disabled)
+            return idx;
+    }
+    return -1;
+}
+function isInsideElement(el, target, path) {
+    if (!el)
+        return false;
+    if (target && (target === el || path.includes(el)))
+        return true;
+    return typeof Node !== 'undefined' && target instanceof Node && el.contains(target);
+}
+export function usePopover(opts) {
+    const panelStyle = ref({ position: 'fixed', top: '0px', left: '0px', zIndex: '60' });
+    let active = false;
+    let unsubOverlay = null;
+    const restoreFocus = () => focusElement(opts.triggerRef.value);
+    const dismiss = () => { if (active && opts.open.value)
+        opts.onClose('outside'); };
+    const updatePosition = () => {
+        if (!active || !opts.open.value || typeof window === 'undefined')
+            return;
+        const [anchorEl, panelEl] = [opts.triggerRef.value, opts.panelRef.value];
+        if (!anchorEl || !panelEl)
+            return;
+        const a = anchorEl.getBoundingClientRect();
+        const p = panelEl.getBoundingClientRect();
+        const panelWidth = Math.max(p.width || panelEl.offsetWidth || 0, opts.matchWidth ? a.width : 0);
+        const borderY = Math.max(0, panelEl.offsetHeight - panelEl.clientHeight);
+        const panelHeight = Math.max(p.height || panelEl.offsetHeight || 0, panelEl.scrollHeight ? panelEl.scrollHeight + borderY : 0);
+        const pos = computePopoverPosition({ top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right }, { width: panelWidth, height: panelHeight }, { width: window.innerWidth, height: window.innerHeight }, { placement: opts.placement(), offset: opts.offset, padding: opts.padding });
+        panelStyle.value = {
+            position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${pos.maxHeight}px`,
+            zIndex: String(getFloatingZIndex()),
+            ...(opts.matchWidth && a.width > 0 ? { minWidth: `${a.width}px` } : {}),
+        };
+    };
+    const onKeydown = (e) => {
+        if (!active || !opts.open.value)
+            return;
+        const ke = e;
+        if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape')
+            return;
+        ke.preventDefault();
+        ke.stopPropagation();
+        opts.onClose('escape');
+        restoreFocus();
+    };
+    const onPointerdown = (e) => {
+        if (!active || !opts.open.value)
+            return;
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        if (isInsideElement(opts.triggerRef.value, e.target, path) || isInsideElement(opts.panelRef.value, e.target, path))
+            return;
+        opts.onClose('outside');
+    };
+    const onScroll = (e) => {
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        if (isInsideElement(opts.panelRef.value, e.target, path))
+            return;
+        updatePosition();
+    };
+    const activate = () => {
+        if (active || typeof document === 'undefined')
+            return;
+        if (activePopoverDismiss && activePopoverDismiss !== dismiss) {
+            const prev = activePopoverDismiss;
+            activePopoverDismiss = null;
+            prev();
+        }
+        active = true;
+        activePopoverDismiss = dismiss;
+        panelStyle.value = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) };
+        (typeof window !== 'undefined' ? window : document).addEventListener('keydown', onKeydown, true);
+        document.addEventListener('pointerdown', onPointerdown, true);
+        if (typeof window !== 'undefined') {
+            window.addEventListener('resize', updatePosition);
+            window.addEventListener('scroll', onScroll, true);
+        }
+        unsubOverlay = subscribeOverlayOpen(() => { if (active && opts.open.value)
+            opts.onClose('overlay'); });
+    };
+    const deactivate = () => {
+        if (!active)
+            return;
+        active = false;
+        if (activePopoverDismiss === dismiss)
+            activePopoverDismiss = null;
+        if (typeof document !== 'undefined') {
+            ;
+            (typeof window !== 'undefined' ? window : document).removeEventListener('keydown', onKeydown, true);
+            document.removeEventListener('pointerdown', onPointerdown, true);
+        }
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', onScroll, true);
+        }
+        unsubOverlay?.();
+        unsubOverlay = null;
+    };
+    onBeforeMount(() => { if (opts.open.value)
+        activate(); });
+    watch(opts.open, (isOpen) => { if (isOpen)
+        activate();
+    else
+        deactivate(); }, { flush: 'sync' });
+    watch([opts.open, opts.panelRef, opts.placement], ([isOpen, el]) => {
+        if (isOpen && el && active)
+            updatePosition();
+    }, { flush: 'post' });
+    onBeforeUnmount(deactivate);
+    return { panelStyle, updatePosition, restoreFocus };
+}

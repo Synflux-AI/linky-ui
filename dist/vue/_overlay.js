@@ -25,6 +25,8 @@ export function useOverlayLifecycle(opts) {
         const ke = e;
         if (ke.isComposing || ke.keyCode === 229)
             return;
+        if (ke.defaultPrevented)
+            return;
         if (ke.key === 'Escape' && opts.closeOnEsc() && isTopOverlay(id)) {
             ke.preventDefault();
             opts.onRequestClose();

@@ -43,6 +43,7 @@ export function useOverlayLifecycle(opts: OverlayLifecycleOptions) {
   const onKeydown = (e: Event) => {
     const ke = e as KeyboardEvent
     if (ke.isComposing || ke.keyCode === 229) return
+    if (ke.defaultPrevented) return
     if (ke.key === 'Escape' && opts.closeOnEsc() && isTopOverlay(id)) {
       ke.preventDefault()
       opts.onRequestClose()
