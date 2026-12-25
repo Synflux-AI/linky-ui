@@ -8,6 +8,7 @@ export interface LkDrawerProps {
     closeOnBackdrop?: boolean;
     closeOnEsc?: boolean;
     showClose?: boolean;
+    busy?: boolean;
     teleportTo?: string | false;
 }
 export declare const LkDrawer: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -36,6 +37,10 @@ export declare const LkDrawer: import("vue").DefineComponent<import("vue").Extra
         default: boolean;
     };
     showClose: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    busy: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -79,6 +84,10 @@ export declare const LkDrawer: import("vue").DefineComponent<import("vue").Extra
         type: BooleanConstructor;
         default: boolean;
     };
+    busy: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     teleportTo: {
         type: PropType<string | false>;
         default: string;
@@ -93,5 +102,6 @@ export declare const LkDrawer: import("vue").DefineComponent<import("vue").Extra
     closeOnBackdrop: boolean;
     closeOnEsc: boolean;
     showClose: boolean;
+    busy: boolean;
     teleportTo: string | false;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

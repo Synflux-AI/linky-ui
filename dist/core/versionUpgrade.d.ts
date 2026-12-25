@@ -30,12 +30,17 @@ export interface VersionWindowLike {
     setInterval?: (fn: () => void, ms: number) => unknown;
     clearInterval?: (handle: unknown) => void;
 }
+export type ChunkReloadBlockReason = 'draft' | 'storage' | 'cooldown';
+export interface VersionFetchResponseLike {
+    ok: boolean;
+    headers?: {
+        get(name: string): string | null;
+    };
+    json: () => Promise<unknown>;
+}
 export type VersionFetchFn = (input: string, init?: {
     cache?: RequestCache;
-}) => Promise<{
-    ok: boolean;
-    json: () => Promise<unknown>;
-}>;
+}) => Promise<VersionFetchResponseLike>;
 export interface VersionStorageLike {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
@@ -45,6 +50,7 @@ export interface VersionWatcherOptions {
     url?: string;
     pollIntervalMs?: number;
     visibilityThrottleMs?: number;
+    allowNonJsonContentType?: boolean;
     fetchFn?: VersionFetchFn;
     now?: () => number;
     onReload?: () => void;
@@ -67,6 +73,9 @@ export interface ChunkRecoveryOptions {
     win?: VersionWindowLike | null;
     storage?: VersionStorageLike | null;
     onReload?: () => void;
+    canReload?: () => boolean;
+    requireStorageLock?: boolean;
+    onReloadBlocked?: (reason: ChunkReloadBlockReason) => void;
 }
 /** Formats upgrade banner copy with version detail restricted to admins. */
 export declare function formatVersionBannerText({ isAdmin, latestVersion }: VersionBannerTextOptions): string;

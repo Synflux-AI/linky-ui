@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import {
   ERROR_PALETTE,
@@ -5,8 +7,11 @@ import {
   SEMANTIC_COLORS,
   SERIES_PALETTE,
   buildRankColorMap,
+  mapRankColors,
+  pickPaletteColor,
   pickSeriesColor,
 } from '../src/core/palette.js'
+import * as neutral from '../src/core/paletteNeutral.js'
 import { LINKY_TOKENS } from '../src/tokens/index.js'
 
 describe('palette', () => {
@@ -43,5 +48,29 @@ describe('palette', () => {
     expect(map.a).toBe(SERIES_PALETTE[0])
     expect(map.h).toBe(SERIES_PALETTE[7])
     expect(map.i).toBe(OTHER_COLOR)
+  })
+
+  it('exports brand-free paletteNeutral helpers matching palette re-exports', () => {
+    expect(ERROR_PALETTE).toBe(neutral.ERROR_PALETTE)
+    expect(OTHER_COLOR).toBe(neutral.OTHER_COLOR)
+    expect(pickPaletteColor).toBe(neutral.pickPaletteColor)
+    expect(mapRankColors).toBe(neutral.mapRankColors)
+
+    const custom = ['#111111', '#222222'] as const
+    expect(neutral.pickPaletteColor(0, custom)).toBe('#111111')
+    expect(neutral.pickPaletteColor(1.9, custom)).toBe('#222222')
+    expect(neutral.pickPaletteColor(2, custom)).toBe(OTHER_COLOR)
+    expect(neutral.pickPaletteColor(-1, custom)).toBe(OTHER_COLOR)
+    expect(neutral.pickPaletteColor(Number.POSITIVE_INFINITY, custom)).toBe(OTHER_COLOR)
+    expect(neutral.mapRankColors(['first', 'second', 'overflow'], custom)).toEqual({
+      first: '#111111',
+      second: '#222222',
+      overflow: OTHER_COLOR,
+    })
+
+    for (const rel of ['dist/core/paletteNeutral.js', 'dist/core/paletteNeutral.d.ts']) {
+      const content = readFileSync(join(process.cwd(), rel), 'utf8')
+      expect(content).not.toMatch(/#3e4ebc/i)
+    }
   })
 })

@@ -4,6 +4,7 @@ import {
   formatVersionBannerText,
   installChunkRecovery,
   readMetaVersion,
+  type ChunkReloadBlockReason,
   type VersionDocumentLike,
   type VersionStorageLike,
   type VersionWindowLike,
@@ -192,6 +193,111 @@ describe('createVersionWatcher', () => {
     expect(calls).toBe(3)
     watcher.stop()
   })
+
+  it('short-circuits non-forced checks while update banner is visible without bumping lastCheckAt', async () => {
+    let ts = 10_000
+    let calls = 0
+    let latest = '1.1.0'
+    const watcher = createVersionWatcher({
+      currentVersion: '1.0.0', win: null, doc: null, now: () => ts, visibilityThrottleMs: 60_000,
+      fetchFn: async () => { calls += 1; return { ok: true, json: async () => ({ version: latest }) } },
+    })
+
+    expect(await watcher.checkNow(false)).toBe(true)
+    expect(calls).toBe(1)
+    expect(watcher.getState()).toMatchObject({ latestVersion: '1.1.0', hasUpdate: true, dismissed: false })
+
+    // Banner visible: non-forced check past throttle must not fetch or bump lastCheckAt
+    ts += 120_000
+    expect(await watcher.checkNow(false)).toBe(true)
+    expect(calls).toBe(1)
+
+    // Forced check still runs while banner is visible
+    latest = '1.2.0'
+    expect(await watcher.checkNow(true)).toBe(true)
+    expect(calls).toBe(2)
+    expect(watcher.getState().latestVersion).toBe('1.2.0')
+
+    // Advancing past throttle then skipping while visible still leaves lastCheckAt stale on dismiss
+    ts += 60_000
+    expect(await watcher.checkNow(false)).toBe(true)
+    expect(calls).toBe(2)
+    watcher.dismiss()
+    ts += 1_000
+    expect(await watcher.checkNow(false)).toBe(true)
+    expect(calls).toBe(3)
+  })
+
+  it('ignores non-JSON content-type responses by default while keeping headerless mocks working', async () => {
+    const makeHeaders = (contentType: string | null) => ({
+      get: (name: string) => (name.toLowerCase() === 'content-type' ? contentType : null),
+    })
+    let jsonCalls = 0
+    let response: { ok: boolean; headers?: { get(name: string): string | null }; json: () => Promise<unknown> } = {
+      ok: true,
+      headers: makeHeaders('text/html; charset=utf-8'),
+      json: async () => { jsonCalls += 1; return { version: '2.0.0' } },
+    }
+    const watcher = createVersionWatcher({
+      currentVersion: '1.0.0', win: null, doc: null,
+      fetchFn: async () => response,
+    })
+
+    expect(await watcher.checkNow(true)).toBe(false)
+    expect(jsonCalls).toBe(0)
+
+    for (const nonJson of ['application/jsonp', 'application/jsonp; charset=utf-8']) {
+      response = {
+        ok: true,
+        headers: makeHeaders(nonJson),
+        json: async () => { jsonCalls += 1; return { version: '2.0.0' } },
+      }
+      expect(await watcher.checkNow(true)).toBe(false)
+      expect(jsonCalls).toBe(0)
+    }
+
+    response = {
+      ok: true,
+      headers: makeHeaders('application/vnd.custom+json'),
+      json: async () => { jsonCalls += 1; return { version: '1.1.0' } },
+    }
+    expect(await watcher.checkNow(true)).toBe(true)
+    expect([jsonCalls, watcher.getState().latestVersion]).toEqual([1, '1.1.0'])
+
+    response = {
+      ok: true,
+      headers: makeHeaders('application/json; charset=utf-8'),
+      json: async () => { jsonCalls += 1; return { version: '1.2.0' } },
+    }
+    expect(await watcher.checkNow(true)).toBe(true)
+    expect([jsonCalls, watcher.getState().latestVersion]).toEqual([2, '1.2.0'])
+
+    response = {
+      ok: true,
+      headers: makeHeaders(null),
+      json: async () => { jsonCalls += 1; return { version: '1.3.0' } },
+    }
+    expect(await watcher.checkNow(true)).toBe(true)
+    expect([jsonCalls, watcher.getState().latestVersion]).toEqual([3, '1.3.0'])
+
+    response = {
+      ok: true,
+      json: async () => { jsonCalls += 1; return { version: '1.4.0' } },
+    }
+    expect(await watcher.checkNow(true)).toBe(true)
+    expect([jsonCalls, watcher.getState().latestVersion]).toEqual([4, '1.4.0'])
+
+    const permissive = createVersionWatcher({
+      currentVersion: '1.0.0', win: null, doc: null, allowNonJsonContentType: true,
+      fetchFn: async () => ({
+        ok: true,
+        headers: makeHeaders('text/plain'),
+        json: async () => ({ version: '2.0.0' }),
+      }),
+    })
+    expect(await permissive.checkNow(true)).toBe(true)
+    expect(permissive.getState().latestVersion).toBe('2.0.0')
+  })
 })
 
 describe('installChunkRecovery', () => {
@@ -231,5 +337,149 @@ describe('installChunkRecovery', () => {
     expect(bw.reloads).toBe(1)
     stopBroken()
     expect(() => installChunkRecovery({ win: null })()).not.toThrow()
+  })
+
+  it('does not poison cooldown when blocked by draft and reports cooldown afterwards', () => {
+    let ts = 50_000
+    let hasDraft = true
+    const w = mockWindow()
+    const store = new Map<string, string>()
+    const blocked: ChunkReloadBlockReason[] = []
+    const storage: VersionStorageLike = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { store.set(k, v) } }
+    const stop = installChunkRecovery({
+      win: w.win, storage, cooldownMs: 10_000, now: () => ts,
+      canReload: () => !hasDraft,
+      onReloadBlocked: (reason) => blocked.push(reason),
+    })
+
+    let p1 = false; let p2 = false; let p3 = false; let p4 = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { p1 = true } })
+    ts += 1_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { p2 = true } })
+    expect([p1, p2, w.reloads, store.size, blocked]).toEqual([false, false, 0, 0, ['draft', 'draft']])
+
+    hasDraft = false
+    ts += 1_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { p3 = true } })
+    expect([p3, w.reloads, store.get('lk:chunk-reload-at')]).toEqual([true, 1, String(ts)])
+
+    ts += 1_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { p4 = true } })
+    expect([p4, w.reloads, blocked]).toEqual([false, 1, ['draft', 'draft', 'cooldown']])
+    stop()
+  })
+
+  it('blocks reload when requireStorageLock is true and storage write fails or is absent', () => {
+    let ts = 200_000
+    let failWrite = true
+    const w = mockWindow()
+    const store = new Map<string, string>()
+    const blocked: ChunkReloadBlockReason[] = []
+    const storage: VersionStorageLike = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => { if (failWrite) throw new Error('quota'); store.set(k, v) },
+    }
+    const stop = installChunkRecovery({
+      win: w.win, storage, cooldownMs: 10_000, now: () => ts,
+      requireStorageLock: true,
+      onReloadBlocked: (reason) => blocked.push(reason),
+    })
+
+    let p1 = false; let p2 = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { p1 = true } })
+    expect([p1, w.reloads, blocked]).toEqual([false, 0, ['storage']])
+
+    // memoryLastReload must not have been set, so recovering storage within 10s allows reload
+    failWrite = false
+    ts += 2_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { p2 = true } })
+    expect([p2, w.reloads, store.get('lk:chunk-reload-at')]).toEqual([true, 1, String(ts)])
+    stop()
+
+    const noStorageWin = mockWindow()
+    const noStorageBlocked: ChunkReloadBlockReason[] = []
+    let pNull = false
+    const stopNull = installChunkRecovery({
+      win: noStorageWin.win, storage: null, now: () => ts,
+      requireStorageLock: true,
+      onReloadBlocked: (reason) => noStorageBlocked.push(reason),
+    })
+    noStorageWin.dispatch('vite:preloadError', { preventDefault: () => { pNull = true } })
+    expect([pNull, noStorageWin.reloads, noStorageBlocked]).toEqual([false, 0, ['storage']])
+    stopNull()
+  })
+
+  it('blocks reload when storage.getItem throws under requireStorageLock without calling setItem', () => {
+    let ts = 300_000
+    let failRead = true
+    let hasDraft = true
+    let setCalls = 0
+    const w = mockWindow()
+    const store = new Map<string, string>()
+    const blocked: ChunkReloadBlockReason[] = []
+    const storage: VersionStorageLike = {
+      getItem: (k) => { if (failRead) throw new Error('read-denied'); return store.get(k) ?? null },
+      setItem: (k, v) => { setCalls += 1; store.set(k, v) },
+    }
+    const stop = installChunkRecovery({
+      win: w.win, storage, cooldownMs: 10_000, now: () => ts,
+      canReload: () => !hasDraft,
+      requireStorageLock: true,
+      onReloadBlocked: (reason) => blocked.push(reason),
+    })
+
+    let pDraft = false; let pReadFail = false; let pRecovered = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { pDraft = true } })
+    expect([pDraft, setCalls, w.reloads, blocked]).toEqual([false, 0, 0, ['draft']])
+
+    hasDraft = false
+    ts += 1_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { pReadFail = true } })
+    expect([pReadFail, setCalls, w.reloads, blocked]).toEqual([false, 0, 0, ['draft', 'storage']])
+
+    failRead = false
+    ts += 1_000
+    w.dispatch('vite:preloadError', { preventDefault: () => { pRecovered = true } })
+    expect([pRecovered, setCalls, w.reloads, store.get('lk:chunk-reload-at')]).toEqual([true, 1, 1, String(ts)])
+    stop()
+  })
+
+  it('applies canReload and requireStorageLock guards to unhandledrejection chunk errors', () => {
+    let ts = 400_000
+    let hasDraft = true
+    let failRead = true
+    let setCalls = 0
+    const w = mockWindow()
+    const store = new Map<string, string>()
+    const blocked: ChunkReloadBlockReason[] = []
+    const chunkEvent = { reason: new Error('Failed to fetch dynamically imported module: /chunk.js') }
+    const storage: VersionStorageLike = {
+      getItem: (k) => { if (failRead) throw new Error('read-denied'); return store.get(k) ?? null },
+      setItem: (k, v) => { setCalls += 1; store.set(k, v) },
+    }
+    const stop = installChunkRecovery({
+      win: w.win, storage, cooldownMs: 10_000, now: () => ts,
+      canReload: () => !hasDraft,
+      requireStorageLock: true,
+      onReloadBlocked: (reason) => blocked.push(reason),
+    })
+
+    w.dispatch('unhandledrejection', chunkEvent)
+    expect([setCalls, w.reloads, blocked]).toEqual([0, 0, ['draft']])
+
+    hasDraft = false
+    ts += 1_000
+    w.dispatch('unhandledrejection', chunkEvent)
+    expect([setCalls, w.reloads, blocked]).toEqual([0, 0, ['draft', 'storage']])
+
+    failRead = false
+    ts += 1_000
+    w.dispatch('unhandledrejection', chunkEvent)
+    expect([setCalls, w.reloads, store.get('lk:chunk-reload-at')]).toEqual([1, 1, String(ts)])
+
+    ts += 1_000
+    w.dispatch('unhandledrejection', chunkEvent)
+    expect([w.reloads, blocked]).toEqual([1, ['draft', 'storage', 'cooldown']])
+    stop()
   })
 })

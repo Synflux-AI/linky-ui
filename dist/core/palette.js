@@ -1,3 +1,5 @@
+import { ERROR_PALETTE, OTHER_COLOR, mapRankColors, pickPaletteColor, } from './paletteNeutral.js';
+export { ERROR_PALETTE, OTHER_COLOR, mapRankColors, pickPaletteColor };
 /** Restraint-first SaaS chart palette (brand primary first, low-glare hues). */
 export const SERIES_PALETTE = [
     '#3e4ebc',
@@ -9,19 +11,6 @@ export const SERIES_PALETTE = [
     '#ec4899',
     '#84cc16',
 ];
-/** Warm ramp reserved for error charts, ordered from highest severity to lowest. */
-export const ERROR_PALETTE = [
-    '#dc2626',
-    '#f97316',
-    '#f59e0b',
-    '#b91c1c',
-    '#fb923c',
-    '#ea580c',
-    '#fbbf24',
-    '#fcd34d',
-];
-/** Neutral color for overflow ("other") buckets beyond a palette length. */
-export const OTHER_COLOR = '#94a3b8';
 export const SEMANTIC_COLORS = {
     primary: '#3e4ebc',
     ok: '#15803d',
@@ -37,21 +26,9 @@ export const SEMANTIC_COLORS = {
 };
 /** Returns the palette color for a 0-based series rank, or OTHER_COLOR out of bounds. */
 export function pickSeriesColor(index, palette = SERIES_PALETTE) {
-    if (!Number.isFinite(index))
-        return OTHER_COLOR;
-    const slot = Math.floor(index);
-    if (slot < 0 || slot >= palette.length)
-        return OTHER_COLOR;
-    return palette[slot] ?? OTHER_COLOR;
+    return pickPaletteColor(index, palette);
 }
 /** Maps a ranked list of series names to palette colors with overflow assigned to OTHER_COLOR. */
 export function buildRankColorMap(rankedNames, palette = SERIES_PALETTE) {
-    const map = {};
-    for (let i = 0; i < rankedNames.length; i += 1) {
-        const name = rankedNames[i];
-        if (name !== undefined) {
-            map[name] = pickSeriesColor(i, palette);
-        }
-    }
-    return map;
+    return mapRankColors(rankedNames, palette);
 }

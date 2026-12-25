@@ -1,6 +1,6 @@
 {
   "name": "@linky/ui",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products",
   "type": "module",
   "license": "MIT",
@@ -12,7 +12,9 @@
     "README.md"
   ],
   "exports": {
+    "./tokens-neutral.css": "./dist/tokens/tokens-neutral.css",
     "./tokens.css": "./dist/tokens/tokens.css",
+    "./theme-neutral.css": "./dist/tokens/theme-neutral.css",
     "./theme.css": "./dist/tokens/theme.css",
     "./primitives.css": "./dist/tokens/primitives.css",
     "./css": {
@@ -38,6 +40,10 @@
     "./core/calendar": {
       "types": "./dist/core/calendar.d.ts",
       "default": "./dist/core/calendar.js"
+    },
+    "./core/palette-neutral": {
+      "types": "./dist/core/paletteNeutral.d.ts",
+      "default": "./dist/core/paletteNeutral.js"
     },
     "./core/palette": {
       "types": "./dist/core/palette.d.ts",

@@ -1,22 +1,7 @@
 /* @linky/ui design tokens: solid flat colors, light mode only. */
+@import './tokens-neutral.css';
+
 :root {
-  /* Canvas and surfaces */
-  --lk-canvas: #f8fafc;
-  --lk-surface: #ffffff;
-  --lk-surface-muted: #f1f5f9;
-  --lk-surface-subtle: #e2e8f0;
-
-  /* Borders (uniform on all four sides) */
-  --lk-border: #e2e8f0;
-  --lk-border-strong: #cbd5e1;
-
-  /* Ink scale */
-  --lk-ink-strong: #0f172a;
-  --lk-ink: #1e293b;
-  --lk-ink-2: #475569;
-  --lk-ink-3: #64748b;
-  --lk-ink-4: #94a3b8;
-
   /* Brand primary scale (overridable by products) */
   --lk-primary-50: #f0f1fa;
   --lk-primary-100: #dee1f4;
@@ -29,44 +14,4 @@
   --lk-primary-800: #313d90;
   --lk-primary-900: #293378;
   --lk-primary-950: #20275a;
-
-  /* Semantic colors */
-  --lk-ok: #15803d;
-  --lk-ok-soft: #dcfce7;
-  --lk-ok-border: rgba(21, 128, 61, 0.25);
-
-  --lk-warn: #b45309;
-  --lk-warn-soft: #fef3c7;
-  --lk-warn-border: #fcd34d;
-
-  --lk-alert: #c2410c;
-  --lk-alert-soft: #fff7ed;
-  --lk-alert-border: #fdba74;
-
-  --lk-err: #b91c1c;
-  --lk-err-strong: #dc2626;
-  --lk-err-soft: #fee2e2;
-  --lk-err-border: rgba(185, 28, 28, 0.25);
-
-  /* Typography */
-  --lk-font-sans: system-ui, -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  --lk-font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
-
-  /* Compact control sizes */
-  --lk-control-h: 32px;
-  --lk-control-h-sm: 28px;
-  --lk-badge-h: 20px;
-
-  /* Radii */
-  --lk-radius-xs: 4px;
-  --lk-radius-item: 5px;
-  --lk-radius-control: 6px;
-  --lk-radius-card: 12px;
-  --lk-radius-dialog: 12px;
-
-  /* Elevation shadows */
-  --lk-shadow-segment: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --lk-shadow-card: 0 1px 0 rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --lk-shadow-popover: 0 1px 0 rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.06);
-  --lk-shadow-modal: 0 12px 40px -8px rgba(15, 23, 42, 0.14);
 }
