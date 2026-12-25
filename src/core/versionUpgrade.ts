@@ -130,6 +130,10 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   const onFocus = () => {
     void checkNow(false)
   }
+  const onPoll = () => {
+    if (doc?.visibilityState === 'hidden') return
+    void checkNow(false)
+  }
 
   async function runCheck(): Promise<boolean> {
     if (!fetchImpl || !state.currentVersion) return false
@@ -168,13 +172,13 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
       started = true
       if (win && pollIntervalMs > 0) {
         if (win.setInterval) {
-          const handle = win.setInterval(() => void checkNow(true), pollIntervalMs)
+          const handle = win.setInterval(onPoll, pollIntervalMs)
           clearTimerFn = () => {
             if (win.clearInterval) win.clearInterval(handle)
             else globalThis.clearInterval(handle as ReturnType<typeof setInterval>)
           }
         } else {
-          const handle = globalThis.setInterval(() => void checkNow(true), pollIntervalMs)
+          const handle = globalThis.setInterval(onPoll, pollIntervalMs)
           clearTimerFn = () => { globalThis.clearInterval(handle) }
         }
       }

@@ -154,6 +154,33 @@ describe('tokens CSS and JS sync', () => {
     const versionActionBlock = primitivesCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(versionActionBlock).toContain('border-radius: var(--lk-radius-control)')
     expect(versionActionBlock).not.toMatch(/9999px|rounded-full/)
+
+    const iconBlock = primitivesCss.match(/\.lk-btn--icon\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(iconBlock).toContain('flex-shrink: 0')
+    expect(iconBlock).not.toMatch(/background\s*:/)
+    expect(iconBlock).not.toMatch(/border-color\s*:/)
+
+    const smIdx = primitivesCss.search(/\.lk-btn--sm\s*\{/)
+    const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)
+    const iconHoverIdx = primitivesCss.indexOf('.lk-btn--icon:hover')
+    const iconSmIdx = primitivesCss.indexOf('.lk-btn--icon.lk-btn--sm')
+    const primaryIdx = primitivesCss.search(/\.lk-btn--primary\s*\{/)
+    expect(smIdx).toBeGreaterThan(-1)
+    expect(iconIdx).toBeGreaterThan(smIdx)
+    for (const variant of ['.lk-btn--primary', '.lk-btn--secondary', '.lk-btn--ghost', '.lk-btn--danger']) {
+      expect(iconIdx).toBeLessThan(primitivesCss.search(new RegExp(`${variant}\\s*\\{`)))
+    }
+    expect(iconHoverIdx).toBeGreaterThan(-1)
+    expect(iconHoverIdx).toBeLessThan(primaryIdx)
+    expect(iconSmIdx).toBeGreaterThan(-1)
+    expect(iconSmIdx).toBeLessThan(primaryIdx)
+    const iconSmBlock = primitivesCss.match(/\.lk-btn--icon\.lk-btn--sm\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(iconSmBlock).toMatch(/padding:\s*0\b/)
+
+    const primaryHoverBlock = primitivesCss.match(/\.lk-btn--primary:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    const dangerHoverBlock = primitivesCss.match(/\.lk-btn--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    expect(primaryHoverBlock).toContain('color: var(--lk-surface)')
+    expect(dangerHoverBlock).toContain('color: var(--lk-surface)')
   })
 
   it('validates src/vue/vue.css and dist/vue/vue.css redlines and zero global resets', () => {

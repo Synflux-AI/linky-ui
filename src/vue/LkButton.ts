@@ -15,7 +15,7 @@ export interface LkButtonProps {
 export const LkButton = defineComponent({
   name: 'LkButton',
   props: {
-    variant: { type: String as PropType<LkButtonVariant>, default: 'secondary' },
+    variant: { type: String as PropType<LkButtonVariant>, default: undefined },
     size: { type: String as PropType<LkButtonSize>, default: 'md' },
     icon: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
@@ -24,12 +24,13 @@ export const LkButton = defineComponent({
   },
   setup(props, { slots }) {
     return () => {
+      const effectiveVariant: LkButtonVariant = props.variant ?? (props.icon ? 'ghost' : 'secondary')
       const spinner = props.loading ? h('span', { class: 'lk-spinner', 'aria-hidden': 'true' }) : null
       return h('button', {
         type: props.type,
         disabled: props.disabled || props.loading,
         'aria-busy': props.loading ? 'true' : undefined,
-        class: ['lk-btn', `lk-btn--${props.variant}`, props.size === 'sm' && 'lk-btn--sm', props.icon && 'lk-btn--icon'],
+        class: ['lk-btn', `lk-btn--${effectiveVariant}`, props.size === 'sm' && 'lk-btn--sm', props.icon && 'lk-btn--icon'],
       }, props.loading && props.icon ? [spinner] : [spinner, slots.default?.()])
     }
   },

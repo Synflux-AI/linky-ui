@@ -140,4 +140,61 @@ describe('LkDialog, LkConfirmDialog, and LkDrawer', () => {
     await nextTick()
     expect(root.querySelector('.lk-dialog')).not.toBeNull()
   })
+
+  it('ignores Escape during IME composition', async () => {
+    const drawerOpen = ref(true)
+    const dialogOpen = ref(true)
+    mount(() => h('div', [
+      h(LkDrawer, {
+        open: drawerOpen.value, title: 'Drawer',
+        'onUpdate:open': (v: boolean) => { drawerOpen.value = v },
+      }, () => 'Drawer body'),
+      h(LkDialog, {
+        open: dialogOpen.value, title: 'Dialog',
+        'onUpdate:open': (v: boolean) => { dialogOpen.value = v },
+      }, () => 'Dialog body'),
+    ]))
+    await nextTick()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(dialogOpen.value).toBe(true)
+    expect(drawerOpen.value).toBe(true)
+
+    dispatchEsc(); await nextTick()
+    expect(dialogOpen.value).toBe(false)
+    expect(drawerOpen.value).toBe(true)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(drawerOpen.value).toBe(true)
+
+    dispatchEsc(); await nextTick()
+    expect(drawerOpen.value).toBe(false)
+  })
+
+  it('preserves consumer aria-labelledby when #header slot is used and keeps default title binding', async () => {
+    const { root } = mount(() => h('div', [
+      h(LkDialog, { open: true, title: 'Ignored', 'aria-labelledby': 'custom-id', teleportTo: false }, {
+        header: () => h('h2', { id: 'custom-id' }, 'Custom dialog'),
+        default: () => 'Body',
+      }),
+      h(LkDrawer, { open: true, 'aria-labelledby': 'custom-drawer-id', teleportTo: false }, {
+        header: () => h('h2', { id: 'custom-drawer-id' }, 'Custom drawer'),
+        default: () => 'Body',
+      }),
+      h(LkDialog, { open: true, title: 'Default Title', teleportTo: false }, () => 'Default body'),
+    ]))
+    await nextTick()
+
+    const dialogs = root.querySelectorAll('.lk-dialog')
+    const drawer = root.querySelector('.lk-drawer')!
+    expect(dialogs[0]?.getAttribute('aria-labelledby')).toBe('custom-id')
+    expect(drawer.getAttribute('aria-labelledby')).toBe('custom-drawer-id')
+    const defaultTitle = dialogs[1]?.querySelector('h2.lk-dialog__title')
+    expect(defaultTitle?.id).toBeTruthy()
+    expect(dialogs[1]?.getAttribute('aria-labelledby')).toBe(defaultTitle?.id)
+  })
 })
