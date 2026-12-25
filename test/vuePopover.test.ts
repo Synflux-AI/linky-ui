@@ -104,39 +104,83 @@ describe('LkSelect', () => {
     expect(document.activeElement).toBe(trigger)
 
     dispatchKey(trigger, ' '); await nextTick()
-    expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
-    dispatchKey(trigger, 'Tab'); await nextTick()
+    const listbox = document.body.querySelector('[role="listbox"]') as HTMLElement
+    expect(listbox).not.toBeNull()
+    listbox.focus()
+    dispatchKey(listbox, 'Tab'); await nextTick()
     expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
   })
 
-  it('positions with minWidth, auto-flips near viewport bottom, and recomputes on resize/scroll', async () => {
+  it('positions on initial open, ignores internal scroll, and flips with natural height', async () => {
     const origW = Object.getOwnPropertyDescriptor(window, 'innerWidth')
     const origH = Object.getOwnPropertyDescriptor(window, 'innerHeight')
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 })
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 })
     try {
-      const { root } = mount(() => h(LkSelect, { modelValue: 'a', options: selectOptions }))
+      const { root } = mount(() => h('div', [
+        h(LkSelect, { modelValue: 'a', options: selectOptions }),
+        h(LkRowActionsMenu, { items: menuItems }),
+      ]))
       const trigger = root.querySelector('button[role="combobox"]') as HTMLButtonElement
-      let anchorTop = 340
-      trigger.getBoundingClientRect = () => ({
-        top: anchorTop, left: 100, width: 180, height: 32,
-        bottom: anchorTop + 32, right: 280, x: 100, y: anchorTop, toJSON: () => ({}),
-      })
+      const menuTrigger = root.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement
+      let anchorTop = 100
+      let rectCalls = 0
+      trigger.getBoundingClientRect = () => {
+        rectCalls += 1
+        return { top: anchorTop, left: 120, width: 180, height: 32, bottom: anchorTop + 32, right: 300, x: 120, y: anchorTop, toJSON: () => ({}) }
+      }
+      mockRect(menuTrigger, { top: 100, left: 120, width: 180, height: 32 })
+
       trigger.click(); await nextTick()
-      const panel = document.body.querySelector('[role="listbox"]') as HTMLElement
-      mockRect(panel, { top: 0, left: 0, width: 120, height: 140 })
+      let panel = document.body.querySelector('[role="listbox"]') as HTMLElement
+      expect([panel.style.top, panel.style.left, panel.style.minWidth, panel.style.maxHeight]).toEqual(['138px', '120px', '180px', '254px'])
+      dispatchKey(panel, 'Escape'); await nextTick()
 
-      window.dispatchEvent(new Event('resize')); await nextTick()
-      expect([panel.style.position, panel.style.minWidth, panel.style.left, panel.style.top, panel.style.maxHeight])
-        .toEqual(['fixed', '180px', '100px', '194px', '326px'])
+      dispatchKey(trigger, 'ArrowDown'); await nextTick()
+      panel = document.body.querySelector('[role="listbox"]') as HTMLElement
+      expect([panel.style.top, panel.style.left, panel.style.minWidth, panel.style.maxHeight]).toEqual(['138px', '120px', '180px', '254px'])
 
-      anchorTop = 100
+      const callsAfterOpen = rectCalls
+      panel.dispatchEvent(new Event('scroll', { bubbles: false }))
+      panel.querySelector('[role="option"]')!.dispatchEvent(new Event('scroll', { bubbles: false }))
+      await nextTick()
+      expect(rectCalls).toBe(callsAfterOpen)
+
+      mockRect(panel, { top: 0, left: 0, width: 120, height: 120 })
+      for (const [k, v] of [['offsetHeight', 120], ['clientHeight', 118], ['scrollHeight', 240]] as const) {
+        Object.defineProperty(panel, k, { configurable: true, value: v })
+      }
+      anchorTop = 340
       document.dispatchEvent(new Event('scroll', { bubbles: false })); await nextTick()
-      expect(panel.style.top).toBe('138px')
+      expect([panel.style.top, panel.style.maxHeight]).toEqual(['92px', '326px'])
+
+      menuTrigger.click(); await nextTick()
+      const menuPanel = document.body.querySelector('[role="menu"]') as HTMLElement
+      expect([menuPanel.style.top, menuPanel.style.left, menuPanel.style.maxHeight]).toEqual(['138px', '300px', '254px'])
     } finally {
       if (origW) Object.defineProperty(window, 'innerWidth', origW)
       if (origH) Object.defineProperty(window, 'innerHeight', origH)
     }
+  })
+
+  it('clamps activeIndex and clears stale aria-activedescendant on in-place options mutation', async () => {
+    const opts = ref([{ value: 'a', label: 'A', disabled: false }, { value: 'b', label: 'B', disabled: false }, { value: 'c', label: 'C', disabled: false }])
+    const { root } = mount(() => h(LkSelect, { modelValue: null, options: opts.value }))
+    const trigger = root.querySelector('button[role="combobox"]') as HTMLButtonElement
+    trigger.focus()
+    dispatchKey(trigger, 'ArrowDown'); await nextTick()
+    dispatchKey(trigger, 'End'); await nextTick()
+    expect(trigger.getAttribute('aria-activedescendant')?.endsWith('-opt-2')).toBe(true)
+
+    opts.value.pop(); await nextTick()
+    expect(trigger.getAttribute('aria-activedescendant')?.endsWith('-opt-0')).toBe(true)
+
+    opts.value[0]!.disabled = true; await nextTick()
+    expect(trigger.getAttribute('aria-activedescendant')?.endsWith('-opt-1')).toBe(true)
+
+    opts.value[1]!.disabled = true; await nextTick()
+    expect(trigger.getAttribute('aria-activedescendant')).toBeNull()
   })
 })
 
@@ -201,6 +245,31 @@ describe('LkRowActionsMenu', () => {
     expect(document.body.querySelector('[role="menu"]')).not.toBeNull()
     dispatchKey(items()[0]!, 'Tab'); await nextTick()
     expect(document.body.querySelector('[role="menu"]')).toBeNull()
+  })
+
+  it('recovers focus to menu panel on in-place items mutation while open', async () => {
+    const items = ref([{ key: 'a', label: 'A', disabled: false }, { key: 'b', label: 'B', disabled: false }, { key: 'c', label: 'C', disabled: false }])
+    const { root } = mount(() => h(LkRowActionsMenu, { items: items.value }))
+    const trigger = root.querySelector('button') as HTMLButtonElement
+    trigger.focus()
+    dispatchKey(trigger, 'ArrowDown'); await nextTick()
+    const menu = () => document.body.querySelector('[role="menu"]') as HTMLElement
+    const btns = () => Array.from(menu().querySelectorAll('[role="menuitem"]')) as HTMLButtonElement[]
+    dispatchKey(btns()[0]!, 'End'); await nextTick()
+    expect(document.activeElement).toBe(btns()[2]!)
+
+    items.value.pop(); await nextTick()
+    expect(document.activeElement).toBe(menu())
+    expect(menu().querySelector('.lk-menu__item--active')).toBeNull()
+    dispatchKey(menu(), 'ArrowDown'); await nextTick()
+    expect(document.activeElement).toBe(btns()[0]!)
+
+    dispatchKey(btns()[0]!, 'ArrowDown'); await nextTick()
+    items.value[1]!.disabled = true; await nextTick()
+    expect(document.activeElement).toBe(menu())
+    expect(menu().querySelector('.lk-menu__item--active')).toBeNull()
+    dispatchKey(menu(), 'ArrowDown'); await nextTick()
+    expect(document.activeElement).toBe(btns()[0]!)
   })
 })
 
@@ -273,18 +342,33 @@ describe('Popover isolation, lifecycle, cleanup, and SSR', () => {
     dispatchPointerDown(outside); await nextTick()
     expect(document.body.querySelector('[role="menu"]')).toBeNull()
 
-    selectTrigger.click(); menuTrigger.click(); await nextTick()
+    selectTrigger.click(); await nextTick()
+    expect(document.body.querySelector('[role="listbox"]')).not.toBeNull()
+    menuTrigger.click(); await nextTick()
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+    const menuPanel = document.body.querySelector('[role="menu"]') as HTMLElement
+    expect(menuPanel).not.toBeNull()
+    dispatchKey(menuPanel, 'Escape'); await nextTick()
+    expect(document.body.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(menuTrigger)
+
+    selectTrigger.click(); await nextTick()
     pushOverlay('modal-test', 'dialog'); await nextTick()
     expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+    menuTrigger.click(); await nextTick()
+    pushOverlay('modal-test-2', 'dialog'); await nextTick()
     expect(document.body.querySelector('[role="menu"]')).toBeNull()
 
-    selectTrigger.click(); menuTrigger.click(); await nextTick()
+    selectTrigger.click(); await nextTick()
     disabled.value = true; await nextTick()
     expect(document.body.querySelector('[role="listbox"]')).toBeNull()
+    disabled.value = false; await nextTick()
+    menuTrigger.click(); await nextTick()
+    disabled.value = true; await nextTick()
     expect(document.body.querySelector('[role="menu"]')).toBeNull()
 
     disabled.value = false; await nextTick()
-    selectTrigger.click(); menuTrigger.click(); await nextTick()
+    menuTrigger.click(); await nextTick()
     unmount()
     expect(() => {
       dispatchKey(document.body, 'Escape')

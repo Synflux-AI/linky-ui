@@ -59,12 +59,19 @@ export const LkRowActionsMenu = defineComponent({
     }
 
     watch(() => props.disabled, (isDisabled) => { if (isDisabled && open.value) close() })
-    watch(() => props.items, () => {
+    watch(() => props.items.map((it) => `${it.key}:${it.disabled ? 1 : 0}:${it.dividerBefore ? 1 : 0}`).join('\0'), () => {
       if (!open.value) return
       const current = props.items[activeIndex.value]
       if (activeIndex.value >= 0 && (!current || current.disabled)) activeIndex.value = -1
-      void nextTick(updatePosition)
-    })
+      if (typeof document !== 'undefined' && panelRef.value) {
+        const focused = document.activeElement
+        const insidePanel = focused != null && panelRef.value.contains(focused)
+        const insideTrigger = focused != null && triggerRef.value != null && triggerRef.value.contains(focused)
+        const focusedDisabled = focused != null && 'disabled' in focused && Boolean((focused as HTMLButtonElement).disabled)
+        if ((!insidePanel && !insideTrigger) || (insidePanel && focusedDisabled)) panelRef.value.focus()
+      }
+      updatePosition()
+    }, { flush: 'post' })
 
     const onKeydown = (e: KeyboardEvent) => {
       if (props.disabled || e.isComposing || e.keyCode === 229) return

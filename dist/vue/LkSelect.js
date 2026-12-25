@@ -1,4 +1,4 @@
-import { defineComponent, h, mergeProps, nextTick, ref, watch } from 'vue';
+import { defineComponent, h, mergeProps, ref, watch } from 'vue';
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
 import { findEnabledIndex, nextPopoverId, resolveElement, usePopover } from './_popover.js';
@@ -58,14 +58,14 @@ export const LkSelect = defineComponent({
         };
         watch(() => props.disabled, (isDisabled) => { if (isDisabled && open.value)
             close(); });
-        watch(() => props.options, () => {
+        watch(() => props.options.map((o) => `${o.value}:${o.disabled ? 1 : 0}`).join('\0'), () => {
             if (!open.value)
                 return;
             const current = props.options[activeIndex.value];
             if (!current || current.disabled)
                 activeIndex.value = initialActiveIndex('first');
-            void nextTick(updatePosition);
-        });
+            updatePosition();
+        }, { flush: 'post' });
         const onKeydown = (e) => {
             if (props.disabled || e.isComposing || e.keyCode === 229)
                 return;
@@ -103,12 +103,14 @@ export const LkSelect = defineComponent({
                 }
             }
             else if (e.key === 'Tab' && open.value) {
+                restoreFocus();
                 close();
             }
         };
         return () => {
             const selected = props.modelValue == null ? undefined : props.options.find((opt) => opt.value === props.modelValue);
-            const activeDescendant = open.value && activeIndex.value >= 0 ? `${listboxId}-opt-${activeIndex.value}` : undefined;
+            const activeOpt = activeIndex.value >= 0 ? props.options[activeIndex.value] : undefined;
+            const activeDescendant = open.value && activeOpt && !activeOpt.disabled ? `${listboxId}-opt-${activeIndex.value}` : undefined;
             const trigger = h('button', mergeProps(attrs, {
                 ref: setTriggerRef, type: 'button', role: 'combobox', 'aria-haspopup': 'listbox',
                 'aria-expanded': String(open.value), 'aria-controls': open.value ? listboxId : undefined,

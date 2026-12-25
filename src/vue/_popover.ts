@@ -1,8 +1,9 @@
-import { nextTick, onBeforeMount, onBeforeUnmount, ref, watch, type CSSProperties, type Ref } from 'vue'
+import { onBeforeMount, onBeforeUnmount, ref, watch, type CSSProperties, type Ref } from 'vue'
 import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js'
 import { computePopoverPosition, type PopoverPlacement } from '../core/position.js'
 
 let popoverSeq = 0
+let activePopoverDismiss: (() => void) | null = null
 export const nextPopoverId = (prefix: string): string => `lk-${prefix}-${++popoverSeq}`
 
 const FOCUSABLE_SEL = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
@@ -65,9 +66,9 @@ export interface PopoverHandle {
 export function usePopover(opts: PopoverOptions): PopoverHandle {
   const panelStyle = ref<CSSProperties>({ position: 'fixed', top: '0px', left: '0px', zIndex: '60' })
   let active = false
-  let positionToken = 0
   let unsubOverlay: (() => void) | null = null
   const restoreFocus = () => focusElement(opts.triggerRef.value)
+  const dismiss = () => { if (active && opts.open.value) opts.onClose('outside') }
 
   const updatePosition = () => {
     if (!active || !opts.open.value || typeof window === 'undefined') return
@@ -76,7 +77,8 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
     const a = anchorEl.getBoundingClientRect()
     const p = panelEl.getBoundingClientRect()
     const panelWidth = Math.max(p.width || panelEl.offsetWidth || 0, opts.matchWidth ? a.width : 0)
-    const panelHeight = p.height || panelEl.offsetHeight || panelEl.scrollHeight || 0
+    const borderY = Math.max(0, panelEl.offsetHeight - panelEl.clientHeight)
+    const panelHeight = Math.max(p.height || panelEl.offsetHeight || 0, panelEl.scrollHeight ? panelEl.scrollHeight + borderY : 0)
     const pos = computePopoverPosition(
       { top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right },
       { width: panelWidth, height: panelHeight },
@@ -103,37 +105,49 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
     if (isInsideElement(opts.triggerRef.value, e.target, path) || isInsideElement(opts.panelRef.value, e.target, path)) return
     opts.onClose('outside')
   }
+  const onScroll = (e: Event) => {
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : []
+    if (isInsideElement(opts.panelRef.value, e.target, path)) return
+    updatePosition()
+  }
   const activate = () => {
     if (active || typeof document === 'undefined') return
+    if (activePopoverDismiss && activePopoverDismiss !== dismiss) {
+      const prev = activePopoverDismiss
+      activePopoverDismiss = null
+      prev()
+    }
     active = true
-    const token = ++positionToken
+    activePopoverDismiss = dismiss
     panelStyle.value = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) }
     ;(typeof window !== 'undefined' ? window : document).addEventListener('keydown', onKeydown, true)
     document.addEventListener('pointerdown', onPointerdown, true)
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', updatePosition)
-      window.addEventListener('scroll', updatePosition, true)
+      window.addEventListener('scroll', onScroll, true)
     }
     unsubOverlay = subscribeOverlayOpen(() => { if (active && opts.open.value) opts.onClose('overlay') })
-    void nextTick(() => { if (active && token === positionToken && opts.open.value) updatePosition() })
   }
   const deactivate = () => {
     if (!active) return
-    active = false; positionToken += 1
+    active = false
+    if (activePopoverDismiss === dismiss) activePopoverDismiss = null
     if (typeof document !== 'undefined') {
       ;(typeof window !== 'undefined' ? window : document).removeEventListener('keydown', onKeydown, true)
       document.removeEventListener('pointerdown', onPointerdown, true)
     }
     if (typeof window !== 'undefined') {
       window.removeEventListener('resize', updatePosition)
-      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('scroll', onScroll, true)
     }
     unsubOverlay?.(); unsubOverlay = null
   }
 
   onBeforeMount(() => { if (opts.open.value) activate() })
   watch(opts.open, (isOpen) => { if (isOpen) activate(); else deactivate() }, { flush: 'sync' })
-  watch(opts.placement, () => { if (active && opts.open.value) void nextTick(updatePosition) })
+  watch([opts.open, opts.panelRef, opts.placement], ([isOpen, el]) => {
+    if (isOpen && el && active) updatePosition()
+  }, { flush: 'post' })
   onBeforeUnmount(deactivate)
 
   return { panelStyle, updatePosition, restoreFocus }
