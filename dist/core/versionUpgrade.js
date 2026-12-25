@@ -5,10 +5,19 @@ const trimVersion = (value) => {
 };
 const resolveDoc = (doc) => doc === undefined ? (typeof document !== 'undefined' ? document : null) : doc;
 const resolveWin = (win) => win === undefined ? (typeof window !== 'undefined' ? window : null) : win;
+const DEV_VERSIONS = new Set(['', 'dev', 'development', '0.0.0-dev']);
+/** Trims whitespace and strips a single optional leading `v`/`V` prefix. */
+export function normalizeVersion(raw) {
+    return typeof raw === 'string' ? raw.trim().replace(/^[vV]/, '') : '';
+}
+/** Returns `true` when the normalized version is blank or a dev placeholder. */
+export function isDevVersion(raw) {
+    return DEV_VERSIONS.has(normalizeVersion(raw).toLowerCase());
+}
 /** Formats upgrade banner copy with version detail restricted to admins. */
 export function formatVersionBannerText({ isAdmin, latestVersion }) {
     if (isAdmin) {
-        const normalized = trimVersion(latestVersion)?.replace(/^[vV]+/, '') ?? '';
+        const normalized = normalizeVersion(latestVersion).replace(/^[vV]+/, '');
         if (normalized)
             return `发现新版本 v${normalized}，刷新后生效`;
     }
@@ -27,6 +36,9 @@ export function createVersionWatcher(options = {}) {
     const pollIntervalMs = options.pollIntervalMs ?? 300_000;
     const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000;
     const allowNonJsonContentType = options.allowNonJsonContentType ?? false;
+    const ignoreDev = options.ignoreDev ?? true;
+    const normalizedCurrent = normalizeVersion(currentVersion);
+    const isCurrentInactive = !normalizedCurrent || (ignoreDev && isDevVersion(currentVersion));
     const fetchImpl = options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined);
     const now = options.now ?? (() => Date.now());
     const onReload = options.onReload ?? (() => win?.location?.reload?.());
@@ -54,14 +66,14 @@ export function createVersionWatcher(options = {}) {
         void checkNow(false);
     };
     async function runCheck() {
-        if (!fetchImpl || !state.currentVersion)
+        if (!fetchImpl || isCurrentInactive)
             return false;
         try {
             const res = await fetchImpl(url, { cache: 'no-store' });
             if (!res.ok)
                 return state.hasUpdate;
             if (!allowNonJsonContentType && res.headers) {
-                const contentType = res.headers.get('content-type');
+                const contentType = res.headers.get?.('content-type') ?? null;
                 if (contentType !== null) {
                     const mediaType = (contentType.split(';', 1)[0] ?? '').trim();
                     if (!/^(?:application\/json|.+\+json)$/i.test(mediaType)) {
@@ -70,11 +82,13 @@ export function createVersionWatcher(options = {}) {
                 }
             }
             const fetched = trimVersion((await res.json())?.version);
-            if (!fetched)
+            const normalizedFetched = normalizeVersion(fetched);
+            if (!fetched || !normalizedFetched || (ignoreDev && isDevVersion(fetched)))
                 return state.hasUpdate;
-            const hasUpdate = fetched !== state.currentVersion;
-            const dismissed = hasUpdate && state.latestVersion === fetched ? state.dismissed : false;
-            if (fetched !== state.latestVersion || hasUpdate !== state.hasUpdate || dismissed !== state.dismissed) {
+            const hasUpdate = normalizedFetched !== normalizedCurrent;
+            const sameLatest = state.latestVersion !== null && normalizeVersion(state.latestVersion) === normalizedFetched;
+            const dismissed = hasUpdate && sameLatest ? state.dismissed : false;
+            if (!sameLatest || hasUpdate !== state.hasUpdate || dismissed !== state.dismissed) {
                 state = { ...state, latestVersion: fetched, hasUpdate, dismissed };
                 emit();
             }
@@ -85,7 +99,7 @@ export function createVersionWatcher(options = {}) {
         }
     }
     function checkNow(force = false) {
-        if (!state.currentVersion || !fetchImpl)
+        if (isCurrentInactive || !fetchImpl)
             return Promise.resolve(false);
         if (inFlight)
             return inFlight;
@@ -102,7 +116,7 @@ export function createVersionWatcher(options = {}) {
     }
     return {
         start() {
-            if (started || !state.currentVersion || !fetchImpl || (!win && !doc))
+            if (started || isCurrentInactive || !fetchImpl || (!win && !doc))
                 return;
             started = true;
             if (win && pollIntervalMs > 0) {
@@ -169,6 +183,10 @@ export function installChunkRecovery(options = {}) {
     const requireStorageLock = options.requireStorageLock ?? false;
     let memoryLastReload = null;
     const triggerReload = (preventDefault) => {
+        if (canReload?.() === false) {
+            onReloadBlocked?.('draft');
+            return;
+        }
         const ts = now();
         let last = memoryLastReload;
         let storageReadFailed = false;
@@ -184,10 +202,6 @@ export function installChunkRecovery(options = {}) {
         }
         if (last !== null && ts - last < cooldownMs) {
             onReloadBlocked?.('cooldown');
-            return;
-        }
-        if (canReload?.() === false) {
-            onReloadBlocked?.('draft');
             return;
         }
         if (requireStorageLock && (!storage || storageReadFailed)) {

@@ -500,6 +500,20 @@
 .lk-toast--err { background: var(--lk-err-soft); border-color: var(--lk-err-border); color: var(--lk-err); }
 
 /* Select, Popover, Option, and Menu */
+.lk-select-host {
+  display: inline-flex;
+  min-width: min(120px, 100%);
+  max-width: 100%;
+}
+.lk-select-host--block {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+.lk-select-host > .lk-select {
+  width: 100%;
+  min-width: 0;
+}
 .lk-select {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
   box-sizing: border-box; min-width: 120px; height: var(--lk-control-h); padding: 0 10px;
@@ -545,6 +559,9 @@
   background: var(--lk-primary-100); color: var(--lk-primary-700);
 }
 .lk-option--disabled, .lk-option[aria-disabled='true'] { color: var(--lk-ink-4); opacity: 0.6; cursor: not-allowed; }
+.lk-row-actions-host {
+  display: inline-flex;
+}
 .lk-menu { min-width: 148px; }
 .lk-menu__item {
   display: flex; align-items: center; width: 100%; box-sizing: border-box;

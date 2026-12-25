@@ -13,6 +13,19 @@ export function resolveElement(el) {
     const root = el.$el;
     return root instanceof HTMLElement ? root : null;
 }
+export function splitHostAttrs(attrs) {
+    const hostAttrs = {};
+    const triggerAttrs = {};
+    for (const key of Object.keys(attrs)) {
+        if (key === 'class')
+            hostAttrs.class = attrs[key];
+        else if (key === 'style')
+            hostAttrs.style = attrs[key];
+        else
+            triggerAttrs[key] = attrs[key];
+    }
+    return { hostAttrs, triggerAttrs };
+}
 export function focusElement(el) {
     if (!el || el.isConnected === false)
         return;

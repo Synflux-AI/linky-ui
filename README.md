@@ -9,7 +9,7 @@ Shared design tokens, CSS primitives, and framework-agnostic utilities for Linky
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.4.0
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.4.1
 ```
 
 ## Usage
@@ -134,6 +134,71 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
 | `@linky/ui/core/sort` | Three-state sort cycle (`desc -> asc -> none`) and direction helper |
 | `@linky/ui/core/clipboard` | SSR-safe clipboard copy helper with `execCommand('copy')` fallback |
+
+## Quick Reference
+
+### CSS Entry Points (Neutral vs. Brand)
+
+| Entry | Contents | When to use |
+| --- | --- | --- |
+| `@linky/ui/tokens.css` | Neutral tokens + `--lk-primary-*` (`#3e4ebc`) | Default Linky brand products (no Tailwind) |
+| `@linky/ui/tokens-neutral.css` | Neutral `:root` tokens only (zero brand blue) | Non-Linky or custom-brand surfaces |
+| `@linky/ui/primitives.css` | Opt-in `.lk-*` classes, imports `tokens.css` (zero global resets) | Framework-less HTML or Vue without Tailwind |
+| `@linky/ui/theme.css` | Full Tailwind CSS v4 `@theme` bridge | Tailwind v4 apps using Linky brand |
+| `@linky/ui/theme-neutral.css` | Brand-free Tailwind CSS v4 `@theme` bridge | Tailwind v4 apps supplying their own primary palette |
+| `@linky/ui/vue.css` | Structural styles for `@linky/ui/vue`, imports `primitives.css` | Any app using `@linky/ui/vue` |
+| `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `THEME_NEUTRAL_CSS`, `THEME_CSS` | Cloudflare Workers `<style nonce="...">` (zero `@import`) |
+
+### `@linky/ui/core/*` Modules
+
+| Subpath | Key exports |
+| --- | --- |
+| `@linky/ui/core` | Barrel re-export of all core utilities below |
+| `@linky/ui/core/version` | `normalizeVersion`, `isDevVersion`, `formatVersionBannerText`, `readMetaVersion`, `createVersionWatcher` (`ignoreDev`), `installChunkRecovery` (`canReload` before `cooldown`) |
+| `@linky/ui/core/overlay` | `pushOverlay`, `popOverlay`, `isTopOverlay`, `subscribeOverlayOpen`, `getTopOverlayZ`, `getFloatingZIndex`, `lockBodyScroll`, `unlockBodyScroll`, `shouldIgnoreBackdropClick`, `BACKDROP_DRAG_THRESHOLD_PX` |
+| `@linky/ui/core/time` | `BUSINESS_TIME_ZONE`, `parseBusinessDateTime`, `getBusinessDateParts`, `formatBusinessDate`, `formatBusinessDateTime`, `getBrowserIsBusinessTz`, `addBusinessDays`, `resolvePresetRange`, `typeClockInput`, `validateCustomRange` |
+| `@linky/ui/core/calendar` | `WEEKDAY_LABELS`, `buildMonthGrid`, `pickRangeDate` |
+| `@linky/ui/core/palette-neutral` | `ERROR_PALETTE`, `OTHER_COLOR`, `pickPaletteColor`, `mapRankColors` |
+| `@linky/ui/core/palette` | `SERIES_PALETTE`, `SEMANTIC_COLORS`, `pickSeriesColor`, `buildRankColorMap` (+ neutral re-exports) |
+| `@linky/ui/core/fmt` | `formatMoney`, `formatCostDetail`, `formatCostShort`, `formatTokens`, `formatCountShort`, `cacheRatePct` |
+| `@linky/ui/core/no-emoji` | `EMOJI_REGEX`, `DISALLOWED_UI_GLYPH_REGEX`, `findDisallowedEmoji` |
+| `@linky/ui/core/toast` | `createToastStore` |
+| `@linky/ui/core/position` | `computePopoverPosition` |
+| `@linky/ui/core/sort` | `cycleSortState`, `getSortDirection` |
+| `@linky/ui/core/clipboard` | `copyText` |
+
+### `@linky/ui/vue` Components (18)
+
+| Component | Purpose | Notable props / slots / typing |
+| --- | --- | --- |
+| `LkButton` | Compact action button | `variant` (`primary`, `secondary`, `ghost`, `danger`, `danger-ghost`), `size`, `icon`, `loading`, `disabled`, `type` |
+| `LkBadge` | Flat status/category label | `tone` (`brand`, `neutral`, `ok`, `warn`, `err`); zero status dots |
+| `LkInput` | Text/number input with anti-autofill | `v-model`, `type`, `placeholder`, `invalid`, `disabled`, `autocomplete` |
+| `LkSwitch` | Boolean toggle switch | `v-model`, `label`, `disabled` |
+| `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `ariaLabel` |
+| `LkNotice` | Inline alert/status banner | `tone` (`info`, `warn`, `alert`, `err`), `title`, `#default` |
+| `LkTabs` | Underline tablist with roving focus | Generic `modelValue`/`items` (`T extends string \| number`), `ariaLabel`, item `count` |
+| `LkEmpty` | Centered empty state | `title`, `description`, `dashed`, `#icon`, `#default`, `#action` |
+| `LkPagination` | Compact pager | `v-model:page`, `pageSize`, `total`, `showTotal` |
+| `LkCopyButton` | Clipboard copy button with auto-reset | `text`, `label`, `copiedLabel`, `resetMs`, `icon`, `#default`, `#copied`, `@copied`, `@error` |
+| `LkTableSortButton` | Sortable table column header button | `label`, `direction`, `align` (`left`, `right`), `disabled` |
+| `LkSelect` | Teleported combobox dropdown | Generic `modelValue`/`options` (`T extends string`), `block`, `size`, `placement`, `teleportTo`; single-root `.lk-select-host` (`class`/`style` on root, other attrs on `<button>`) |
+| `LkRowActionsMenu` | Row overflow action menu | `items` (`danger`, `disabled`, `dividerBefore`), `label`, `size`, `placement`, `teleportTo`, `#trigger`, `@select`; single-root `.lk-row-actions-host` |
+| `LkDialog` | Modal dialog with overlay stack | `v-model:open`, `title`, `width`, `busy` (close-lock), `closeOnBackdrop`, `closeOnEsc`, `showClose`, `#header`, `#default`, `#footer` |
+| `LkConfirmDialog` | Confirmation dialog built on `LkDialog` | `v-model:open`, `title`, `message`, `confirmText`, `cancelText`, `danger`, `loading`, `@confirm`, `@cancel` |
+| `LkDrawer` | Side drawer / mobile bottom sheet | `v-model:open`, `title`, `size` (`form`, `detail`, `wide`), `mobileFullScreen`, `busy` (close-lock), `#header`, `#default`, `#footer` |
+| `LkToastHost` | Teleported toast stack renderer | `store`, `teleportTo` |
+| `LkVersionBanner` | Sticky upgrade notification bar | `watcher` or controlled `hasUpdate`/`latestVersion`, `isAdmin`, `refreshLabel`, `dismissible`, `@refresh`, `@dismiss` |
+
+### Visual & Interaction Red-Lines
+
+- Flat light-mode palette only; no dark mode rules.
+- Zero system emoji or UI dingbats across code, UI copy, tests, and docs.
+- Zero `#000000` / `#000`, zero gradients, and zero glow effects.
+- Zero left-side thick accent stripes on cards or notices (use uniform 1px 4-side borders).
+- Zero status dots inside badges.
+- Zero `rounded-full` refresh action buttons (use `--lk-radius-control`).
+- Mobile `<640px` `.lk-input` stays at `font-size: 16px` to prevent iOS auto-zoom.
 
 ## Development
 

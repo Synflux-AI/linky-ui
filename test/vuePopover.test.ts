@@ -43,13 +43,19 @@ describe('LkSelect', () => {
     const changes: string[] = []
     const { root } = mount(() => h(LkSelect, {
       modelValue: val.value, options: selectOptions, placeholder: 'Pick one', size: 'sm',
-      class: 'custom-select', 'data-testid': 'my-select',
+      class: 'custom-select', style: { marginTop: '4px' },
+      id: 'select-field', 'aria-label': 'Choose item', 'data-testid': 'my-select',
       'onUpdate:modelValue': (v: string) => { val.value = v },
       onChange: (v: string) => changes.push(v),
     }))
+    const host = root.querySelector('.lk-select-host') as HTMLSpanElement
     const trigger = root.querySelector('button[role="combobox"]') as HTMLButtonElement
+    expect(host.className).toContain('custom-select')
+    expect(host.style.marginTop).toBe('4px')
     expect(trigger.className).toContain('lk-select--sm')
-    expect(trigger.className).toContain('custom-select')
+    expect(trigger.className).not.toContain('custom-select')
+    expect(trigger.id).toBe('select-field')
+    expect(trigger.getAttribute('aria-label')).toBe('Choose item')
     expect(trigger.getAttribute('data-testid')).toBe('my-select')
     expect(trigger.getAttribute('aria-haspopup')).toBe('listbox')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
@@ -182,16 +188,44 @@ describe('LkSelect', () => {
     opts.value[1]!.disabled = true; await nextTick()
     expect(trigger.getAttribute('aria-activedescendant')).toBeNull()
   })
+
+  it('supports block prop and splits class/style onto single-root host wrapper', async () => {
+    const { root } = mount(() => h(LkSelect, {
+      modelValue: 'a', options: selectOptions, block: true,
+      class: 'field-select', style: { marginBottom: '8px' },
+      id: 'org-select', 'aria-label': 'Organization',
+    }))
+    const host = root.firstElementChild as HTMLElement
+    const trigger = host.querySelector('button[role="combobox"]') as HTMLButtonElement
+    expect(host.tagName).toBe('SPAN')
+    expect(host.className).toContain('lk-select-host')
+    expect(host.className).toContain('lk-select-host--block')
+    expect(host.className).toContain('field-select')
+    expect(host.style.marginBottom).toBe('8px')
+    expect(trigger.className).not.toContain('lk-select-host--block')
+    expect(trigger.className).not.toContain('field-select')
+    expect(trigger.id).toBe('org-select')
+    expect(trigger.getAttribute('aria-label')).toBe('Organization')
+    expect(trigger.style.marginBottom).toBe('')
+  })
 })
 
 describe('LkRowActionsMenu', () => {
   it('renders default trigger, dividers (skipping index 0), danger item, disabled guard, and select emit', async () => {
     const selected: string[] = []
     const { root } = mount(() => h(LkRowActionsMenu, {
-      items: menuItems, label: 'Row actions', 'data-testid': 'row-menu',
+      items: menuItems, label: 'Row actions', id: 'row-menu-btn',
+      class: 'menu-host-cls', style: { marginLeft: '6px' }, 'data-testid': 'row-menu',
       onSelect: (k: string) => selected.push(k),
     }))
+    const host = root.firstElementChild as HTMLElement
     const trigger = root.querySelector('button') as HTMLButtonElement
+    expect(host.tagName).toBe('SPAN')
+    expect(host.className).toContain('lk-row-actions-host')
+    expect(host.className).toContain('menu-host-cls')
+    expect(host.style.marginLeft).toBe('6px')
+    expect(trigger.className).not.toContain('menu-host-cls')
+    expect(trigger.id).toBe('row-menu-btn')
     expect(trigger.className).toContain('lk-btn--icon')
     expect(trigger.className).toContain('lk-btn--ghost')
     expect(trigger.className).toContain('lk-btn--sm')
@@ -220,12 +254,19 @@ describe('LkRowActionsMenu', () => {
   it('supports keyboard nav and custom #trigger scoped slot', async () => {
     const selected: string[] = []
     const { root } = mount(() => h(LkRowActionsMenu, {
-      items: menuItems, class: 'custom-wrap', onSelect: (k: string) => selected.push(k),
+      items: menuItems, class: 'custom-wrap', style: { marginRight: '4px' },
+      'data-trigger': 'yes', onSelect: (k: string) => selected.push(k),
     }, {
       trigger: ({ open, toggle, disabled }: { open: boolean; toggle: () => void; disabled: boolean }) =>
         h(LkButton, { size: 'sm', disabled, 'data-open': String(open), onClick: toggle }, () => 'Actions'),
     }))
+    const host = root.firstElementChild as HTMLElement
+    const triggerWrap = host.querySelector('[data-trigger="yes"]') as HTMLElement
     const btn = root.querySelector('.custom-wrap button') as HTMLButtonElement
+    expect(host.className).toContain('lk-row-actions-host')
+    expect(host.className).toContain('custom-wrap')
+    expect(host.style.marginRight).toBe('4px')
+    expect(triggerWrap.className).not.toContain('custom-wrap')
     expect(btn.getAttribute('data-open')).toBe('false')
     btn.focus()
 
@@ -382,7 +423,7 @@ describe('Popover isolation, lifecycle, cleanup, and SSR', () => {
   it('SSR-renders LkSelect and LkRowActionsMenu cleanly with renderToString', async () => {
     const App = defineComponent({
       render: () => h('div', [
-        h(LkSelect, { modelValue: null, options: selectOptions, placeholder: 'Choose' }),
+        h(LkSelect, { modelValue: null, options: selectOptions, placeholder: 'Choose', block: true }),
         h(LkSelect, { modelValue: 'c', options: selectOptions }),
         h(LkRowActionsMenu, { items: menuItems, label: 'More' }),
         h(LkRowActionsMenu, { items: menuItems }, {
@@ -391,7 +432,7 @@ describe('Popover isolation, lifecycle, cleanup, and SSR', () => {
       ]),
     })
     const html = await renderToString(createSSRApp(App))
-    for (const token of ['lk-select', 'lk-select__placeholder', 'Choose', 'Gamma', 'role="combobox"', 'aria-label="More"', 'Custom', '<svg']) {
+    for (const token of ['lk-select-host', 'lk-select-host--block', 'lk-select', 'lk-select__placeholder', 'Choose', 'Gamma', 'role="combobox"', 'lk-row-actions-host', 'aria-label="More"', 'Custom', '<svg']) {
       expect(html).toContain(token)
     }
   })

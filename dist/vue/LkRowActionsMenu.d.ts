@@ -41,13 +41,9 @@ export declare const LkRowActionsMenu: import("vue").DefineComponent<import("vue
         type: PropType<string | false>;
         default: string;
     };
-}>, () => (VNode<import("vue").RendererNode, import("vue").RendererElement, {
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
-}> | null)[] | (VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>[] | VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>)[], {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     select: (_key: string) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     items: {

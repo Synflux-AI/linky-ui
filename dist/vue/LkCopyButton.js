@@ -19,6 +19,7 @@ export const LkCopyButton = defineComponent({
         copied: (_text) => true,
         error: () => true,
     },
+    slots: Object,
     setup(props, { attrs, emit, slots }) {
         const copied = ref(false);
         let timer = null;
@@ -76,7 +77,9 @@ export const LkCopyButton = defineComponent({
             ? [copied.value ? renderCheckIcon(14) : renderCopyIcon(14)]
             : [
                 copied.value ? renderCheckIcon(14) : renderCopyIcon(14),
-                copied.value ? props.copiedLabel : (slots.default ? slots.default() : (props.label ?? '复制')),
+                copied.value
+                    ? (slots.copied ? slots.copied() : props.copiedLabel)
+                    : (slots.default ? slots.default() : (props.label ?? '复制')),
             ]);
     },
 });

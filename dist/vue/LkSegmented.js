@@ -1,5 +1,5 @@
-import { defineComponent, h } from 'vue';
-export const LkSegmented = defineComponent({
+import { defineComponent, h, } from 'vue';
+const _LkSegmented = defineComponent({
     name: 'LkSegmented',
     props: {
         modelValue: { type: [String, Number], required: true },
@@ -23,3 +23,4 @@ export const LkSegmented = defineComponent({
         }));
     },
 });
+export const LkSegmented = _LkSegmented;

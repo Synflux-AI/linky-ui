@@ -2,6 +2,13 @@ import { type CSSProperties, type Ref } from 'vue';
 import { type PopoverPlacement } from '../core/position.js';
 export declare const nextPopoverId: (prefix: string) => string;
 export declare function resolveElement(el: unknown): HTMLElement | null;
+export declare function splitHostAttrs(attrs: Record<string, unknown>): {
+    hostAttrs: {
+        class?: unknown;
+        style?: unknown;
+    };
+    triggerAttrs: Record<string, unknown>;
+};
 export declare function focusElement(el: HTMLElement | null): void;
 export declare function findEnabledIndex(items: readonly {
     disabled?: boolean;

@@ -1,4 +1,4 @@
-import { type PropType } from 'vue';
+import { type AllowedComponentProps, type ComponentCustomProps, type HTMLAttributes, type VNode, type VNodeProps } from 'vue';
 export type LkTabItem<T = string | number> = {
     value: T;
     label: string;
@@ -10,38 +10,21 @@ export interface LkTabsProps<T = string | number> {
     items: readonly LkTabItem<T>[];
     ariaLabel?: string;
 }
-export declare const LkTabs: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    modelValue: {
-        type: PropType<string | number>;
-        required: true;
+type LkTabsCallProps<T extends string | number> = LkTabsProps<T> & {
+    'onUpdate:modelValue'?: (value: T) => void;
+} & VNodeProps & AllowedComponentProps & ComponentCustomProps & Omit<HTMLAttributes, keyof LkTabsProps | 'onUpdate:modelValue'> & {
+    [key: `data-${string}`]: unknown;
+};
+export type LkTabsComponent = <T extends string | number = string | number>(props: LkTabsCallProps<T>, ctx?: {
+    attrs: Record<string, any>;
+    slots: Record<string, any>;
+    emit: (event: 'update:modelValue', value: T) => void;
+}) => VNode & {
+    __ctx?: {
+        props: LkTabsCallProps<T>;
+        slots: Record<string, never>;
+        emit: (event: 'update:modelValue', value: T) => void;
     };
-    items: {
-        type: PropType<readonly LkTabItem[]>;
-        required: true;
-    };
-    ariaLabel: {
-        type: StringConstructor;
-        default: undefined;
-    };
-}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    'update:modelValue': (_value: string | number) => true;
-}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
-    modelValue: {
-        type: PropType<string | number>;
-        required: true;
-    };
-    items: {
-        type: PropType<readonly LkTabItem[]>;
-        required: true;
-    };
-    ariaLabel: {
-        type: StringConstructor;
-        default: undefined;
-    };
-}>> & Readonly<{
-    "onUpdate:modelValue"?: ((_value: string | number) => any) | undefined;
-}>, {
-    ariaLabel: string;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+};
+export declare const LkTabs: LkTabsComponent;
+export {};

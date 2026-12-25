@@ -1,5 +1,5 @@
-import { defineComponent, h, ref } from 'vue';
-export const LkTabs = defineComponent({
+import { defineComponent, h, ref, } from 'vue';
+const _LkTabs = defineComponent({
     name: 'LkTabs',
     props: {
         modelValue: { type: [String, Number], required: true },
@@ -77,3 +77,4 @@ export const LkTabs = defineComponent({
         };
     },
 });
+export const LkTabs = _LkTabs;

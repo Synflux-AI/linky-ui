@@ -1,17 +1,63 @@
-import { defineComponent, h, mergeProps, ref, watch, type PropType } from 'vue'
+import {
+  defineComponent,
+  h,
+  mergeProps,
+  ref,
+  watch,
+  type AllowedComponentProps,
+  type ButtonHTMLAttributes,
+  type ComponentCustomProps,
+  type PropType,
+  type VNode,
+  type VNodeProps,
+} from 'vue'
 import type { PopoverPlacement } from '../core/position.js'
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js'
 import { maybeTeleport } from './_overlay.js'
-import { findEnabledIndex, nextPopoverId, resolveElement, usePopover } from './_popover.js'
+import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js'
 
-export interface LkSelectOption { value: string; label: string; disabled?: boolean }
+export interface LkSelectOption<T = string> { value: T; label: string; disabled?: boolean }
 export type LkSelectSize = 'md' | 'sm'
-export interface LkSelectProps {
-  modelValue?: string | null; options: readonly LkSelectOption[]; placeholder?: string
-  size?: LkSelectSize; disabled?: boolean; placement?: PopoverPlacement; teleportTo?: string | false
+export interface LkSelectProps<T = string> {
+  modelValue?: T | null
+  options: readonly LkSelectOption<T>[]
+  placeholder?: string
+  size?: LkSelectSize
+  disabled?: boolean
+  block?: boolean
+  placement?: PopoverPlacement
+  teleportTo?: string | false
 }
 
-export const LkSelect = defineComponent({
+type LkSelectCallProps<T extends string> = LkSelectProps<T> & {
+  'onUpdate:modelValue'?: (value: T) => void
+  onChange?: (value: T) => void
+} & VNodeProps & AllowedComponentProps & ComponentCustomProps & Omit<ButtonHTMLAttributes, keyof LkSelectProps | 'onChange' | 'onUpdate:modelValue'> & {
+  [key: `data-${string}`]: unknown
+}
+
+export type LkSelectComponent = <T extends string = string>(
+  props: LkSelectCallProps<T>,
+  ctx?: {
+    attrs: Record<string, any>
+    slots: Record<string, any>
+    emit: {
+      (event: 'update:modelValue', value: T): void
+      (event: 'change', value: T): void
+    }
+  },
+) => VNode & {
+  __ctx?: {
+    props: LkSelectCallProps<T>
+    slots: Record<string, never>
+    emit: {
+      (event: 'update:modelValue', value: T): void
+      (event: 'change', value: T): void
+    }
+  }
+}
+
+const _LkSelect = defineComponent({
   name: 'LkSelect',
   inheritAttrs: false,
   props: {
@@ -20,6 +66,7 @@ export const LkSelect = defineComponent({
     placeholder: { type: String, default: '请选择' },
     size: { type: String as PropType<LkSelectSize>, default: 'md' },
     disabled: { type: Boolean, default: false },
+    block: { type: Boolean, default: false },
     placement: { type: String as PropType<PopoverPlacement>, default: 'bottom-start' },
     teleportTo: { type: [String, Boolean] as PropType<string | false>, default: 'body' },
   },
@@ -87,10 +134,11 @@ export const LkSelect = defineComponent({
     }
 
     return () => {
+      const { hostAttrs, triggerAttrs } = splitHostAttrs(attrs)
       const selected = props.modelValue == null ? undefined : props.options.find((opt) => opt.value === props.modelValue)
       const activeOpt = activeIndex.value >= 0 ? props.options[activeIndex.value] : undefined
       const activeDescendant = open.value && activeOpt && !activeOpt.disabled ? `${listboxId}-opt-${activeIndex.value}` : undefined
-      const trigger = h('button', mergeProps(attrs, {
+      const trigger = h('button', mergeProps(triggerAttrs, {
         ref: setTriggerRef, type: 'button', role: 'combobox', 'aria-haspopup': 'listbox',
         'aria-expanded': String(open.value), 'aria-controls': open.value ? listboxId : undefined,
         'aria-activedescendant': activeDescendant, disabled: props.disabled,
@@ -102,24 +150,28 @@ export const LkSelect = defineComponent({
           : h('span', { class: 'lk-select__label lk-select__placeholder' }, props.placeholder),
         h('span', { class: 'lk-select__caret', 'aria-hidden': 'true' }, [renderChevronDownIcon(14)]),
       ])
-      if (!open.value) return [trigger, null]
-
-      const panel = h('div', {
-        ref: setPanelRef, id: listboxId, role: 'listbox', tabindex: -1,
-        class: 'lk-popover', style: panelStyle.value, onKeydown,
-      }, props.options.map((opt, idx) => {
-        const isSelected = props.modelValue != null && opt.value === props.modelValue
-        const isActive = idx === activeIndex.value && !opt.disabled
-        return h('div', {
-          key: opt.value, id: `${listboxId}-opt-${idx}`, role: 'option',
-          'aria-selected': String(isSelected), 'aria-disabled': opt.disabled ? 'true' : undefined,
-          class: ['lk-option', isActive && 'lk-option--active', isSelected && 'lk-option--selected', opt.disabled && 'lk-option--disabled'],
-          onMousedown: (e: MouseEvent) => e.preventDefault(),
-          onMouseenter: () => { if (!opt.disabled) activeIndex.value = idx },
-          onClick: () => selectOption(idx, true),
-        }, [h('span', { class: 'lk-option__label' }, opt.label), isSelected ? renderCheckIcon(14) : null])
-      }))
-      return [trigger, maybeTeleport(props.teleportTo, panel)]
+      const panelNode = open.value
+        ? maybeTeleport(props.teleportTo, h('div', {
+            ref: setPanelRef, id: listboxId, role: 'listbox', tabindex: -1,
+            class: 'lk-popover', style: panelStyle.value, onKeydown,
+          }, props.options.map((opt, idx) => {
+            const isSelected = props.modelValue != null && opt.value === props.modelValue
+            const isActive = idx === activeIndex.value && !opt.disabled
+            return h('div', {
+              key: opt.value, id: `${listboxId}-opt-${idx}`, role: 'option',
+              'aria-selected': String(isSelected), 'aria-disabled': opt.disabled ? 'true' : undefined,
+              class: ['lk-option', isActive && 'lk-option--active', isSelected && 'lk-option--selected', opt.disabled && 'lk-option--disabled'],
+              onMousedown: (e: MouseEvent) => e.preventDefault(),
+              onMouseenter: () => { if (!opt.disabled) activeIndex.value = idx },
+              onClick: () => selectOption(idx, true),
+            }, [h('span', { class: 'lk-option__label' }, opt.label), isSelected ? renderCheckIcon(14) : null])
+          })))
+        : null
+      return h('span', mergeProps(hostAttrs, {
+        class: ['lk-select-host', props.block && 'lk-select-host--block'],
+      }), [trigger, panelNode])
     }
   },
 })
+
+export const LkSelect = _LkSelect as unknown as LkSelectComponent

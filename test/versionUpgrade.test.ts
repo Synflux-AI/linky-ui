@@ -3,6 +3,8 @@ import {
   createVersionWatcher,
   formatVersionBannerText,
   installChunkRecovery,
+  isDevVersion,
+  normalizeVersion,
   readMetaVersion,
   type ChunkReloadBlockReason,
   type VersionDocumentLike,
@@ -54,12 +56,31 @@ describe('versionUpgrade helpers', () => {
   it('formats banner copy by role and reads meta app-version safely', () => {
     expect(formatVersionBannerText({ isAdmin: true, latestVersion: '0.12.1' })).toBe('发现新版本 v0.12.1，刷新后生效')
     expect(formatVersionBannerText({ isAdmin: true, latestVersion: 'v0.12.1' })).toBe('发现新版本 v0.12.1，刷新后生效')
+    expect(formatVersionBannerText({ isAdmin: true, latestVersion: 'V0.12.1' })).toBe('发现新版本 v0.12.1，刷新后生效')
+    expect(formatVersionBannerText({ isAdmin: true, latestVersion: 'vv0.12.1' })).toBe('发现新版本 v0.12.1，刷新后生效')
     expect(formatVersionBannerText({ isAdmin: true, latestVersion: '  ' })).toBe('页面已升级，刷新后生效')
     expect(formatVersionBannerText({ isAdmin: true, latestVersion: null })).toBe('页面已升级，刷新后生效')
     expect(formatVersionBannerText({ isAdmin: false, latestVersion: '0.12.1' })).toBe('页面已升级，刷新后生效')
     expect(readMetaVersion(null)).toBeNull()
     expect(readMetaVersion(mockDoc(null).doc)).toBeNull()
     expect(readMetaVersion(mockDoc('  v1.2.3  ').doc)).toBe('v1.2.3')
+  })
+
+  it('normalizes versions and identifies dev placeholder versions', () => {
+    expect(normalizeVersion(' v0.4.106 ')).toBe('0.4.106')
+    expect(normalizeVersion('V1.2.3')).toBe('1.2.3')
+    expect(normalizeVersion('vv1.2.3')).toBe('v1.2.3')
+    expect(normalizeVersion('1.2.3')).toBe('1.2.3')
+    for (const empty of ['', '   ', 'v', 'V', null, undefined, 123, {}]) {
+      expect(normalizeVersion(empty)).toBe('')
+    }
+
+    for (const devVal of ['', '  ', null, undefined, 'dev', 'DEV', ' development ', '0.0.0-dev', 'v0.0.0-dev', 'V0.0.0-DEV']) {
+      expect(isDevVersion(devVal)).toBe(true)
+    }
+    for (const releaseVal of ['0.4.1', 'v1.2.3', '1.0.0-rc.1']) {
+      expect(isDevVersion(releaseVal)).toBe(false)
+    }
   })
 })
 
@@ -246,7 +267,7 @@ describe('createVersionWatcher', () => {
     expect(await watcher.checkNow(true)).toBe(false)
     expect(jsonCalls).toBe(0)
 
-    for (const nonJson of ['application/jsonp', 'application/jsonp; charset=utf-8']) {
+    for (const nonJson of ['', 'application/jsonp', 'application/jsonp; charset=utf-8']) {
       response = {
         ok: true,
         headers: makeHeaders(nonJson),
@@ -297,6 +318,67 @@ describe('createVersionWatcher', () => {
     })
     expect(await permissive.checkNow(true)).toBe(true)
     expect(permissive.getState().latestVersion).toBe('2.0.0')
+  })
+
+  it('normalizes version comparisons and ignores dev versions by default', async () => {
+    let remote = '1.2.3'
+    const parity = createVersionWatcher({
+      currentVersion: 'v1.2.3', win: null, doc: null,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: remote }) }),
+    })
+    expect(await parity.checkNow(true)).toBe(false)
+    expect(parity.getState().hasUpdate).toBe(false)
+
+    remote = 'V1.2.3'
+    expect(await parity.checkNow(true)).toBe(false)
+
+    remote = '1.3.0'
+    expect(await parity.checkNow(true)).toBe(true)
+    parity.dismiss()
+    expect(parity.getState().dismissed).toBe(true)
+
+    remote = 'v1.3.0'
+    expect(await parity.checkNow(true)).toBe(true)
+    expect(parity.getState().dismissed).toBe(true)
+
+    for (const devVer of ['dev', '0.0.0-dev', 'development']) {
+      let devCalls = 0
+      const w = mockWindow()
+      const d = mockDoc(devVer)
+      const devWatcher = createVersionWatcher({
+        win: w.win, doc: d.doc,
+        fetchFn: async () => { devCalls += 1; return { ok: true, json: async () => ({ version: '1.0.0' }) } },
+      })
+      devWatcher.start()
+      expect([w.intervalCount, d.listenerCount, w.listenerCount('focus')]).toEqual([0, 0, 0])
+      expect(await devWatcher.checkNow(true)).toBe(false)
+      expect(devCalls).toBe(0)
+    }
+
+    let prodRemote = 'dev'
+    const prodWatcher = createVersionWatcher({
+      currentVersion: '1.0.0', win: null, doc: null,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: prodRemote }) }),
+    })
+    expect(await prodWatcher.checkNow(true)).toBe(false)
+    expect(prodWatcher.getState()).toMatchObject({ latestVersion: null, hasUpdate: false })
+    prodRemote = '0.0.0-dev'
+    expect(await prodWatcher.checkNow(true)).toBe(false)
+    expect(prodWatcher.getState()).toMatchObject({ latestVersion: null, hasUpdate: false })
+
+    const explicitDev = createVersionWatcher({
+      currentVersion: 'dev', ignoreDev: false, win: null, doc: null,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: '1.0.0' }) }),
+    })
+    expect(await explicitDev.checkNow(true)).toBe(true)
+    expect(explicitDev.getState()).toMatchObject({ latestVersion: '1.0.0', hasUpdate: true })
+
+    const explicitRemoteDev = createVersionWatcher({
+      currentVersion: '1.0.0', ignoreDev: false, win: null, doc: null,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: 'dev' }) }),
+    })
+    expect(await explicitRemoteDev.checkNow(true)).toBe(true)
+    expect(explicitRemoteDev.getState()).toMatchObject({ latestVersion: 'dev', hasUpdate: true })
   })
 })
 
@@ -481,5 +563,58 @@ describe('installChunkRecovery', () => {
     w.dispatch('unhandledrejection', chunkEvent)
     expect([w.reloads, blocked]).toEqual([1, ['draft', 'storage', 'cooldown']])
     stop()
+  })
+
+  it('evaluates canReload before cooldown and storage checks', () => {
+    let ts = 500_000
+    let hasDraft = false
+    let getCalls = 0
+    let setCalls = 0
+    const w = mockWindow()
+    const store = new Map<string, string>()
+    const blocked: ChunkReloadBlockReason[] = []
+    const chunkEvent = { reason: new Error('Failed to fetch dynamically imported module: /chunk.js') }
+    const storage: VersionStorageLike = {
+      getItem: (k) => { getCalls += 1; return store.get(k) ?? null },
+      setItem: (k, v) => { setCalls += 1; store.set(k, v) },
+    }
+    const stop = installChunkRecovery({
+      win: w.win, storage, cooldownMs: 10_000, now: () => ts,
+      canReload: () => !hasDraft,
+      onReloadBlocked: (reason) => blocked.push(reason),
+    })
+
+    let pInitial = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { pInitial = true } })
+    expect([pInitial, w.reloads, getCalls, setCalls]).toEqual([true, 1, 1, 1])
+
+    // Inside the 10s cooldown window with a draft open, draft must win without touching storage
+    hasDraft = true
+    ts += 2_000
+    let pDraftInCooldown = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { pDraftInCooldown = true } })
+    w.dispatch('unhandledrejection', chunkEvent)
+    expect([pDraftInCooldown, w.reloads, getCalls, setCalls, blocked]).toEqual([false, 1, 1, 1, ['draft', 'draft']])
+
+    // Once draft closes while still inside cooldown, cooldown is reported normally
+    hasDraft = false
+    ts += 1_000
+    let pCooldown = false
+    w.dispatch('vite:preloadError', { preventDefault: () => { pCooldown = true } })
+    expect([pCooldown, w.reloads, getCalls, setCalls, blocked]).toEqual([false, 1, 2, 1, ['draft', 'draft', 'cooldown']])
+    stop()
+
+    // Omitting canReload still reports cooldown cleanly
+    const plainWin = mockWindow()
+    const plainBlocked: ChunkReloadBlockReason[] = []
+    const stopPlain = installChunkRecovery({
+      win: plainWin.win, storage: null, cooldownMs: 10_000, now: () => ts,
+      onReloadBlocked: (reason) => plainBlocked.push(reason),
+    })
+    plainWin.dispatch('vite:preloadError', {})
+    ts += 1_000
+    plainWin.dispatch('vite:preloadError', {})
+    expect([plainWin.reloads, plainBlocked]).toEqual([1, ['cooldown']])
+    stopPlain()
   })
 })
