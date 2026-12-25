@@ -15,7 +15,8 @@ export interface ChartTooltipHandle {
     showAt: (anchor: PopoverRect, pin?: boolean) => void;
     updateAnchor: (anchor: PopoverRect) => void;
     reposition: () => void;
-    close: (silent?: boolean) => void;
+    close: () => void;
+    closeSilent: () => void;
 }
 /**
  * SSR-safe floating chart tooltip helper built on `@linky/ui/core/position`.

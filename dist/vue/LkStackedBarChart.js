@@ -249,7 +249,7 @@ export const LkStackedBarChart = defineComponent({
                 return;
             }
             if (!floating && tooltip.open.value) {
-                tooltip.close(true);
+                tooltip.closeSilent();
             }
         }, { flush: 'sync' });
         return () => {
@@ -510,7 +510,7 @@ export const LkStackedBarChart = defineComponent({
                             column: col,
                             bucket: bkt,
                             overlayValues: activeOverlayValues.value,
-                            close: tooltip.close,
+                            close: () => tooltip.close(),
                         })]
                     : [
                         h('div', { class: 'lk-chart-tooltip__header' }, [
@@ -522,7 +522,7 @@ export const LkStackedBarChart = defineComponent({
                                     class: 'lk-chart-tooltip__close',
                                     'aria-label': '关闭提示',
                                     'data-test': 'lk-bar-tooltip-close',
-                                    onClick: tooltip.close,
+                                    onClick: () => tooltip.close(),
                                 }, [renderCloseIcon(12)])
                                 : null,
                         ]),

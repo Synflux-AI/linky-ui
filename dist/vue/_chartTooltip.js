@@ -46,12 +46,14 @@ export function useChartTooltip(opts) {
             pointerEvents: pinned.value ? 'auto' : 'none',
         };
     };
-    const close = (silent = false) => {
+    const closeSilent = () => {
         pinned.value = false;
         open.value = false;
         lastAnchor = null;
-        if (!silent)
-            opts.onDismiss();
+    };
+    const close = () => {
+        closeSilent();
+        opts.onDismiss();
     };
     const onKeydown = (e) => {
         if (!open.value)
@@ -143,5 +145,5 @@ export function useChartTooltip(opts) {
             reposition();
     }, { flush: 'post' });
     onBeforeUnmount(removeListeners);
-    return { open, pinned, panelStyle, showAt, updateAnchor, reposition, close };
+    return { open, pinned, panelStyle, showAt, updateAnchor, reposition, close, closeSilent };
 }

@@ -402,6 +402,31 @@ describe('LkStackedBarChart', () => {
     await nextTick()
     expect(drawerOpen.value).toBe(false)
   })
+
+  it('clears activeIndex, dimming, and emits hover-bucket(null, null) when clicking the pinned tooltip close button', async () => {
+    const hoverEvents: Array<[string | null, number | null]> = []
+    const root = mount(() => h(LkStackedBarChart, {
+      buckets,
+      width: 520,
+      height: 200,
+      'onHover-bucket': (key: string | null, idx: number | null) => { hoverEvents.push([key, idx]) },
+    }))
+    const col0 = root.querySelector('[data-test="lk-bar-column"][data-index="0"]') as HTMLElement
+    const col1 = root.querySelector('[data-test="lk-bar-column"][data-index="1"]') as HTMLElement
+    col0.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+    expect(root.querySelector('.lk-chart-bar__focus')).not.toBeNull()
+    expect(col1.querySelector('.lk-chart-bar__segment')?.classList.contains('lk-chart-bar__segment--dimmed')).toBe(true)
+
+    const closeBtn = document.body.querySelector('[data-test="lk-bar-tooltip-close"]') as HTMLButtonElement
+    closeBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    expect(root.querySelector('.lk-chart-bar__focus')).toBeNull()
+    expect(col1.querySelectorAll('.lk-chart-bar__segment--dimmed')).toHaveLength(0)
+    expect(hoverEvents).toEqual([['2026-09-12', 0], [null, null]])
+  })
 })
 
 describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline', () => {
