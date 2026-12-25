@@ -150,7 +150,7 @@ describe('tokens CSS and JS sync', () => {
   })
 
   it('uses :where() hover guards, danger-ghost ordering, and scrollable segmented controls', () => {
-    expect(primitivesCss).not.toMatch(/:hover:not\(:disabled\):not\(\[aria-disabled='true'\]\)/)
+    expect(primitivesCss).not.toMatch(/:hover:not\(/i)
     for (const sel of [
       '.lk-btn--icon',
       '.lk-btn--primary',
@@ -162,6 +162,9 @@ describe('tokens CSS and JS sync', () => {
       '.lk-tabs__item',
     ]) {
       expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
+    }
+    for (const sel of ['.lk-input', '.lk-version-bar__action', '.lk-version-bar__dismiss']) {
+      expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled))`)
     }
 
     const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)

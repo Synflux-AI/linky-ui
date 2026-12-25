@@ -62,8 +62,11 @@ export function createVersionWatcher(options = {}) {
                 return state.hasUpdate;
             if (!allowNonJsonContentType && res.headers) {
                 const contentType = res.headers.get('content-type');
-                if (contentType !== null && !/application\/json|\+json/i.test(contentType)) {
-                    return state.hasUpdate;
+                if (contentType !== null) {
+                    const mediaType = (contentType.split(';', 1)[0] ?? '').trim();
+                    if (!/^(?:application\/json|.+\+json)$/i.test(mediaType)) {
+                        return state.hasUpdate;
+                    }
                 }
             }
             const fetched = trimVersion((await res.json())?.version);
@@ -168,6 +171,7 @@ export function installChunkRecovery(options = {}) {
     const triggerReload = (preventDefault) => {
         const ts = now();
         let last = memoryLastReload;
+        let storageReadFailed = false;
         if (storage) {
             try {
                 const stored = Number(storage.getItem(storageKey));
@@ -175,7 +179,7 @@ export function installChunkRecovery(options = {}) {
                     last = last === null ? stored : Math.max(last, stored);
             }
             catch {
-                // Ignore storage read errors in restricted browsing modes.
+                storageReadFailed = true;
             }
         }
         if (last !== null && ts - last < cooldownMs) {
@@ -184,6 +188,10 @@ export function installChunkRecovery(options = {}) {
         }
         if (canReload?.() === false) {
             onReloadBlocked?.('draft');
+            return;
+        }
+        if (requireStorageLock && (!storage || storageReadFailed)) {
+            onReloadBlocked?.('storage');
             return;
         }
         let wroteStorage = false;
