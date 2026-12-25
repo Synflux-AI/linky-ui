@@ -1,12 +1,20 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
-import { PRIMITIVES_CSS, THEME_CSS, TOKENS_CSS } from '../dist/tokens/css.js'
+import {
+  PRIMITIVES_CSS,
+  THEME_CSS,
+  THEME_NEUTRAL_CSS,
+  TOKENS_CSS,
+  TOKENS_NEUTRAL_CSS,
+} from '../dist/tokens/css.js'
 import { findDisallowedEmoji } from '../src/core/noEmoji.js'
 import { LINKY_TOKENS } from '../src/tokens/index.js'
 
 const tokensDir = join(process.cwd(), 'src', 'tokens')
+const tokensNeutralCss = readFileSync(join(tokensDir, 'tokens-neutral.css'), 'utf8')
 const tokensCss = readFileSync(join(tokensDir, 'tokens.css'), 'utf8')
+const themeNeutralCss = readFileSync(join(tokensDir, 'theme-neutral.css'), 'utf8')
 const themeCss = readFileSync(join(tokensDir, 'theme.css'), 'utf8')
 const primitivesCss = readFileSync(join(tokensDir, 'primitives.css'), 'utf8')
 
@@ -23,8 +31,9 @@ function parseCssVars(css: string): Record<string, string> {
 }
 
 describe('tokens CSS and JS sync', () => {
-  it('keeps LINKY_TOKENS in exact 1-to-1 sync with tokens.css', () => {
-    const cssVars = parseCssVars(tokensCss)
+  it('keeps LINKY_TOKENS in exact 1-to-1 sync with tokens CSS', () => {
+    const cssVars = parseCssVars(`${tokensNeutralCss}\n${tokensCss}`)
+    const inlinedVars = parseCssVars(TOKENS_CSS)
     const jsVars: Record<string, string> = {
       '--lk-canvas': LINKY_TOKENS.color.canvas,
       '--lk-surface': LINKY_TOKENS.color.surface,
@@ -79,11 +88,14 @@ describe('tokens CSS and JS sync', () => {
 
     expect(Object.keys(cssVars).sort()).toEqual(Object.keys(jsVars).sort())
     expect(cssVars).toEqual(jsVars)
+    expect(inlinedVars).toEqual(jsVars)
   })
 
   it('enforces visual redlines across all CSS files', () => {
     const files = [
+      { name: 'tokens-neutral.css', content: tokensNeutralCss },
       { name: 'tokens.css', content: tokensCss },
+      { name: 'theme-neutral.css', content: themeNeutralCss },
       { name: 'theme.css', content: themeCss },
       { name: 'primitives.css', content: primitivesCss },
     ]
@@ -94,7 +106,9 @@ describe('tokens CSS and JS sync', () => {
     }
   })
 
-  it('imports tokens.css in theme.css and primitives.css with no global resets', () => {
+  it('imports tokens properly in CSS files with no global resets', () => {
+    expect(tokensCss).toContain("@import './tokens-neutral.css';")
+    expect(themeNeutralCss.trimStart().startsWith("@import './tokens-neutral.css';")).toBe(true)
     expect(themeCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
     expect(primitivesCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
 
@@ -112,15 +126,73 @@ describe('tokens CSS and JS sync', () => {
     expect(primitivesCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
   })
 
-  it('exports LF-normalized inline CSS strings without @import in dist/tokens/css.js', () => {
-    const strip = (s: string) => s.replace(/\r\n/g, '\n').replace(/^\s*@import\s+['"]\.\/tokens\.css['"];\s*\n*/, '')
-    expect(TOKENS_CSS).toBe(tokensCss.replace(/\r\n/g, '\n'))
+  it('exports LF-normalized inline CSS strings without @import or brand leaks in neutral outputs', () => {
+    const strip = (s: string) => s.replace(/\r\n/g, '\n').replace(/^\s*@import\s+['"]\.\/[^'"]+['"];\s*\n*/, '')
+    expect(TOKENS_NEUTRAL_CSS).toBe(tokensNeutralCss.replace(/\r\n/g, '\n'))
+    expect(TOKENS_CSS).toContain(tokensNeutralCss.replace(/\r\n/g, '\n').trimEnd())
+    expect(TOKENS_CSS).toContain('--lk-primary-600: #3e4ebc;')
     expect(PRIMITIVES_CSS).toBe(strip(primitivesCss))
-    expect(THEME_CSS).toBe(strip(themeCss))
-    expect(PRIMITIVES_CSS).not.toMatch(/@import\b/i)
-    expect(THEME_CSS).not.toMatch(/@import\b/i)
-    expect(PRIMITIVES_CSS).toContain('.lk-card')
+    expect(THEME_NEUTRAL_CSS).toContain('@theme')
+    expect(THEME_NEUTRAL_CSS).toContain('--lk-canvas: #f8fafc;')
     expect(THEME_CSS).toContain('@theme')
+    expect(THEME_CSS).toContain('--color-primary-600: var(--lk-primary-600);')
+    for (const css of [TOKENS_NEUTRAL_CSS, TOKENS_CSS, PRIMITIVES_CSS, THEME_NEUTRAL_CSS, THEME_CSS]) {
+      expect(css).not.toMatch(/@import\b/i)
+    }
+    expect(PRIMITIVES_CSS).toContain('.lk-card')
+
+    const distTokensNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'tokens-neutral.css'), 'utf8')
+    const distThemeNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'theme-neutral.css'), 'utf8')
+    for (const neutral of [distTokensNeutral, distThemeNeutral, TOKENS_NEUTRAL_CSS, THEME_NEUTRAL_CSS]) {
+      expect(neutral).not.toMatch(/#3e4ebc/i)
+      expect(neutral).not.toMatch(/primary-/i)
+    }
+  })
+
+  it('uses :where() hover guards, danger-ghost ordering, and scrollable segmented controls', () => {
+    expect(primitivesCss).not.toMatch(/:hover:not\(:disabled\):not\(\[aria-disabled='true'\]\)/)
+    for (const sel of [
+      '.lk-btn--icon',
+      '.lk-btn--primary',
+      '.lk-btn--secondary',
+      '.lk-btn--ghost',
+      '.lk-btn--danger',
+      '.lk-btn--danger-ghost',
+      '.lk-segmented__item',
+      '.lk-tabs__item',
+    ]) {
+      expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
+    }
+
+    const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)
+    const dangerGhostIdx = primitivesCss.search(/\.lk-btn--danger-ghost\s*\{/)
+    expect(dangerGhostIdx).toBeGreaterThan(iconIdx)
+    const dangerGhostBlock = primitivesCss.match(/\.lk-btn--danger-ghost\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(dangerGhostBlock).toContain('color: var(--lk-ink-3)')
+    expect(primitivesCss).toContain(".lk-btn--danger-ghost:focus-visible:where(:not(:disabled):not([aria-disabled='true']))")
+
+    const segmentedBlock = primitivesCss.match(/\.lk-segmented\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(segmentedBlock).toContain('max-width: 100%')
+    expect(segmentedBlock).toContain('overflow-x: auto')
+    expect(segmentedBlock).toContain('scrollbar-width: none')
+    expect(segmentedBlock).toContain('padding: 2px')
+    expect(segmentedBlock).toContain('height: var(--lk-control-h)')
+    expect(primitivesCss).toMatch(/\.lk-segmented::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/)
+    const segItemBlock = primitivesCss.match(/\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(segItemBlock).toContain('flex-shrink: 0')
+  })
+
+  it('contains zero node built-in imports across dist/', () => {
+    const distRoot = join(process.cwd(), 'dist')
+    const offenders: string[] = []
+    for (const rel of readdirSync(distRoot, { recursive: true }) as string[]) {
+      if (!/\.(js|d\.ts)$/.test(rel)) continue
+      const content = readFileSync(join(distRoot, rel), 'utf8')
+      if (/(?:from|import|require)\s*\(?['"](?:node:)?(?:fs|path|os|crypto|child_process|http|https|stream|buffer|util|url)['"]/.test(content)) {
+        offenders.push(rel)
+      }
+    }
+    expect(offenders).toEqual([])
   })
 
   it('enforces notice, version bar, and primitive class redlines', () => {

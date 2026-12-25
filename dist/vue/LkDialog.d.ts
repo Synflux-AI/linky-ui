@@ -6,6 +6,7 @@ export interface LkDialogProps {
     closeOnBackdrop?: boolean;
     closeOnEsc?: boolean;
     showClose?: boolean;
+    busy?: boolean;
     teleportTo?: string | false;
 }
 export interface LkConfirmDialogProps {
@@ -40,6 +41,10 @@ export declare const LkDialog: import("vue").DefineComponent<import("vue").Extra
         default: boolean;
     };
     showClose: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    busy: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -79,6 +84,10 @@ export declare const LkDialog: import("vue").DefineComponent<import("vue").Extra
         type: BooleanConstructor;
         default: boolean;
     };
+    busy: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     teleportTo: {
         type: PropType<string | false>;
         default: string;
@@ -92,6 +101,7 @@ export declare const LkDialog: import("vue").DefineComponent<import("vue").Extra
     closeOnBackdrop: boolean;
     closeOnEsc: boolean;
     showClose: boolean;
+    busy: boolean;
     teleportTo: string | false;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 export declare const LkConfirmDialog: import("vue").DefineComponent<import("vue").ExtractPropTypes<{

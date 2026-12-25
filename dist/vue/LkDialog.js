@@ -11,21 +11,23 @@ export const LkDialog = defineComponent({
         closeOnBackdrop: { type: Boolean, default: true },
         closeOnEsc: { type: Boolean, default: true },
         showClose: { type: Boolean, default: true },
+        busy: { type: Boolean, default: false },
         teleportTo: { type: [String, Boolean], default: 'body' },
     },
     emits: { 'update:open': (_open) => true, close: () => true },
     setup(props, { attrs, emit, slots }) {
         const titleId = nextOverlayTitleId('dialog');
-        const requestClose = () => { emit('update:open', false); emit('close'); };
+        const requestClose = () => { if (props.busy)
+            return; emit('update:open', false); emit('close'); };
         const { entry, onBackdropPointerdown, onBackdropPointercancel, onBackdropClick } = useOverlayLifecycle({
             kind: 'dialog', open: () => props.open,
-            closeOnBackdrop: () => props.closeOnBackdrop, closeOnEsc: () => props.closeOnEsc,
+            closeOnBackdrop: () => !props.busy && props.closeOnBackdrop, closeOnEsc: () => !props.busy && props.closeOnEsc,
             onRequestClose: requestClose,
         });
         return () => {
             if (!props.open)
                 return null;
-            const header = renderOverlayHeader('dialog', titleId, props.title, props.showClose, slots, requestClose);
+            const header = renderOverlayHeader('dialog', titleId, props.title, props.showClose && !props.busy, slots, requestClose);
             const panel = h('div', mergeProps(attrs, {
                 class: 'lk-dialog', role: 'dialog', 'aria-modal': 'true',
                 ...(!slots.header && props.title ? { 'aria-labelledby': titleId } : {}),
@@ -66,7 +68,7 @@ export const LkConfirmDialog = defineComponent({
             emit('confirm'); };
         return () => h(LkDialog, {
             open: props.open, title: props.title, width: '400px',
-            closeOnBackdrop: !props.loading, closeOnEsc: !props.loading, showClose: !props.loading,
+            busy: props.loading,
             teleportTo: props.teleportTo, onClose: handleCancel,
         }, {
             default: () => slots.default ? slots.default() : props.message ? h('p', { class: 'lk-confirm__message' }, props.message) : null,

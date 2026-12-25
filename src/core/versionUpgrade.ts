@@ -31,10 +31,18 @@ export interface VersionWindowLike {
   clearInterval?: (handle: unknown) => void
 }
 
+export type ChunkReloadBlockReason = 'draft' | 'storage' | 'cooldown'
+
+export interface VersionFetchResponseLike {
+  ok: boolean
+  headers?: { get(name: string): string | null }
+  json: () => Promise<unknown>
+}
+
 export type VersionFetchFn = (
   input: string,
   init?: { cache?: RequestCache },
-) => Promise<{ ok: boolean; json: () => Promise<unknown> }>
+) => Promise<VersionFetchResponseLike>
 
 export interface VersionStorageLike {
   getItem(key: string): string | null
@@ -46,6 +54,7 @@ export interface VersionWatcherOptions {
   url?: string
   pollIntervalMs?: number
   visibilityThrottleMs?: number
+  allowNonJsonContentType?: boolean
   fetchFn?: VersionFetchFn
   now?: () => number
   onReload?: () => void
@@ -70,6 +79,9 @@ export interface ChunkRecoveryOptions {
   win?: VersionWindowLike | null
   storage?: VersionStorageLike | null
   onReload?: () => void
+  canReload?: () => boolean
+  requireStorageLock?: boolean
+  onReloadBlocked?: (reason: ChunkReloadBlockReason) => void
 }
 
 const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i
@@ -107,6 +119,7 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   const url = options.url ?? '/version.json'
   const pollIntervalMs = options.pollIntervalMs ?? 300_000
   const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000
+  const allowNonJsonContentType = options.allowNonJsonContentType ?? false
   const fetchImpl: VersionFetchFn | undefined =
     options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined)
   const now = options.now ?? (() => Date.now())
@@ -140,6 +153,12 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
     try {
       const res = await fetchImpl(url, { cache: 'no-store' })
       if (!res.ok) return state.hasUpdate
+      if (!allowNonJsonContentType && res.headers) {
+        const contentType = res.headers.get('content-type')
+        if (contentType !== null && !/application\/json|\+json/i.test(contentType)) {
+          return state.hasUpdate
+        }
+      }
       const fetched = trimVersion(((await res.json()) as Partial<VersionManifest> | null)?.version)
       if (!fetched) return state.hasUpdate
       const hasUpdate = fetched !== state.currentVersion
@@ -157,6 +176,9 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   function checkNow(force = false): Promise<boolean> {
     if (!state.currentVersion || !fetchImpl) return Promise.resolve(false)
     if (inFlight) return inFlight
+    if (!force && state.hasUpdate && !state.dismissed) {
+      return Promise.resolve(true)
+    }
     const ts = now()
     if (!force && lastCheckAt !== null && ts - lastCheckAt < visibilityThrottleMs) {
       return Promise.resolve(state.hasUpdate)
@@ -221,6 +243,8 @@ export function installChunkRecovery(options: ChunkRecoveryOptions = {}): () => 
     try { storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null } catch { storage = null }
   }
   const onReload = options.onReload ?? (() => win.location?.reload?.())
+  const { canReload, onReloadBlocked } = options
+  const requireStorageLock = options.requireStorageLock ?? false
   let memoryLastReload: number | null = null
 
   const triggerReload = (preventDefault?: () => void) => {
@@ -234,14 +258,29 @@ export function installChunkRecovery(options: ChunkRecoveryOptions = {}): () => 
         // Ignore storage read errors in restricted browsing modes.
       }
     }
-    if (last !== null && ts - last < cooldownMs) return
-    preventDefault?.()
-    memoryLastReload = ts
+    if (last !== null && ts - last < cooldownMs) {
+      onReloadBlocked?.('cooldown')
+      return
+    }
+    if (canReload?.() === false) {
+      onReloadBlocked?.('draft')
+      return
+    }
+    let wroteStorage = false
     if (storage) {
-      try { storage.setItem(storageKey, String(ts)) } catch {
-        // Ignore storage write errors; memory fallback still guards this tab.
+      try {
+        storage.setItem(storageKey, String(ts))
+        wroteStorage = true
+      } catch {
+        // Ignore storage write errors unless requireStorageLock is enabled.
       }
     }
+    if (requireStorageLock && !wroteStorage) {
+      onReloadBlocked?.('storage')
+      return
+    }
+    memoryLastReload = ts
+    preventDefault?.()
     onReload()
   }
 

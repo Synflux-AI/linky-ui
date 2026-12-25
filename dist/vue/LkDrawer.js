@@ -11,15 +11,17 @@ export const LkDrawer = defineComponent({
         closeOnBackdrop: { type: Boolean, default: true },
         closeOnEsc: { type: Boolean, default: true },
         showClose: { type: Boolean, default: true },
+        busy: { type: Boolean, default: false },
         teleportTo: { type: [String, Boolean], default: 'body' },
     },
     emits: { 'update:open': (_open) => true, close: () => true },
     setup(props, { attrs, emit, slots }) {
         const titleId = nextOverlayTitleId('drawer');
-        const requestClose = () => { emit('update:open', false); emit('close'); };
+        const requestClose = () => { if (props.busy)
+            return; emit('update:open', false); emit('close'); };
         const { entry, onBackdropPointerdown, onBackdropPointercancel, onBackdropClick } = useOverlayLifecycle({
             kind: 'drawer', open: () => props.open,
-            closeOnBackdrop: () => props.closeOnBackdrop, closeOnEsc: () => props.closeOnEsc,
+            closeOnBackdrop: () => !props.busy && props.closeOnBackdrop, closeOnEsc: () => !props.busy && props.closeOnEsc,
             onRequestClose: requestClose,
         });
         return () => {
@@ -30,7 +32,7 @@ export const LkDrawer = defineComponent({
                 style: entry.value ? { zIndex: String(entry.value.baseZ) } : undefined,
                 onPointerdown: onBackdropPointerdown, onPointercancel: onBackdropPointercancel, onClick: onBackdropClick,
             });
-            const header = renderOverlayHeader('drawer', titleId, props.title, props.showClose, slots, requestClose);
+            const header = renderOverlayHeader('drawer', titleId, props.title, props.showClose && !props.busy, slots, requestClose);
             const panel = h('div', mergeProps(attrs, {
                 class: ['lk-drawer', `lk-drawer--${props.size}`, props.mobileFullScreen && 'lk-drawer--mobile-full'],
                 role: 'dialog', 'aria-modal': 'true',

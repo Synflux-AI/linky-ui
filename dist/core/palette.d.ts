@@ -1,9 +1,7 @@
+import { ERROR_PALETTE, OTHER_COLOR, mapRankColors, pickPaletteColor } from './paletteNeutral.js';
+export { ERROR_PALETTE, OTHER_COLOR, mapRankColors, pickPaletteColor };
 /** Restraint-first SaaS chart palette (brand primary first, low-glare hues). */
 export declare const SERIES_PALETTE: readonly ['#3e4ebc', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#84cc16'];
-/** Warm ramp reserved for error charts, ordered from highest severity to lowest. */
-export declare const ERROR_PALETTE: readonly ['#dc2626', '#f97316', '#f59e0b', '#b91c1c', '#fb923c', '#ea580c', '#fbbf24', '#fcd34d'];
-/** Neutral color for overflow ("other") buckets beyond a palette length. */
-export declare const OTHER_COLOR = "#94a3b8";
 export declare const SEMANTIC_COLORS: {
     readonly primary: '#3e4ebc';
     readonly ok: '#15803d';

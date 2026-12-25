@@ -126,6 +126,9 @@ describe('LkDialog, LkConfirmDialog, and LkDrawer', () => {
     loading.value = true; await nextTick()
     expect(document.body.querySelector('.lk-overlay-close')).toBeNull()
     expect((buttons[0] as HTMLButtonElement).disabled).toBe(true)
+    const confirmBackdrop = document.body.querySelector('.lk-backdrop')!
+    dispatchPointer(confirmBackdrop, 'pointerdown', 10, 10)
+    dispatchPointer(confirmBackdrop, 'click', 10, 10)
     dispatchEsc(); await nextTick()
     expect(open.value).toBe(true)
 
@@ -196,5 +199,54 @@ describe('LkDialog, LkConfirmDialog, and LkDrawer', () => {
     const defaultTitle = dialogs[1]?.querySelector('h2.lk-dialog__title')
     expect(defaultTitle?.id).toBeTruthy()
     expect(dialogs[1]?.getAttribute('aria-labelledby')).toBe(defaultTitle?.id)
+  })
+
+  it('locks backdrop click, Escape, and close button when busy on LkDialog and LkDrawer', async () => {
+    const dialogOpen = ref(true)
+    const dialogBusy = ref(true)
+    const drawerOpen = ref(false)
+    const drawerBusy = ref(true)
+    const events: string[] = []
+    mount(() => h('div', [
+      h(LkDialog, {
+        open: dialogOpen.value, busy: dialogBusy.value, title: 'Saving Dialog',
+        'onUpdate:open': (v: boolean) => { dialogOpen.value = v; events.push(`d:${v}`) },
+        onClose: () => events.push('d:close'),
+      }, () => 'Saving'),
+      h(LkDrawer, {
+        open: drawerOpen.value, busy: drawerBusy.value, title: 'Saving Drawer',
+        'onUpdate:open': (v: boolean) => { drawerOpen.value = v; events.push(`r:${v}`) },
+        onClose: () => events.push('r:close'),
+      }, () => 'Saving'),
+    ]))
+    await nextTick()
+
+    expect(document.body.querySelector('.lk-overlay-close')).toBeNull()
+    const dBackdrop = document.body.querySelector('.lk-backdrop')!
+    dispatchPointer(dBackdrop, 'pointerdown', 5, 5)
+    dispatchPointer(dBackdrop, 'click', 5, 5)
+    dispatchEsc(); await nextTick()
+    expect([dialogOpen.value, events]).toEqual([true, []])
+
+    dialogBusy.value = false; await nextTick()
+    expect(document.body.querySelector('.lk-overlay-close')).not.toBeNull()
+    dispatchEsc(); await nextTick()
+    expect([dialogOpen.value, events]).toEqual([false, ['d:false', 'd:close']])
+
+    events.length = 0
+    drawerOpen.value = true; await nextTick()
+    expect(document.body.querySelector('.lk-overlay-close')).toBeNull()
+    const rBackdrop = document.body.querySelector('.lk-drawer-backdrop')!
+    dispatchPointer(rBackdrop, 'pointerdown', 5, 5)
+    dispatchPointer(rBackdrop, 'click', 5, 5)
+    dispatchEsc(); await nextTick()
+    expect([drawerOpen.value, events]).toEqual([true, []])
+
+    drawerBusy.value = false; await nextTick()
+    expect(document.body.querySelector('.lk-overlay-close')).not.toBeNull()
+    dispatchPointer(rBackdrop, 'pointerdown', 5, 5)
+    dispatchPointer(rBackdrop, 'click', 5, 5)
+    await nextTick()
+    expect([drawerOpen.value, events]).toEqual([false, ['r:false', 'r:close']])
   })
 })

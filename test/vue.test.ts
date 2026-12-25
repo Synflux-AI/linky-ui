@@ -31,6 +31,8 @@ describe('Vue basic controls', () => {
       h(LkButton, { icon: true, variant: 'primary', 'aria-label': 'Add' }, () => '+'),
       h(LkButton, { icon: true, variant: 'secondary', 'aria-label': 'Copy' }, () => 'C'),
       h(LkButton, { icon: true, variant: 'danger', 'aria-label': 'Remove' }, () => 'X'),
+      h(LkButton, { variant: 'danger-ghost' }, () => 'Sign out'),
+      h(LkButton, { icon: true, variant: 'danger-ghost', 'aria-label': 'Trash' }, () => 'T'),
     ]))
     const btns = root.querySelectorAll('button')
     expect(btns[0]?.className).toContain('lk-btn--secondary')
@@ -54,6 +56,9 @@ describe('Vue basic controls', () => {
     expect(btns[7]?.className).toContain('lk-btn--secondary')
     expect(btns[8]?.className).toContain('lk-btn--icon')
     expect(btns[8]?.className).toContain('lk-btn--danger')
+    expect(btns[9]?.className).toContain('lk-btn--danger-ghost')
+    expect(btns[10]?.className).toContain('lk-btn--icon')
+    expect(btns[10]?.className).toContain('lk-btn--danger-ghost')
   })
 
   it('renders LkBadge tones without status dots', () => {

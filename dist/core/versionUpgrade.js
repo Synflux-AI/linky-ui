@@ -26,6 +26,7 @@ export function createVersionWatcher(options = {}) {
     const url = options.url ?? '/version.json';
     const pollIntervalMs = options.pollIntervalMs ?? 300_000;
     const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000;
+    const allowNonJsonContentType = options.allowNonJsonContentType ?? false;
     const fetchImpl = options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined);
     const now = options.now ?? (() => Date.now());
     const onReload = options.onReload ?? (() => win?.location?.reload?.());
@@ -59,6 +60,12 @@ export function createVersionWatcher(options = {}) {
             const res = await fetchImpl(url, { cache: 'no-store' });
             if (!res.ok)
                 return state.hasUpdate;
+            if (!allowNonJsonContentType && res.headers) {
+                const contentType = res.headers.get('content-type');
+                if (contentType !== null && !/application\/json|\+json/i.test(contentType)) {
+                    return state.hasUpdate;
+                }
+            }
             const fetched = trimVersion((await res.json())?.version);
             if (!fetched)
                 return state.hasUpdate;
@@ -79,6 +86,9 @@ export function createVersionWatcher(options = {}) {
             return Promise.resolve(false);
         if (inFlight)
             return inFlight;
+        if (!force && state.hasUpdate && !state.dismissed) {
+            return Promise.resolve(true);
+        }
         const ts = now();
         if (!force && lastCheckAt !== null && ts - lastCheckAt < visibilityThrottleMs) {
             return Promise.resolve(state.hasUpdate);
@@ -152,6 +162,8 @@ export function installChunkRecovery(options = {}) {
         }
     }
     const onReload = options.onReload ?? (() => win.location?.reload?.());
+    const { canReload, onReloadBlocked } = options;
+    const requireStorageLock = options.requireStorageLock ?? false;
     let memoryLastReload = null;
     const triggerReload = (preventDefault) => {
         const ts = now();
@@ -166,18 +178,30 @@ export function installChunkRecovery(options = {}) {
                 // Ignore storage read errors in restricted browsing modes.
             }
         }
-        if (last !== null && ts - last < cooldownMs)
+        if (last !== null && ts - last < cooldownMs) {
+            onReloadBlocked?.('cooldown');
             return;
-        preventDefault?.();
-        memoryLastReload = ts;
+        }
+        if (canReload?.() === false) {
+            onReloadBlocked?.('draft');
+            return;
+        }
+        let wroteStorage = false;
         if (storage) {
             try {
                 storage.setItem(storageKey, String(ts));
+                wroteStorage = true;
             }
             catch {
-                // Ignore storage write errors; memory fallback still guards this tab.
+                // Ignore storage write errors unless requireStorageLock is enabled.
             }
         }
+        if (requireStorageLock && !wroteStorage) {
+            onReloadBlocked?.('storage');
+            return;
+        }
+        memoryLastReload = ts;
+        preventDefault?.();
         onReload();
     };
     const onPreloadError = (event) => {
