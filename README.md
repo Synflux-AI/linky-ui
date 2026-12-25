@@ -119,7 +119,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/primitives.css` | Optional `.lk-*` classes, imports `tokens.css` + `_primitives-core.css` (`:where()` low-specificity hover guards, zero hardcoded brand hexes in core) |
 | `@linky/ui/primitives-neutral.css` | Brand-free `.lk-*` primitives importing `tokens-neutral.css` + `_primitives-core.css` (zero `#3e4ebc` leakage) |
 | `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `PRIMITIVES_NEUTRAL_CSS`, `THEME_NEUTRAL_CSS`, and `THEME_CSS` string exports for Workers (zero `@import`) |
-| `@linky/ui/vue` | Pre-compiled Vue 3 components (27 total, incl. Batch 1A range/header/filter/stat/tip/refresh controls) |
+| `@linky/ui/vue` | Pre-compiled Vue 3 components (33 total, incl. Batch 1A controls & Batch 1B pure-SVG charts) |
+| `@linky/ui/vue/charts` | Standalone barrel for the 6 pure-SVG Vue 3 chart components (zero `chart.js`, zero runtime deps) |
 | `@linky/ui/vue.css` | Standalone Vue component styles (imports `primitives.css` + `_vue-core.css`, no global resets) |
 | `@linky/ui/vue-neutral.css` | Brand-free standalone Vue component styles (imports `primitives-neutral.css` + `_vue-core.css`, zero `#3e4ebc` leakage) |
 | `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
@@ -138,6 +139,7 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/clipboard` | SSR-safe clipboard copy helper with `execCommand('copy')` fallback |
 | `@linky/ui/core/compare-switch` | Sliding comparison switch width/shift geometry, cyclic stepping, and click-vs-hover resolver |
 | `@linky/ui/core/time-range` | UTC+8 preset resolution, range validation/clamping, comparison periods, and linked query parsing |
+| `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, and monitor mini-chart geometry |
 
 ## Quick Reference
 
@@ -174,8 +176,9 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/clipboard` | `copyText` |
 | `@linky/ui/core/compare-switch` | `estimateComparisonOptionWidthRem`, `computeComparisonGeometry`, `nextComparisonValue`, `resolveComparisonClick`, `isElementHoverExpanded` |
 | `@linky/ui/core/time-range` | `TIME_RANGE_PRESET_LABELS`, `getTimeRangePresetOptions`, `addBusinessMonths`, `countDateRangeDays`, `resolveTimeRange`, `validateDateRange`, `clampDateRange`, `computeComparisonPeriod`, `parseLinkedTimeRange` |
+| `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath` |
 
-### `@linky/ui/vue` Components (27)
+### `@linky/ui/vue` Components (33)
 
 | Component | Purpose | Notable props / slots / typing |
 | --- | --- | --- |
@@ -206,6 +209,12 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `LkInfoTip` | Accessible hover/focus/click info popover | `label`, `text`, `points`, `placement`, `teleportTo`, `span[role="button"]` trigger safe inside `<label>`, Esc isolation |
 | `LkRefreshButton` | Rectangular refresh button | `loading`, `task`, `label`, `iconOnly`, `size`, `variant`, spinning inline SVG, never `rounded-full` |
 | `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value`, `label`, `emptyText`, `withSeconds`, `relative`, `showRefresh`, `loading`, `#value`, `#refresh`, `@refresh` |
+| `LkBubbleChart` | Pure-SVG bubble & quadrant chart | Click/Enter/Space ONLY opens/toggles detail (`@focus`); explicit `仅看` / `排除` / `恢复` buttons emit `@filter` (`include` / `exclude` / `clear`) keeping remaining bubbles visible; `#detail`, `#tooltip`, `#legend`, `#empty`, `#loading`, `#error` |
+| `LkStackedBarChart` | Pure-SVG stacked bar + overlay trend lines | Responsive `viewBox`, left/right overlay axes, legend hover highlight & click mute/`恢复全部`, floating tooltip (`computePopoverPosition`, internal scroll ignored, Esc isolated) |
+| `LkAvailabilityBars` | Compact availability status bar strip | Equal-width bars with pending dashed state, summary preserving explicit `ok/total` counts, hover/focus tooltip, keyboard navigation |
+| `LkLatencyWaterfall` | Segmented latency waterfall bar | `rows` and `compact` variants, sequential/explicit offsets, TTFT marker & `不适用` handling, valid `0ms` measurement (`<1ms`) |
+| `LkTimelineStrip` | Compact event/status timeline strip | Equal-width or time-indexed mode, value-scaled heights, keyboard navigation, touch auto-clear timer |
+| `LkSparkline` | Compact inline SVG sparkline | Line + optional flat solid area (zero gradients), single-point dot, flat midline, null break/skip modes |
 
 ### Visual & Interaction Red-Lines
 
