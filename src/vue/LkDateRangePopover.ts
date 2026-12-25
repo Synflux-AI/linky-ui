@@ -231,7 +231,7 @@ export const LkDateRangePopover = defineComponent({
       const { hostAttrs, triggerAttrs } = splitHostAttrs(attrs)
 
       const triggerNode = slots.trigger
-        ? h('span', { ref: setTriggerRef, class: 'lk-date-range__trigger-wrap', style: { display: 'inline-flex' } }, [
+        ? h('span', mergeProps(triggerAttrs, { ref: setTriggerRef, class: 'lk-date-range__trigger-wrap', style: { display: 'inline-flex' } }), [
             slots.trigger({ open: isOpen.value, toggle, label: triggerLabel.value, disabled: props.disabled }),
           ])
         : h('button', mergeProps(triggerAttrs, {
@@ -313,7 +313,7 @@ export const LkDateRangePopover = defineComponent({
               ]),
               h('div', { class: 'lk-date-range__weekdays', 'aria-hidden': 'true' },
                 WEEKDAY_LABELS.map((label) => h('span', { key: label }, label))),
-              h('div', { class: 'lk-date-range__grid', role: 'grid', 'aria-label': `${viewYear.value} 年 ${viewMonth.value} 月` },
+              h('div', { class: 'lk-date-range__grid', role: 'group', 'aria-label': `${viewYear.value} 年 ${viewMonth.value} 月` },
                 gridCells.value.map((cell) => h('button', {
                   key: cell.date,
                   type: 'button',

@@ -134,5 +134,84 @@ describe('timeRange core', () => {
     )).toEqual({ preset: '30d' })
 
     expect(parseLinkedTimeRange({ range: 'invalid' }, '7d', { nowMs: MID_MAY_MS })).toEqual({ preset: '7d' })
+    expect(parseLinkedTimeRange(
+      { range: 'custom' },
+      '7d',
+      { allowed: ['7d', 'custom'], nowMs: MID_MAY_MS },
+    )).toEqual({ preset: '7d' })
+  })
+
+  it('handles half-open ResolvedDateRange previous-month comparisons without spillover or collapse', () => {
+    const marLastMonth = resolveTimeRange('last-month', { nowMs: Date.parse('2026-03-31T16:30:00.000Z') })
+    const marPrev = computeComparisonPeriod(marLastMonth, 'previous-month')
+    expect(marPrev.startDate).toBe('2026-02-01')
+    expect(marPrev.endDate).toBe('2026-02-28')
+    expect(marPrev.days).toBe(28)
+    expect(marPrev.endMs).toBeGreaterThan(marPrev.startMs)
+
+    const febLastMonth = resolveTimeRange('last-month', { nowMs: Date.parse('2026-03-15T04:00:00.000Z') })
+    const febPrev = computeComparisonPeriod(febLastMonth, 'previous-month')
+    expect(febPrev.startDate).toBe('2026-01-01')
+    expect(febPrev.endDate).toBe('2026-01-28')
+    expect(febPrev.days).toBe(28)
+
+    const yestMar29 = resolveTimeRange('yesterday', { nowMs: Date.parse('2026-03-30T04:00:00.000Z') })
+    const yestMar29Prev = computeComparisonPeriod(yestMar29, 'previous-month')
+    expect(yestMar29Prev.startDate).toBe('2026-02-28')
+    expect(yestMar29Prev.endDate).toBe('2026-02-28')
+    expect(yestMar29Prev.days).toBe(1)
+    expect(yestMar29Prev.endMs - yestMar29Prev.startMs).toBe(86_400_000)
+
+    const yestMar31 = resolveTimeRange('yesterday', { nowMs: Date.parse('2026-04-01T04:00:00.000Z') })
+    const yestMar31Prev = computeComparisonPeriod(yestMar31, 'previous-month')
+    expect(yestMar31Prev.startDate).toBe('2026-02-28')
+    expect(yestMar31Prev.endDate).toBe('2026-02-28')
+    expect(yestMar31Prev.days).toBe(1)
+    expect(yestMar31Prev.endMs - yestMar31Prev.startMs).toBe(86_400_000)
+  })
+
+  it('converts non-+08:00 ISO timestamps across UTC+8 midnight in validation and comparison', () => {
+    const nowMs = Date.parse('2026-03-31T15:00:00.000Z') // 2026-03-31 23:00 +08:00
+    const futureEnd = validateDateRange(
+      { start: '2026-03-31T15:00:00.000Z', end: '2026-03-31T18:00:00.000Z' },
+      { nowMs },
+    )
+    expect(futureEnd.valid).toBe(false)
+    expect(futureEnd.reason).toBe('future')
+    expect(futureEnd.endDate).toBe('2026-04-01')
+
+    const mixedOrdered = validateDateRange(
+      { start: '2026-04-01T01:00:00+08:00', end: '2026-03-31T20:00:00.000Z' },
+      { nowMs, allowFuture: true },
+    )
+    expect(mixedOrdered.valid).toBe(true)
+    expect(mixedOrdered.startDate).toBe('2026-04-01')
+    expect(mixedOrdered.endDate).toBe('2026-04-01')
+    expect(mixedOrdered.days).toBe(1)
+
+    const utcDay = computeComparisonPeriod(
+      { start: '2026-03-31T16:00:00.000Z', end: '2026-04-01T15:59:59.999Z' },
+      'previous-period',
+    )
+    expect(utcDay.startDate).toBe('2026-03-31')
+    expect(utcDay.endDate).toBe('2026-03-31')
+    expect(utcDay.days).toBe(1)
+  })
+
+  it('normalizes same-day inverted times, boundary clamps, and malformed suffixes in clampDateRange', () => {
+    expect(clampDateRange(
+      { start: '2026-05-10T18:00', end: '2026-05-10T09:00' },
+      { nowMs: MID_MAY_MS },
+    )).toEqual({ start: '2026-05-10T09:00', end: '2026-05-10T18:00' })
+
+    expect(clampDateRange(
+      { start: '2026-05-16T18:00', end: '2026-05-17T09:00' },
+      { nowMs: MID_MAY_MS },
+    )).toEqual({ start: '2026-05-15T09:00', end: '2026-05-15T18:00' })
+
+    expect(clampDateRange(
+      { start: '2026-05-10garbage', end: '2026-05-12T10:00' },
+      { nowMs: MID_MAY_MS },
+    )).toEqual({ start: '2026-05-10', end: '2026-05-12T10:00' })
   })
 })

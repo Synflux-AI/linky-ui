@@ -9,12 +9,26 @@ function round2(value) {
 function formatRem(value) {
     return `${round2(value)}rem`;
 }
+const CJK_OR_WIDE_RE = /[\u3000-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+function labelWidthUnits(label) {
+    let units = 0;
+    for (const ch of label) {
+        units += CJK_OR_WIDE_RE.test(ch) ? 1 : 0.52;
+    }
+    return units;
+}
 /** Estimates a single comparison switch option width in rem from its label length. */
 export function estimateComparisonOptionWidthRem(option, config = {}) {
     const baseWidthRem = config.baseWidthRem ?? DEFAULT_BASE_WIDTH_REM;
     const wideWidthRem = config.wideWidthRem ?? DEFAULT_WIDE_WIDTH_REM;
     const wideThreshold = config.wideThreshold ?? DEFAULT_WIDE_THRESHOLD;
-    return option.label.length > wideThreshold ? wideWidthRem : baseWidthRem;
+    const units = labelWidthUnits(option.label);
+    if (units <= wideThreshold)
+        return baseWidthRem;
+    const wideCeiling = wideThreshold + 1.6;
+    if (units <= wideCeiling)
+        return wideWidthRem;
+    return round2(wideWidthRem + (units - wideCeiling) * 0.85);
 }
 /**
  * Computes collapsed/expanded width, track width, and horizontal shift CSS variables

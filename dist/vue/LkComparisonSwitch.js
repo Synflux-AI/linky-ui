@@ -18,11 +18,12 @@ const _LkComparisonSwitch = defineComponent({
             wideWidthRem: props.wideWidthRem,
             peekRem: props.peekRem,
         }));
+        const effectiveValue = computed(() => props.options[geometry.value.activeIndex]?.value ?? props.modelValue);
         const computedAriaLabel = computed(() => {
             if (props.ariaLabel)
                 return props.ariaLabel;
             const current = props.options[geometry.value.activeIndex];
-            const nextValue = nextComparisonValue(props.options, props.modelValue);
+            const nextValue = nextComparisonValue(props.options, effectiveValue.value);
             const next = props.options.find((option) => option.value === nextValue);
             if (current && next && props.options.length > 1) {
                 return `趋势对比：${current.label}，切换为${next.label}`;
@@ -38,7 +39,7 @@ const _LkComparisonSwitch = defineComponent({
             const isHoverExpanded = isElementHoverExpanded(el);
             const nextValue = resolveComparisonClick({
                 options: props.options,
-                currentValue: props.modelValue,
+                currentValue: effectiveValue.value,
                 clickedValue,
                 isHoverExpanded,
             });

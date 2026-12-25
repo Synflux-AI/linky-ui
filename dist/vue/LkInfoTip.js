@@ -3,7 +3,7 @@ import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js
 import { computePopoverPosition } from '../core/position.js';
 import { renderInfoIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
-import { nextPopoverId, resolveElement } from './_popover.js';
+import { focusElement, nextPopoverId, resolveElement } from './_popover.js';
 function isInside(el, target, path) {
     if (!el)
         return false;
@@ -34,6 +34,7 @@ export const LkInfoTip = defineComponent({
         const setPanelRef = (el) => { panelRef.value = resolveElement(el); };
         let closeTimer = null;
         let listening = false;
+        let suppressNextFocus = false;
         let unsubOverlay = null;
         const clearCloseTimer = () => {
             if (closeTimer !== null) {
@@ -111,7 +112,24 @@ export const LkInfoTip = defineComponent({
                 return;
             ke.preventDefault();
             ke.stopPropagation();
+            const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+            const focusWasInPanel = isInside(panelRef.value, activeEl, []);
             close();
+            if (focusWasInPanel) {
+                suppressNextFocus = true;
+                try {
+                    focusElement(triggerRef.value);
+                }
+                finally {
+                    suppressNextFocus = false;
+                }
+            }
+        };
+        const onScroll = (e) => {
+            const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+            if (isInside(panelRef.value, e.target, path))
+                return;
+            updatePosition();
         };
         const onPointerdown = (e) => {
             if (!open.value)
@@ -129,7 +147,7 @@ export const LkInfoTip = defineComponent({
             document.addEventListener('pointerdown', onPointerdown, true);
             if (typeof window !== 'undefined') {
                 window.addEventListener('resize', updatePosition);
-                window.addEventListener('scroll', updatePosition, true);
+                window.addEventListener('scroll', onScroll, true);
             }
             unsubOverlay = subscribeOverlayOpen(() => { if (open.value)
                 close(); });
@@ -145,7 +163,7 @@ export const LkInfoTip = defineComponent({
             }
             if (typeof window !== 'undefined') {
                 window.removeEventListener('resize', updatePosition);
-                window.removeEventListener('scroll', updatePosition, true);
+                window.removeEventListener('scroll', onScroll, true);
             }
             unsubOverlay?.();
             unsubOverlay = null;
@@ -199,7 +217,8 @@ export const LkInfoTip = defineComponent({
                     'aria-expanded': String(open.value),
                     'aria-controls': open.value ? tipId : undefined,
                     class: 'lk-info-tip__trigger',
-                    onFocus: () => show(false),
+                    onFocus: () => { if (!suppressNextFocus)
+                        show(false); },
                     onBlur: scheduleClose,
                     onKeydown: onTriggerKeydown,
                     onClick,

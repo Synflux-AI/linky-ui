@@ -288,6 +288,23 @@ describe('tokens CSS and JS sync', () => {
     const refreshBlock = primitivesCoreCss.match(/\.lk-refresh-btn\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(refreshBlock).toContain('border-radius: var(--lk-radius-control)')
     expect(refreshBlock).not.toMatch(/9999px|50%|rounded-full/)
+
+    // Compare switch hover expansion must be gated on @media (hover: hover) while focus-visible stays outside
+    const hoverMediaMatch = primitivesCoreCss.match(/@media\s*\(hover:\s*hover\)\s*\{([\s\S]*?)\n\}/)
+    expect(hoverMediaMatch).not.toBeNull()
+    const hoverMediaBody = hoverMediaMatch?.[1] ?? ''
+    expect(hoverMediaBody).toContain('.lk-compare-switch:hover:where(')
+    const outsideHoverMedia = primitivesCoreCss.replace(hoverMediaMatch?.[0] ?? '', '')
+    expect(outsideHoverMedia).not.toContain('.lk-compare-switch:hover')
+    expect(outsideHoverMedia).toContain('.lk-compare-switch:focus-visible:where(')
+
+    const compareOptBlock = primitivesCoreCss.match(/\.lk-compare-switch__option\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(compareOptBlock).toContain('overflow: hidden')
+    expect(compareOptBlock).toContain('text-overflow: ellipsis')
+
+    const mobileFillItemBlock = primitivesCoreCss.match(/\.lk-segmented--mobile-fill\s+\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(mobileFillItemBlock).toContain('overflow: hidden')
+    expect(mobileFillItemBlock).toContain('text-overflow: ellipsis')
   })
 
   it('contains zero node built-in imports across dist/ and resolves all package.json exports', () => {

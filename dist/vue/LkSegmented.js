@@ -1,4 +1,15 @@
 import { defineComponent, h, mergeProps, ref, } from 'vue';
+function sanitizeOptionAttrs(attrs) {
+    if (!attrs)
+        return {};
+    const clean = {};
+    for (const key of Object.keys(attrs)) {
+        if (/^on[a-z]/i.test(key))
+            continue;
+        clean[key] = attrs[key];
+    }
+    return clean;
+}
 const _LkSegmented = defineComponent({
     name: 'LkSegmented',
     props: {
@@ -64,11 +75,11 @@ const _LkSegmented = defineComponent({
                     }));
                 }
                 const active = opt.value === props.modelValue;
-                nodes.push(h('button', mergeProps(opt.attrs ?? {}, {
+                nodes.push(h('button', mergeProps(sanitizeOptionAttrs(opt.attrs), {
                     key: String(opt.value),
                     type: 'button',
                     disabled: opt.disabled,
-                    'data-test': opt.testId,
+                    ...(opt.testId !== undefined ? { 'data-test': opt.testId } : {}),
                     role: props.asTabs ? 'tab' : undefined,
                     'aria-selected': props.asTabs ? String(active) : undefined,
                     'aria-pressed': props.asTabs ? undefined : String(active),

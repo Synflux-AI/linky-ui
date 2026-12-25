@@ -372,4 +372,88 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
       expect(html).toContain(token)
     }
   })
+
+  it('covers blind-review regressions for Segmented attrs, ComparisonSwitch fallback, DateRangePopover trigger/role, and InfoTip scroll/focus', async () => {
+    const segVal = ref<'a' | 'b'>('a')
+    const compareVal = ref('missing' as string)
+    const warnings: string[] = []
+    const origWarn = console.warn
+    console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(' ')) }
+    try {
+      const root = mount(() => h('div', [
+        h(LkSegmented<'a' | 'b'>, {
+          modelValue: segVal.value,
+          options: [
+            { value: 'a', label: 'A', attrs: { 'data-test': 'from-attrs', onClick: 'bad()', onclick: 'bad2()' } },
+            { value: 'b', label: 'B' },
+          ],
+          'onUpdate:modelValue': (v: 'a' | 'b') => { segVal.value = v },
+        }),
+        h(LkComparisonSwitch, {
+          modelValue: compareVal.value,
+          options: [
+            { value: 'none', label: '关闭对比' },
+            { value: 'yesterday', label: '较昨日' },
+          ],
+          'onUpdate:modelValue': (v: string) => { compareVal.value = v },
+        }),
+        h(LkDateRangePopover, {
+          modelValue: { start: '2026-05-10', end: '2026-05-12' },
+          'data-testid': 'custom-range-wrap',
+          nowMs: FIXED_NOW_MS,
+        }, {
+          trigger: ({ toggle }: { toggle: () => void }) => h('button', { type: 'button', onClick: toggle }, 'Open'),
+        }),
+      ]))
+
+      const segBtn = root.querySelector('.lk-segmented__item') as HTMLButtonElement
+      expect(segBtn.getAttribute('data-test')).toBe('from-attrs')
+      expect(segBtn.getAttribute('onclick')).toBeNull()
+      ;(root.querySelectorAll('.lk-segmented__item')[1] as HTMLButtonElement).click()
+      await nextTick()
+      expect(segVal.value).toBe('b')
+      expect(warnings.filter((w) => w.includes('callWithAsyncErrorHandling'))).toEqual([])
+
+      const cmpBtn = root.querySelector('button.lk-compare-switch') as HTMLButtonElement
+      expect(cmpBtn.getAttribute('aria-label')).toBe('趋势对比：关闭对比，切换为较昨日')
+      cmpBtn.click()
+      await nextTick()
+      expect(compareVal.value).toBe('yesterday')
+
+      const wrap = root.querySelector('.lk-date-range__trigger-wrap') as HTMLElement
+      expect(wrap.getAttribute('data-testid')).toBe('custom-range-wrap')
+      ;(wrap.querySelector('button') as HTMLButtonElement).click()
+      await nextTick()
+      const grid = document.body.querySelector('.lk-date-range__grid') as HTMLElement
+      expect(grid.getAttribute('role')).toBe('group')
+      dispatchKey(grid, 'Escape')
+      await nextTick()
+      expect(document.body.querySelector('.lk-date-range__panel')).toBeNull()
+    } finally {
+      console.warn = origWarn
+    }
+
+    const tipRoot = mount(() => h(LkInfoTip, { label: '滚动说明', text: '内容' }, {
+      default: () => h('a', { href: '#doc', class: 'tip-link' }, '文档'),
+    }))
+    const tipTrigger = tipRoot.querySelector('[data-test="info-tip"]') as HTMLElement
+    tipTrigger.click()
+    await nextTick()
+    const tipPanel = document.body.querySelector('[data-test="info-tip-content"]') as HTMLElement
+    let rectCalls = 0
+    tipTrigger.getBoundingClientRect = () => {
+      rectCalls += 1
+      return { top: 100, left: 100, width: 18, height: 18, bottom: 118, right: 118, x: 100, y: 100, toJSON: () => ({}) }
+    }
+    tipPanel.dispatchEvent(new Event('scroll', { bubbles: false }))
+    await nextTick()
+    expect(rectCalls).toBe(0)
+
+    const link = tipPanel.querySelector('.tip-link') as HTMLAnchorElement
+    link.focus()
+    dispatchKey(link, 'Escape')
+    await nextTick()
+    expect(document.body.querySelector('[data-test="info-tip-content"]')).toBeNull()
+    expect(document.activeElement).toBe(tipTrigger)
+  })
 })

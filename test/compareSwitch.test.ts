@@ -17,13 +17,21 @@ const OPTIONS: readonly ComparisonOption<CompareKey>[] = [
 ]
 
 describe('compareSwitch core', () => {
-  it('estimates option widths using threshold and custom config', () => {
+  it('estimates option widths using threshold, CJK/ASCII weighting, and custom config', () => {
     expect(estimateComparisonOptionWidthRem({ label: '较昨日', value: 'yesterday' })).toBe(3.9)
     expect(estimateComparisonOptionWidthRem({ label: '关闭对比', value: 'none' })).toBe(4.5)
+    expect(estimateComparisonOptionWidthRem({ label: '较前 7 天', value: 'prev7' })).toBe(4.5)
     expect(estimateComparisonOptionWidthRem(
       { label: '上期', value: 'prev' },
       { baseWidthRem: 3.2, wideWidthRem: 5, wideThreshold: 1 },
     )).toBe(5)
+
+    const cjkLong = estimateComparisonOptionWidthRem({ label: '对比过去七天', value: 'cjk' })
+    const asciiWeek = estimateComparisonOptionWidthRem({ label: 'Previous week', value: 'week' })
+    const asciiPeriod = estimateComparisonOptionWidthRem({ label: 'Previous period', value: 'period' })
+    expect(cjkLong).toBeGreaterThan(4.5)
+    expect(asciiWeek).toBeGreaterThan(cjkLong)
+    expect(asciiPeriod).toBeGreaterThan(asciiWeek)
   })
 
   it('computes collapsed, expanded, track, and shift geometry for first, middle, and last options', () => {

@@ -1,6 +1,7 @@
 import {
   addBusinessDays,
   formatBusinessDate,
+  formatBusinessDateTime,
   getBusinessDateParts,
   parseBusinessDateTime,
   resolvePresetRange,
@@ -12,6 +13,7 @@ import { pickRangeDate, type DateRangeValue } from './calendar.js'
 const DAY_MS = 86_400_000
 const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})/
+const NAIVE_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})([T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)$/
 
 export type TimeRangePreset =
   | 'today'
@@ -118,11 +120,27 @@ function pad(value: number): string {
 function extractDateKey(value?: string): string {
   if (!value) return ''
   const trimmed = value.trim()
-  const match = DATE_PREFIX_RE.exec(trimmed)
-  if (!match) return ''
-  const key = match[0]
-  const parsed = parseBusinessDateTime(key)
-  return Number.isFinite(parsed.getTime()) ? key : ''
+  if (!DATE_PREFIX_RE.test(trimmed)) return ''
+  const parsed = parseBusinessDateTime(trimmed)
+  if (!Number.isFinite(parsed.getTime())) return ''
+  return formatBusinessDate(parsed)
+}
+
+function parseClampEndpoint(raw?: string): { date: string; suffix: string } | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!DATE_PREFIX_RE.test(trimmed)) return null
+  const parsed = parseBusinessDateTime(trimmed)
+  if (Number.isFinite(parsed.getTime())) {
+    if (DATE_ONLY_RE.test(trimmed)) return { date: trimmed, suffix: '' }
+    const naive = NAIVE_DATETIME_RE.exec(trimmed)
+    if (naive) return { date: trimmed.slice(0, 10), suffix: naive[4]! }
+    const formatted = formatBusinessDateTime(parsed, { withSeconds: true, separator: 'T' })
+    return { date: formatted.slice(0, 10), suffix: formatted.slice(10) }
+  }
+  const prefix = trimmed.slice(0, 10)
+  const fallback = parseBusinessDateTime(prefix)
+  return Number.isFinite(fallback.getTime()) ? { date: prefix, suffix: '' } : null
 }
 
 function parseStartMs(value: string): number {
@@ -335,15 +353,13 @@ export function clampDateRange(
   range: DateRangeValue,
   options: ClampDateRangeOptions = {},
 ): DateRangeValue {
-  const startKey = extractDateKey(range.start)
-  const endKey = extractDateKey(range.end)
-  if (!startKey || !endKey) return { start: range.start, end: range.end }
+  const startEp = parseClampEndpoint(range.start)
+  const endEp = parseClampEndpoint(range.end)
+  if (!startEp || !endEp) return { start: range.start, end: range.end }
 
-  const startSuffix = range.start.trim().slice(10)
-  const endSuffix = range.end.trim().slice(10)
-  const ordered = endKey < startKey
-    ? pickRangeDate({ start: `${startKey}${startSuffix}`, end: `${endKey}${endSuffix}` }, endKey, 'end')
-    : { start: `${startKey}${startSuffix}`, end: `${endKey}${endSuffix}` }
+  const ordered = endEp.date < startEp.date
+    ? pickRangeDate({ start: `${startEp.date}${startEp.suffix}`, end: `${endEp.date}${endEp.suffix}` }, endEp.date, 'end')
+    : { start: `${startEp.date}${startEp.suffix}`, end: `${endEp.date}${endEp.suffix}` }
 
   let start = extractDateKey(ordered.start)
   let end = extractDateKey(ordered.end)
@@ -367,9 +383,17 @@ export function clampDateRange(
     }
   }
 
+  let startSuffix = ordered.start.slice(10)
+  let endSuffix = ordered.end.slice(10)
+  if (start === end && parseStartMs(`${start}${startSuffix}`) > parseEndMs(`${end}${endSuffix}`)) {
+    const tmp = startSuffix
+    startSuffix = endSuffix
+    endSuffix = tmp
+  }
+
   return {
-    start: `${start}${ordered.start.slice(10)}`,
-    end: `${end}${ordered.end.slice(10)}`,
+    start: `${start}${startSuffix}`,
+    end: `${end}${endSuffix}`,
   }
 }
 
@@ -400,10 +424,22 @@ export function computeComparisonPeriod(
   let endDate: string
 
   if (mode === 'previous-month') {
+    const isHalfOpen = isResolvedLike(current)
+      && curEndMs > curStartMs
+      && formatBusinessDate(curEndMs) !== curEndDate
+      && formatBusinessDate(curEndMs - 1) === curEndDate
     startMs = addBusinessMonths(curStartMs, -1).getTime()
-    endMs = addBusinessMonths(curEndMs, -1).getTime()
-    startDate = formatBusinessDate(startMs)
-    endDate = formatBusinessDate(endMs)
+    if (isHalfOpen) {
+      const prevInclusiveEndMs = addBusinessMonths(curEndMs - 1, -1).getTime()
+      endMs = prevInclusiveEndMs + 1
+      startDate = formatBusinessDate(startMs)
+      endDate = formatBusinessDate(prevInclusiveEndMs)
+    } else {
+      endMs = addBusinessMonths(curEndMs, -1).getTime()
+      if (endMs < startMs) endMs = startMs
+      startDate = formatBusinessDate(startMs)
+      endDate = formatBusinessDate(endMs)
+    }
   } else {
     const shiftDays = mode === 'previous-week' ? 7 : spanDays
     startMs = curStartMs - shiftDays * DAY_MS
@@ -442,9 +478,9 @@ export function parseLinkedTimeRange(
       }
     }
   }
-  const allowed = options.allowed ?? DEFAULT_PRESET_ORDER
+  const allowed: readonly TimeRangePreset[] = options.allowed ?? DEFAULT_PRESET_ORDER
   const rawRange = query.range
-  if (typeof rawRange === 'string' && allowed.includes(rawRange as TimeRangePreset)) {
+  if (typeof rawRange === 'string' && rawRange !== 'custom' && allowed.includes(rawRange as TimeRangePreset)) {
     return { preset: rawRange as TimeRangePreset }
   }
   return { preset: fallback }
