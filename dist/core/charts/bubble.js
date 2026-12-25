@@ -74,24 +74,36 @@ function buildAxisScale(rawValues, rangeStart, rangeEnd, options, defaultInclude
         const refVals = reference !== null ? [reference] : [];
         const combinedMin = Math.min(dataMin, ...refVals);
         const combinedMax = Math.max(dataMax, ...refVals);
-        let min = typeof options.min === 'number' && Number.isFinite(options.min)
+        const hasExplicitMin = typeof options.min === 'number' && Number.isFinite(options.min);
+        const hasExplicitMax = typeof options.max === 'number' && Number.isFinite(options.max);
+        let min = hasExplicitMin
             ? options.min
             : (values.length === 0 || combinedMin >= 0 ? 0 : combinedMin);
-        let max = typeof options.max === 'number' && Number.isFinite(options.max)
+        let max = hasExplicitMax
             ? options.max
             : Math.max(combinedMax, Number.isFinite(options.minSpanMax) ? options.minSpanMax : 0);
-        if (options.max === undefined && options.headroom !== undefined && Number.isFinite(options.headroom) && options.headroom > 1 && max > min) {
+        if (hasExplicitMin && hasExplicitMax && min > max) {
+            ;
+            [min, max] = [max, min];
+        }
+        if (!hasExplicitMax && options.headroom !== undefined && Number.isFinite(options.headroom) && options.headroom > 1 && max > min) {
             max = min + (max - min) * options.headroom;
         }
         if (!(max > min)) {
             if (min === 0 && max === 0) {
                 max = 1;
             }
+            else if (hasExplicitMin && !hasExplicitMax) {
+                max = min + Math.max(1, Math.abs(min) * 0.25);
+            }
+            else if (hasExplicitMax && !hasExplicitMin) {
+                min = max - Math.max(1, Math.abs(max) * 0.25);
+            }
             else {
                 const pad = Math.max(1, Math.abs(min) * 0.25);
-                if (options.min === undefined && min >= 0) {
+                if (!hasExplicitMin && min >= 0) {
                     min = 0;
-                    max = Math.max(max, min + pad);
+                    max = Math.max(max, pad);
                 }
                 else {
                     min -= pad;

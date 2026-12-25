@@ -350,6 +350,29 @@ export const LkBubbleChart = defineComponent({
       emit('focus', next.focusedKey, next.focusedKey ? (itemByKey.value.get(next.focusedKey) ?? null) : null)
     }
 
+    const focusBubbleNode = (key: string) => {
+      if (!hostRef.value) return
+      const nodes = hostRef.value.querySelectorAll('[data-test="lk-bubble-node"]')
+      for (const node of Array.from(nodes)) {
+        if (node.getAttribute('data-key') === key) {
+          const el = node as HTMLElement
+          if (typeof el.focus === 'function') {
+            try {
+              el.focus({ preventScroll: true })
+            } catch {
+              el.focus()
+            }
+          }
+          break
+        }
+      }
+    }
+
+    const onBubbleClick = (key: string) => {
+      handleBubbleInspect(key)
+      focusBubbleNode(key)
+    }
+
     const handleClearFocus = () => {
       if (focusedKey.value === null) return
       const next = clearBubbleFocus(focusState.value)
@@ -427,6 +450,20 @@ export const LkBubbleChart = defineComponent({
     }
 
     watch(() => focusedKey.value !== null || hoveredItem.value !== null, syncEscListener, { flush: 'sync' })
+    watch(
+      () => ({
+        disabled: Boolean(props.error) || (props.loading && validItems.value.length === 0),
+        hoveredKey: hoveredItem.value?.key ?? null,
+        validKeys: validItems.value.map((item) => item.key),
+      }),
+      ({ disabled, hoveredKey, validKeys }) => {
+        if (!tooltip.open.value && hoveredKey === null) return
+        if (disabled || validKeys.length === 0 || (hoveredKey !== null && !validKeys.includes(hoveredKey))) {
+          tooltip.close()
+        }
+      },
+      { flush: 'sync' },
+    )
     onBeforeUnmount(() => syncEscListener(false))
 
     return () => {
@@ -649,7 +686,7 @@ export const LkBubbleChart = defineComponent({
             r: (b.r + 12).toFixed(1),
             fill: 'transparent',
             class: 'lk-chart-bubble__hit',
-            onClick: () => handleBubbleInspect(b.key),
+            onClick: () => onBubbleClick(b.key),
           }))
         }
 
@@ -664,7 +701,7 @@ export const LkBubbleChart = defineComponent({
             'aria-label': b.label,
             'aria-pressed': String(b.visual.isFocused),
             class: ['lk-chart-bubble__node', b.visual.isDimmed ? 'lk-chart-bubble__node--dimmed' : ''],
-            onClick: () => handleBubbleInspect(b.key),
+            onClick: () => onBubbleClick(b.key),
             onKeydown: (e: KeyboardEvent) => onNodeKeydown(b.key, e),
             onPointerenter: (e: PointerEvent) => onBubblePointerMove(b.item, e),
             onPointermove: (e: PointerEvent) => onBubblePointerMove(b.item, e),
@@ -708,7 +745,7 @@ export const LkBubbleChart = defineComponent({
           }, [
             h('div', { style: { minWidth: `${props.minWidth}px` } }, [
               h('svg', {
-                role: 'img',
+                role: 'group',
                 'aria-label': props.ariaLabel,
                 'data-test': 'lk-bubble-svg',
                 viewBox: `0 0 ${props.width} ${props.height}`,

@@ -55,7 +55,7 @@ export const LkTimelineStrip = defineComponent({
                 emit('hover', null);
             }, 2400);
         };
-        const onKeydown = (seg, e) => {
+        const onKeydown = (renderIdx, seg, e) => {
             if (e.isComposing || e.keyCode === 229)
                 return;
             if (e.key === 'Enter' || e.key === ' ') {
@@ -64,11 +64,12 @@ export const LkTimelineStrip = defineComponent({
                 emit('select', seg.index, seg);
             }
             else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                const nextIdx = seg.index + (e.key === 'ArrowRight' ? 1 : -1);
-                if (nextIdx >= 0 && nextIdx < layout.value.segments.length) {
+                const nextRenderIdx = renderIdx + (e.key === 'ArrowRight' ? 1 : -1);
+                const nextSeg = layout.value.segments[nextRenderIdx];
+                if (nextSeg) {
                     e.preventDefault();
-                    emit('hover', nextIdx);
-                    const el = hostRef.value?.querySelector(`[data-test="lk-timeline-segment"][data-index="${nextIdx}"]`);
+                    emit('hover', nextSeg.index);
+                    const el = hostRef.value?.querySelector(`[data-test="lk-timeline-segment"][data-index="${nextSeg.index}"]`);
                     if (el && typeof el.focus === 'function')
                         el.focus();
                 }
@@ -94,7 +95,7 @@ export const LkTimelineStrip = defineComponent({
                 },
             }), [
                 h('svg', {
-                    role: 'img',
+                    role: 'group',
                     'aria-label': props.ariaLabel,
                     'data-test': 'lk-timeline-strip',
                     'data-mode': l.mode,
@@ -103,7 +104,7 @@ export const LkTimelineStrip = defineComponent({
                     viewBox: `0 0 ${l.width} ${l.height}`,
                     preserveAspectRatio: typeof props.width === 'number' ? undefined : 'none',
                     class: 'lk-chart-timeline__svg',
-                }, l.segments.map((seg) => h('rect', {
+                }, l.segments.map((seg, renderIdx) => h('rect', {
                     key: seg.key,
                     tabindex: 0,
                     'data-test': 'lk-timeline-segment',
@@ -112,7 +113,7 @@ export const LkTimelineStrip = defineComponent({
                     'aria-label': seg.label || `分段 ${seg.index + 1}`,
                     x: seg.x.toFixed(2),
                     y: seg.y.toFixed(2),
-                    width: Math.max(0.5, seg.width).toFixed(2),
+                    width: seg.width.toFixed(2),
                     height: Math.max(1, seg.height).toFixed(2),
                     rx: seg.radius,
                     fill: seg.color,
@@ -125,9 +126,10 @@ export const LkTimelineStrip = defineComponent({
                     class: 'lk-chart-timeline__seg',
                     onMouseenter: () => emit('hover', seg.index),
                     onFocus: () => emit('hover', seg.index),
+                    onBlur: () => emit('hover', null),
                     onPointerdown: (e) => onPointerDown(seg, e),
                     onClick: () => emit('select', seg.index, seg),
-                    onKeydown: (e) => onKeydown(seg, e),
+                    onKeydown: (e) => onKeydown(renderIdx, seg, e),
                 }))),
             ]);
         };

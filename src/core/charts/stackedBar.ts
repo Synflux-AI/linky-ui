@@ -189,7 +189,8 @@ export function niceAxisMax(
         }
       }
     }
-    return Math.ceil(rawStep) * steps
+    const fallback = Math.ceil(rawStep) * steps
+    return Number.isFinite(fallback) ? fallback : maxValue
   }
 
   let exp = Math.floor(Math.log10(rawStep))
@@ -247,9 +248,11 @@ export function rankStackedSeries(
     return idx < 0 ? Number.POSITIVE_INFINITY : idx
   }
 
-  const aggregates = [...totals.keys()].filter((key) => aggregateSet.has(key))
+  const hasExplicitOther = totals.has(otherKey)
+  const explicitOtherTotal = totals.get(otherKey) ?? 0
+  const aggregates = [...totals.keys()].filter((key) => key !== otherKey && aggregateSet.has(key))
   const ranked = [...totals.entries()]
-    .filter(([key]) => !aggregateSet.has(key))
+    .filter(([key]) => key !== otherKey && !aggregateSet.has(key))
     .sort((a, b) => {
       const orderDiff = fixedIndex(a[0]) - fixedIndex(b[0])
       if (Number.isFinite(orderDiff) && orderDiff !== 0) return orderDiff
@@ -281,11 +284,12 @@ export function rankStackedSeries(
       isAggregate: true,
     })
   }
-  if (overflow.length > 0 && overflowTotal >= 0) {
+  const combinedOtherTotal = explicitOtherTotal + overflowTotal
+  if (hasExplicitOther || overflow.length > 0) {
     entries.push({
       key: otherKey,
       color: options.colorMap?.[otherKey] ?? OTHER_COLOR,
-      total: overflowTotal,
+      total: combinedOtherTotal,
       hidden: hiddenSet.has(otherKey),
       isAggregate: true,
     })

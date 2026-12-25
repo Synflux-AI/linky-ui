@@ -77,14 +77,28 @@ export const LkSparkline = defineComponent({
           'stroke-linecap': 'round',
         }))
       }
-      if (g.isSingle || props.showEndDot) {
-        const dot = g.points[g.points.length - 1]
-        if (dot) {
+      const dotRadius = Math.max(1.5, props.strokeWidth + 0.5)
+      const renderedDotIndices = new Set<number>()
+      for (const dot of g.isolatedPoints) {
+        renderedDotIndices.add(dot.index)
+        children.push(h('circle', {
+          key: `iso-${dot.index}`,
+          'data-test': 'lk-sparkline-dot',
+          cx: dot.x.toFixed(1),
+          cy: dot.y.toFixed(1),
+          r: dotRadius,
+          fill: props.color,
+        }))
+      }
+      if (props.showEndDot) {
+        const endDot = g.points[g.points.length - 1]
+        if (endDot && !renderedDotIndices.has(endDot.index)) {
           children.push(h('circle', {
+            key: `end-${endDot.index}`,
             'data-test': 'lk-sparkline-dot',
-            cx: dot.x.toFixed(1),
-            cy: dot.y.toFixed(1),
-            r: Math.max(1.5, props.strokeWidth + 0.5),
+            cx: endDot.x.toFixed(1),
+            cy: endDot.y.toFixed(1),
+            r: dotRadius,
             fill: props.color,
           }))
         }

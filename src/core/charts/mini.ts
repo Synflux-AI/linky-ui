@@ -347,12 +347,17 @@ export function computeWaterfallLayout(
   const pct = (value: number): number => Math.min(100, Math.max(0, (value / scaleEndMs) * 100))
 
   const laidOutSegments: WaterfallSegmentLayout[] = rawSegments.map((seg) => {
-    const offsetPct = seg.present ? pct(seg.startMs) : 0
-    const rawWidthPct = seg.present ? pct(seg.durationMs ?? 0) : 0
+    if (!seg.present) {
+      return { ...seg, offsetPct: 0, widthPct: 0 }
+    }
+    const rawOffsetPct = pct(seg.startMs)
+    const rawWidthPct = pct(seg.durationMs ?? 0)
+    const widthPct = Math.min(100, Math.max(rawWidthPct, minWidthPct))
+    const offsetPct = Math.min(rawOffsetPct, Math.max(0, 100 - widthPct))
     return {
       ...seg,
       offsetPct,
-      widthPct: seg.present ? Math.min(100 - offsetPct, Math.max(rawWidthPct, minWidthPct)) : 0,
+      widthPct,
     }
   })
 
@@ -365,8 +370,10 @@ export function computeWaterfallLayout(
         markerPct: null,
       }
     }
-    const leadOffsetPct = pct(marker.leadStartMs)
-    const leadWidthPct = Math.min(100 - leadOffsetPct, Math.max(pct(marker.absoluteMs - marker.leadStartMs), minWidthPct))
+    const rawLeadOffsetPct = pct(marker.leadStartMs)
+    const rawLeadWidthPct = pct(marker.absoluteMs - marker.leadStartMs)
+    const leadWidthPct = Math.min(100, Math.max(rawLeadWidthPct, minWidthPct))
+    const leadOffsetPct = Math.min(rawLeadOffsetPct, Math.max(0, 100 - leadWidthPct))
     return {
       ...marker,
       leadOffsetPct,
@@ -509,7 +516,9 @@ export function computeTimelineLayout(
   const totalGap = items.length > 1 ? gap * (items.length - 1) : 0
   const equalWidth = Math.max(0, (width - totalGap) / items.length)
 
-  const segments: TimelineSegmentLayout[] = items.map((item, index) => {
+  const segments: TimelineSegmentLayout[] = []
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index]!
     const tone: TimelineTone = item.tone ?? 'neutral'
     const color = item.color ?? TIMELINE_TONE_COLORS[tone]
     const opacity = typeof item.opacity === 'number' && Number.isFinite(item.opacity)
@@ -531,16 +540,20 @@ export function computeTimelineLayout(
     if (useTimeMode && typeof item.start === 'number' && Number.isFinite(item.start)) {
       start = item.start
       end = typeof item.end === 'number' && Number.isFinite(item.end) && item.end >= item.start ? item.end : item.start
+      const isOutOfBounds = end > start
+        ? (end <= domainStart || start >= domainEnd)
+        : (start < domainStart || start > domainEnd)
+      if (isOutOfBounds) continue
       const startRatio = Math.max(0, Math.min(1, (start - domainStart) / domainSpan))
       const endRatio = Math.max(startRatio, Math.min(1, (end - domainStart) / domainSpan))
-      x = startRatio * width
-      segW = Math.min(width - x, Math.max(minSegW, (endRatio - startRatio) * width))
+      segW = Math.min(width, Math.max(minSegW, (endRatio - startRatio) * width))
+      x = Math.min(startRatio * width, Math.max(0, width - segW))
     } else {
       x = index * (equalWidth + gap)
       segW = equalWidth
     }
 
-    return {
+    segments.push({
       index,
       key: item.key ?? index,
       label: item.label ?? '',
@@ -557,8 +570,8 @@ export function computeTimelineLayout(
       value: hasVal ? (item.value as number) : null,
       start,
       end,
-    }
-  })
+    })
+  }
 
   return {
     mode: useTimeMode ? 'time' : 'equal',
@@ -591,6 +604,7 @@ export interface SparklinePathResult {
   areaPath: string
   pointsAttr: string
   points: SparklinePoint[]
+  isolatedPoints: SparklinePoint[]
   min: number | null
   max: number | null
   isEmpty: boolean
@@ -630,6 +644,7 @@ export function computeSparklinePath(
       areaPath: '',
       pointsAttr: '',
       points: [],
+      isolatedPoints: [],
       min: null,
       max: null,
       isEmpty: true,
@@ -659,6 +674,7 @@ export function computeSparklinePath(
       areaPath: '',
       pointsAttr: `${x.toFixed(1)},${y.toFixed(1)}`,
       points: [pt],
+      isolatedPoints: [pt],
       min: dataMin,
       max: dataMax,
       isEmpty: false,
@@ -692,8 +708,12 @@ export function computeSparklinePath(
 
   const lineSubpaths: string[] = []
   const areaSubpaths: string[] = []
+  const isolatedPoints: SparklinePoint[] = []
   for (const run of runs) {
-    if (run.length < 2) continue
+    if (run.length < 2) {
+      if (run[0]) isolatedPoints.push(run[0])
+      continue
+    }
     const first = run[0]!
     const last = run[run.length - 1]!
     const coords = run.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
@@ -708,6 +728,7 @@ export function computeSparklinePath(
     areaPath: areaSubpaths.join(' '),
     pointsAttr: points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
     points,
+    isolatedPoints,
     min: dataMin,
     max: dataMax,
     isEmpty: false,

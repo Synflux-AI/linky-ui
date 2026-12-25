@@ -6,6 +6,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  watch,
   type PropType,
   type SlotsType,
   type VNode,
@@ -187,10 +188,14 @@ export const LkStackedBarChart = defineComponent({
       const allKeys = layout.value.legend.map((entry) => entry.key)
       if (allKeys.length > 0 && allKeys.every((k) => next.includes(k))) {
         mutedKeys.value = []
+        highlightedSeries.value = null
         emit('legend-toggle', key, false)
         return
       }
       mutedKeys.value = next
+      if (!exists && highlightedSeries.value === key) {
+        highlightedSeries.value = null
+      }
       emit('legend-toggle', key, !exists)
     }
 
@@ -281,6 +286,27 @@ export const LkStackedBarChart = defineComponent({
         .filter((item): item is NonNullable<typeof item> => item !== null)
     })
 
+    // Close stale tooltip & clear activeIndex when buckets shrink or transition to empty/loading/error.
+    watch(
+      () => ({
+        disabled: !props.floatingTooltip || Boolean(props.error) || (props.loading && props.buckets.length === 0),
+        col: activeColumn.value,
+        bkt: activeBucket.value,
+      }),
+      ({ disabled, col, bkt }) => {
+        if (activeIndex.value === null && !tooltip.open.value) return
+        if (disabled || !col || !bkt || col.future) {
+          if (tooltip.open.value) {
+            tooltip.close()
+          } else if (activeIndex.value !== null) {
+            activeIndex.value = null
+            emit('hover-bucket', null, null)
+          }
+        }
+      },
+      { flush: 'sync' },
+    )
+
     return () => {
       const l = layout.value
       const hasBuckets = props.buckets.length > 0
@@ -356,6 +382,10 @@ export const LkStackedBarChart = defineComponent({
         }
 
         // Columns & stacked bar segments
+        const effectiveHighlight = highlightedSeries.value !== null
+          && l.legend.some((entry) => entry.key === highlightedSeries.value && !entry.hidden)
+          ? highlightedSeries.value
+          : null
         for (const col of l.columns) {
           const isFocusedCol = activeIndex.value === col.index
           const colChildren: VNode[] = [
@@ -387,7 +417,7 @@ export const LkStackedBarChart = defineComponent({
             }))
           }
           for (const seg of col.segments) {
-            const isDimmedByLegend = highlightedSeries.value !== null && highlightedSeries.value !== seg.key
+            const isDimmedByLegend = effectiveHighlight !== null && effectiveHighlight !== seg.key
             const isDimmedByHover = activeIndex.value !== null && activeIndex.value !== col.index
             colChildren.push(h('path', {
               key: `seg-${col.index}-${seg.key}`,
@@ -510,7 +540,7 @@ export const LkStackedBarChart = defineComponent({
         body = [
           h('svg', {
             ref: setSvgRef,
-            role: 'img',
+            role: 'group',
             'aria-label': props.ariaLabel,
             'data-test': 'lk-bar-svg',
             viewBox: `0 0 ${l.width} ${l.height}`,
@@ -523,7 +553,7 @@ export const LkStackedBarChart = defineComponent({
 
       const col = activeColumn.value
       const bkt = activeBucket.value
-      const tip = props.floatingTooltip && tooltip.open.value && col && bkt
+      const tip = props.floatingTooltip && !props.error && !(props.loading && !hasBuckets) && hasBuckets && tooltip.open.value && col && bkt && !col.future
         ? maybeTeleport(props.teleportTo, h('div', {
             ref: setTipRef,
             role: tooltip.pinned.value ? 'dialog' : 'tooltip',

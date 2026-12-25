@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, mergeProps, ref, } from 'vue';
+import { computed, defineComponent, h, mergeProps, ref, watch, } from 'vue';
 import { computeAvailabilityLayout, } from '../core/charts/mini.js';
 import { useChartTooltip } from './_chartTooltip.js';
 import { maybeTeleport } from './_overlay.js';
@@ -57,6 +57,17 @@ export const LkAvailabilityBars = defineComponent({
         }));
         const displayIdx = computed(() => (props.activeIndex !== null && props.activeIndex !== undefined ? props.activeIndex : localIdx.value));
         const activeSegment = computed(() => (displayIdx.value !== null ? (layout.value.segments[displayIdx.value] ?? null) : null));
+        // Close stale tooltip & clear localIdx when items shrink out of range or become empty.
+        watch([() => layout.value.segments.length, activeSegment], ([len, seg]) => {
+            if (localIdx.value !== null && localIdx.value >= len) {
+                localIdx.value = null;
+                if (!tooltip.open.value)
+                    emit('hover', null);
+            }
+            if (tooltip.open.value && (!seg || len === 0)) {
+                tooltip.close();
+            }
+        }, { flush: 'sync' });
         const showTooltipFor = (seg) => {
             localIdx.value = seg.index;
             emit('hover', seg.index);

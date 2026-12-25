@@ -4,6 +4,7 @@ import {
   h,
   mergeProps,
   ref,
+  watch,
   type PropType,
   type SlotsType,
   type VNodeChild,
@@ -101,6 +102,21 @@ export const LkAvailabilityBars = defineComponent({
     const activeSegment = computed(() => (
       displayIdx.value !== null ? (layout.value.segments[displayIdx.value] ?? null) : null
     ))
+
+    // Close stale tooltip & clear localIdx when items shrink out of range or become empty.
+    watch(
+      [() => layout.value.segments.length, activeSegment],
+      ([len, seg]) => {
+        if (localIdx.value !== null && localIdx.value >= len) {
+          localIdx.value = null
+          if (!tooltip.open.value) emit('hover', null)
+        }
+        if (tooltip.open.value && (!seg || len === 0)) {
+          tooltip.close()
+        }
+      },
+      { flush: 'sync' },
+    )
 
     const showTooltipFor = (seg: AvailabilitySegmentLayout) => {
       localIdx.value = seg.index

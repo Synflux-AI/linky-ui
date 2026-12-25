@@ -66,11 +66,7 @@ export function useChartTooltip(opts) {
         if (!open.value)
             return;
         const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
-        if (isInsideNode(opts.panelRef.value, e.target, path))
-            return;
-        if (pinned.value && isInsideNode(opts.hostRef.value, e.target, path))
-            return;
-        if (!pinned.value && isInsideNode(opts.hostRef.value, e.target, path))
+        if (isInsideNode(opts.panelRef.value, e.target, path) || isInsideNode(opts.hostRef.value, e.target, path))
             return;
         close();
     };

@@ -6,6 +6,7 @@ const { renderToString } = await import('vue/server-renderer')
 const chartsEntry = await import('../src/vue/charts.js')
 const vueIndex = await import('../src/vue/index.js')
 const { LkDialog } = await import('../src/vue/LkDialog.js')
+const { LkDrawer } = await import('../src/vue/LkDrawer.js')
 
 const {
   LkBubbleChart,
@@ -150,6 +151,35 @@ describe('LkBubbleChart', () => {
     expect(loadingRoot.querySelector('[data-test="lk-bubble-loading"]')?.textContent).toBe('加载气泡中')
     const errorRoot = mount(() => h(LkBubbleChart, { items: sampleItems, error: '请求失败' }))
     expect(errorRoot.querySelector('[data-test="lk-bubble-error"]')?.textContent).toBe('请求失败')
+    expect(errorRoot.querySelector('[data-test="lk-bubble-svg"]')).toBeNull()
+  })
+
+  it('focuses bubble node when clicked via hit halo so Escape stays isolated inside LkDrawer', async () => {
+    const drawerOpen = ref(true)
+    const focusEvents: Array<string | null> = []
+    mount(() => h(LkDrawer, { open: drawerOpen.value, title: 'Bubble Drawer', 'onUpdate:open': (v: boolean) => { drawerOpen.value = v } }, {
+      default: () => h(LkBubbleChart, {
+        items: sampleItems,
+        onFocus: (key) => { focusEvents.push(key) },
+      }),
+    }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bubble-svg"]')?.getAttribute('role')).toBe('group')
+
+    const hit = document.body.querySelector('.lk-chart-bubble__hit') as SVGElement
+    hit.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bubble-detail"]')?.textContent).toContain('model-alpha')
+    expect(document.activeElement?.getAttribute('data-test')).toBe('lk-bubble-node')
+
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(true)
+    expect(focusEvents[focusEvents.length - 1]).toBeNull()
+
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(false)
   })
 })
 
@@ -229,6 +259,62 @@ describe('LkStackedBarChart', () => {
     expect(mount(() => h(LkStackedBarChart, { buckets: [], loading: true })).querySelector('[data-test="lk-bar-loading"]')).not.toBeNull()
     expect(mount(() => h(LkStackedBarChart, { buckets, error: '失败' })).querySelector('[data-test="lk-bar-error"]')?.textContent).toBe('失败')
   })
+
+  it('clears legend highlight on mute and closes stale tooltips on shrink/error inside LkDrawer', async () => {
+    const drawerOpen = ref(true)
+    const reactiveBuckets = ref(buckets)
+    const reactiveError = ref<string | undefined>(undefined)
+
+    mount(() => h(LkDrawer, { open: drawerOpen.value, title: 'Bar Drawer', 'onUpdate:open': (v: boolean) => { drawerOpen.value = v } }, {
+      default: () => h(LkStackedBarChart, {
+        buckets: reactiveBuckets.value,
+        error: reactiveError.value,
+        width: 520,
+        height: 200,
+      }),
+    }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-svg"]')?.getAttribute('role')).toBe('group')
+
+    // Hover/focus alpha then mute it; remaining visible beta segments MUST NOT remain dimmed.
+    const legendAlpha = document.body.querySelector('[data-test="lk-bar-legend-item"][data-series="alpha"]') as HTMLButtonElement
+    legendAlpha.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    legendAlpha.focus()
+    await nextTick()
+    legendAlpha.click()
+    await nextTick()
+    const betaSegs = Array.from(document.body.querySelectorAll('[data-test="lk-bar-segment"][data-series="beta"]'))
+    expect(betaSegs.length).toBeGreaterThan(0)
+    expect(betaSegs.every((el) => !el.classList.contains('lk-chart-bar__segment--dimmed'))).toBe(true)
+
+    // Pin tooltip on bar index 1, then shrink buckets to 1 item; Escape must close LkDrawer.
+    const col1 = document.body.querySelector('[data-test="lk-bar-column"][data-index="1"]') as HTMLElement
+    col1.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+
+    reactiveBuckets.value = [buckets[0]!]
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(false)
+
+    // Reopen, open tooltip, transition to error state; Escape must still close drawer immediately.
+    drawerOpen.value = true
+    reactiveBuckets.value = buckets
+    await nextTick()
+    ;(document.body.querySelector('[data-test="lk-bar-column"][data-index="0"]') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+    reactiveError.value = 'boom'
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(false)
+  })
 })
 
 describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline', () => {
@@ -258,6 +344,28 @@ describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline',
     await nextTick()
     expect(document.body.querySelector('[data-test="lk-avail-tooltip"]')).toBeNull()
     expect(mount(() => h(LkAvailabilityBars, { items: [] })).querySelector('[data-test="lk-avail-empty"]')).not.toBeNull()
+
+    // Shrinking items while tooltip is open must close tooltip so Escape still closes enclosing LkDrawer.
+    const drawerOpen = ref(true)
+    const availItems = ref([
+      { key: 'a', label: '10:00', ok: 10, total: 10 },
+      { key: 'b', label: '11:00', ok: 9, total: 10 },
+      { key: 'c', label: '12:00', ok: 8, total: 10 },
+    ])
+    mount(() => h(LkDrawer, { open: drawerOpen.value, title: 'Avail Drawer', 'onUpdate:open': (v: boolean) => { drawerOpen.value = v } }, {
+      default: () => h(LkAvailabilityBars, { items: availItems.value }),
+    }))
+    await nextTick()
+    const bar2 = document.body.querySelector('.lk-drawer [data-test="lk-avail-bar"][data-index="2"]') as HTMLElement
+    bar2.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-avail-tooltip"]')).not.toBeNull()
+    availItems.value = [availItems.value[0]!]
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-avail-tooltip"]')).toBeNull()
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(false)
   })
 
   it('renders LkLatencyWaterfall rows, 0ms valid state, TTFT N/A, compact variant, and empty state', () => {
@@ -281,30 +389,49 @@ describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline',
     expect(compact.querySelector('[data-test="lk-waterfall-marker"]')).not.toBeNull()
 
     expect(mount(() => h(LkLatencyWaterfall, { segments: [] })).querySelector('[data-test="lk-waterfall-empty"]')).not.toBeNull()
+
+    const trailingZero = mount(() => h(LkLatencyWaterfall, {
+      segments: [{ key: 'up', label: '上游', durationMs: 400 }, { key: 'res', label: '响应', durationMs: 0 }],
+    }))
+    const resRect = trailingZero.querySelector('[data-waterfall-phase="res"] [data-test="lk-waterfall-segment"]') as SVGElement
+    expect(Number(resRect.getAttribute('x')) + Number(resRect.getAttribute('width'))).toBeLessThanOrEqual(100)
   })
 
   it('renders LkTimelineStrip equal/time modes and LkSparkline area/single/empty states', async () => {
     const hovered: Array<number | null> = []
     const root = mount(() => h(LkTimelineStrip, {
       items: [
+        { key: 'oob-pre', start: -50, end: -10, tone: 'neutral' },
         { key: 'e1', start: 0, end: 30, tone: 'ok' },
         { key: 'e2', start: 50, end: 80, tone: 'err', value: 10 },
+        { key: 'oob-post', start: 120, end: 150, tone: 'neutral' },
       ],
       domainStart: 0,
       domainEnd: 100,
       onHover: (idx) => { hovered.push(idx) },
     }))
-    expect(root.querySelector('[data-test="lk-timeline-strip"]')?.getAttribute('data-mode')).toBe('time')
+    const stripSvg = root.querySelector('[data-test="lk-timeline-strip"]')!
+    expect(stripSvg.getAttribute('data-mode')).toBe('time')
+    expect(stripSvg.getAttribute('role')).toBe('group')
+    expect(root.querySelectorAll('[data-test="lk-timeline-segment"]')).toHaveLength(2)
     const seg0 = root.querySelector('[data-test="lk-timeline-segment"]') as HTMLElement
     seg0.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
     await nextTick()
-    expect(hovered).toEqual([0])
+    expect(hovered).toEqual([1])
+    seg0.dispatchEvent(new Event('focus', { bubbles: false }))
+    await nextTick()
+    seg0.dispatchEvent(new Event('blur', { bubbles: false }))
+    await nextTick()
+    expect(hovered).toEqual([1, 1, null])
     expect(mount(() => h(LkTimelineStrip, { items: [] })).querySelector('[data-test="lk-timeline-empty"]')).not.toBeNull()
 
     const spark = mount(() => h(LkSparkline, { values: [1, 4, 2, 6], showArea: true, showEndDot: true }))
     expect(spark.querySelector('[data-test="lk-sparkline-line"]')).not.toBeNull()
     expect(spark.querySelector('[data-test="lk-sparkline-area"]')).not.toBeNull()
     expect(spark.querySelector('[data-test="lk-sparkline-dot"]')).not.toBeNull()
+
+    const isolatedSpark = mount(() => h(LkSparkline, { values: [1, Number.NaN, 2, Number.POSITIVE_INFINITY, 3], nullMode: 'break' }))
+    expect(isolatedSpark.querySelectorAll('[data-test="lk-sparkline-dot"]')).toHaveLength(3)
 
     const single = mount(() => h(LkSparkline, { values: [9] }))
     expect(single.querySelector('[data-test="lk-sparkline-dot"]')).not.toBeNull()

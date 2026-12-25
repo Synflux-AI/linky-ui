@@ -58,7 +58,7 @@ export const LkLatencyWaterfall = defineComponent({
                     h('rect', { x: 0, y: 0, width: 100, height: trackH, rx: 2, fill: 'var(--lk-canvas)', stroke: 'var(--lk-border)', 'stroke-width': 0.5 }),
                 ];
                 for (const seg of l.segments) {
-                    if (!seg.present)
+                    if (!seg.present || seg.widthPct <= 0)
                         continue;
                     children.push(h('rect', {
                         key: `c-${seg.key}`,
@@ -66,7 +66,7 @@ export const LkLatencyWaterfall = defineComponent({
                         'data-waterfall-phase': seg.key,
                         x: seg.offsetPct.toFixed(2),
                         y: 1,
-                        width: Math.max(0.5, seg.widthPct).toFixed(2),
+                        width: seg.widthPct.toFixed(2),
                         height: Math.max(1, trackH - 2),
                         rx: 1,
                         fill: seg.color,
@@ -129,12 +129,12 @@ export const LkLatencyWaterfall = defineComponent({
                             'aria-hidden': 'true',
                         }, [
                             ...renderGridLines(),
-                            seg.present
+                            seg.present && seg.widthPct > 0
                                 ? h('rect', {
                                     'data-test': 'lk-waterfall-segment',
                                     x: seg.offsetPct.toFixed(2),
                                     y: 1.5,
-                                    width: Math.max(0.5, seg.widthPct).toFixed(2),
+                                    width: seg.widthPct.toFixed(2),
                                     height: 9,
                                     rx: 1,
                                     fill: seg.color,
@@ -163,12 +163,12 @@ export const LkLatencyWaterfall = defineComponent({
                             'aria-hidden': 'true',
                         }, [
                             ...renderGridLines(),
-                            marker.markerPct !== null
+                            marker.markerPct !== null && marker.leadWidthPct > 0
                                 ? h('rect', {
                                     'data-test': 'lk-waterfall-marker-lead',
                                     x: marker.leadOffsetPct.toFixed(2),
                                     y: 1.5,
-                                    width: Math.max(0.5, marker.leadWidthPct).toFixed(2),
+                                    width: marker.leadWidthPct.toFixed(2),
                                     height: 9,
                                     rx: 1,
                                     fill: marker.color,

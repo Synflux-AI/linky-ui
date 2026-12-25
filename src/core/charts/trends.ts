@@ -196,12 +196,14 @@ export function computeTrendBuckets(options: ComputeTrendBucketsOptions): TrendB
 
   const normRange = range === 'this_month' ? 'this-month' : range === 'last_month' ? 'last-month' : range
 
-  if (normRange === 'this-month' && options.completePeriod) {
+  if (normRange === 'this-month') {
     const parts = getBusinessDateParts(nowMs)
     if (!parts) return emptyBuckets('day')
-    const lastDay = new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate()
     const granularity = options.granularity ?? 'day'
     if (granularity === 'day') {
+      const lastDay = options.completePeriod
+        ? new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate()
+        : parts.day
       const keys = Array.from({ length: lastDay }, (_, i) => `${parts.year}-${pad(parts.month)}-${pad(i + 1)}`)
       const buckets: TrendBucketItem[] = keys.map((key) => {
         const startMs = getTrendBucketStartMs(key, 'day')
@@ -223,6 +225,17 @@ export function computeTrendBuckets(options: ComputeTrendBucketsOptions): TrendB
     const todayKey = formatBusinessDate(nowMs)
     const dayKey = normRange === 'yesterday' ? addBusinessDays(todayKey, -1) : todayKey
     const granularity = options.granularity ?? 'hour'
+    if (granularity === 'day') {
+      const startMs = getTrendBucketStartMs(dayKey, 'day')
+      const bucket: TrendBucketItem = {
+        key: dayKey,
+        label: formatTrendBucketLabel(dayKey, 'day'),
+        startMs,
+        future: false,
+        weekend: isWeekendTrendBucket(dayKey),
+      }
+      return { granularity, keys: [dayKey], future: [false], buckets: [bucket] }
+    }
     if (granularity === 'hour') {
       const lastHour = normRange === 'yesterday' || options.completePeriod ? 23 : parts.hour
       const keys: string[] = []
@@ -275,7 +288,7 @@ export function computeTrendBuckets(options: ComputeTrendBucketsOptions): TrendB
   const keys: string[] = []
   if (granularity === 'day') {
     let key = formatBusinessDate(bounds.startMs)
-    const lastKey = formatBusinessDate(bounds.endMs - 1)
+    const lastKey = bounds.endMs > bounds.startMs ? formatBusinessDate(bounds.endMs - 1) : key
     while (key && lastKey && key <= lastKey && keys.length < MAX_DAY_BUCKETS) {
       keys.push(key)
       key = addBusinessDays(key, 1)
@@ -284,9 +297,13 @@ export function computeTrendBuckets(options: ComputeTrendBucketsOptions): TrendB
     const stepMs = granularity === 'minute' ? MINUTE_MS : HOUR_MS
     const firstKey = getTrendBucketKey(bounds.startMs, granularity)
     let cursorMs = getTrendBucketStartMs(firstKey, granularity)
-    while (Number.isFinite(cursorMs) && cursorMs < bounds.endMs && keys.length < MAX_SUBDAY_BUCKETS) {
-      keys.push(getTrendBucketKey(cursorMs, granularity))
-      cursorMs += stepMs
+    if (bounds.startMs === bounds.endMs && firstKey) {
+      keys.push(firstKey)
+    } else {
+      while (Number.isFinite(cursorMs) && cursorMs < bounds.endMs && keys.length < MAX_SUBDAY_BUCKETS) {
+        keys.push(getTrendBucketKey(cursorMs, granularity))
+        cursorMs += stepMs
+      }
     }
   }
 

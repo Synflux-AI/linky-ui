@@ -206,6 +206,7 @@ export interface SparklinePathResult {
     areaPath: string;
     pointsAttr: string;
     points: SparklinePoint[];
+    isolatedPoints: SparklinePoint[];
     min: number | null;
     max: number | null;
     isEmpty: boolean;

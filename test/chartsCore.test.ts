@@ -93,6 +93,12 @@ describe('bubble & quadrant scales', () => {
     expect(equal.x.domain[1]).toBeGreaterThan(equal.x.domain[0])
     expect(equal.y.domain[1]).toBeGreaterThan(equal.y.domain[0])
 
+    const inverted1 = buildBubbleScales([], PLOT, { x: { min: 10, max: 5 }, y: { min: 10, max: 2 } })
+    expect(inverted1.x.domain).toEqual([5, 10])
+    expect(inverted1.y.domain).toEqual([2, 10])
+    const sameExplicit = buildBubbleScales([], PLOT, { x: { min: 10, max: 10 } })
+    expect(sameExplicit.x.domain[1]).toBeGreaterThan(sameExplicit.x.domain[0])
+
     const mixed = buildBubbleScales(
       [
         { x: -10, y: -5, size: -3 },
@@ -270,6 +276,7 @@ describe('stacked bar layout engine', () => {
     expect(niceAxisMax(565)).toBe(600)
     expect(niceAxisMax(5e-324)).toBeGreaterThan(0)
     expect(Number.isFinite(niceAxisMax(Number.MAX_VALUE))).toBe(true)
+    expect(niceAxisMax(Number.MAX_VALUE, { steps: 3, integer: true })).toBe(Number.MAX_VALUE)
     expect(barSegmentPath(10, 20, 12, 30, 2)).toContain('A2,2 0 0 1')
   })
 
@@ -316,6 +323,36 @@ describe('stacked bar layout engine', () => {
     })
     expect(muted.totals).toEqual([8, 8, 0])
   })
+
+  it('handles explicit Other series consistently without color mismatch or duplicate legend entries', () => {
+    const noOverflow = computeStackedBarLayout(
+      [{ key: '2026-09-12', label: '09/12', segments: { alpha: 10, Other: 5 } }],
+      { width: 400, height: 180, maxLegend: 8 },
+    )
+    const otherLegendNoOv = noOverflow.legend.find((e) => e.key === 'Other')
+    const otherSegNoOv = noOverflow.columns[0]?.segments.find((s) => s.key === 'Other')
+    expect(noOverflow.legend.filter((e) => e.key === 'Other')).toHaveLength(1)
+    expect(otherLegendNoOv?.color).toBe('#94a3b8')
+    expect(otherSegNoOv?.color).toBe(otherLegendNoOv?.color)
+
+    const withOverflow = computeStackedBarLayout(
+      [{ key: '2026-09-12', label: '09/12', segments: { alpha: 10, beta: 8, Other: 5 } }],
+      { width: 400, height: 180, maxLegend: 1, aggregateKeys: ['Other'] },
+    )
+    const otherEntries = withOverflow.legend.filter((e) => e.key === 'Other')
+    const otherSegOv = withOverflow.columns[0]?.segments.find((s) => s.key === 'Other')
+    expect(otherEntries).toHaveLength(1)
+    expect(otherEntries[0]?.total).toBe(13)
+    expect(otherSegOv?.value).toBe(13)
+    expect(otherSegOv?.color).toBe(otherEntries[0]?.color)
+
+    const withOverflowNoAgg = computeStackedBarLayout(
+      [{ key: '2026-09-12', label: '09/12', segments: { alpha: 10, beta: 8, Other: 5 } }],
+      { width: 400, height: 180, maxLegend: 1 },
+    )
+    expect(withOverflowNoAgg.legend.filter((e) => e.key === 'Other')).toHaveLength(1)
+    expect(withOverflowNoAgg.legend.find((e) => e.key === 'Other')?.total).toBe(13)
+  })
 })
 
 describe('UTC+8 trend buckets and period-over-period comparison', () => {
@@ -354,6 +391,17 @@ describe('UTC+8 trend buckets and period-over-period comparison', () => {
       end: '2026-06-01T00:00:00Z',
     })
     expect(invalid.keys).toEqual([])
+
+    // Exact UTC+8 midnight (2027-01-01 00:00:00+08:00) must still yield the current-day bucket.
+    const newYearMidnight = '2026-12-31T16:00:00Z'
+    expect(computeTrendBuckets({ range: 'this-month', now: newYearMidnight }).keys).toEqual(['2027-01-01'])
+    expect(computeTrendBuckets({ range: 'this-month', now: newYearMidnight, granularity: 'day' }).keys).toEqual(['2027-01-01'])
+    expect(computeTrendBuckets({ range: 'today', now: newYearMidnight, granularity: 'day' }).keys).toEqual(['2027-01-01'])
+    expect(computeTrendBuckets({ range: 'this-month', now: newYearMidnight, granularity: 'hour' }).keys).toEqual(['2027-01-01 00:00'])
+    const midMonthMidnight = '2026-06-22T16:00:00Z' // 2026-06-23 00:00+08:00
+    const midKeys = computeTrendBuckets({ range: 'this-month', now: midMonthMidnight, granularity: 'day' }).keys
+    expect(midKeys).toHaveLength(23)
+    expect(midKeys[22]).toBe('2026-06-23')
   })
 
   it('aligns comparison series across yesterday, previous-week, previous-month, and previous-period', () => {
@@ -465,6 +513,14 @@ describe('monitor mini-chart geometry', () => {
     const empty = computeWaterfallLayout([{ key: 'a', label: 'A', durationMs: null }])
     expect(empty.hasData).toBe(false)
     expect(empty.ticks).toEqual([])
+
+    const trailingZero = computeWaterfallLayout([
+      { key: 'upstream', label: '上游', durationMs: 400 },
+      { key: 'response', label: '响应', durationMs: 0 },
+    ])
+    expect(trailingZero.segments[1]?.present).toBe(true)
+    expect(trailingZero.segments[1]!.widthPct).toBeGreaterThan(0)
+    expect(trailingZero.segments[1]!.offsetPct + trailingZero.segments[1]!.widthPct).toBeLessThanOrEqual(100)
   })
 
   it('computes equal-width and time-indexed timeline strips', () => {
@@ -493,6 +549,22 @@ describe('monitor mini-chart geometry', () => {
     expect(timed.segments[0]?.width).toBeCloseTo(25, 5)
     expect(timed.segments[1]?.x).toBeCloseTo(50, 5)
     expect(timed.segments[1]?.width).toBe(3)
+
+    const clipped = computeTimelineLayout(
+      [
+        { key: 'before', start: -50, end: -10, tone: 'neutral' },
+        { key: 'beforeEdge', start: -50, end: 0, tone: 'neutral' },
+        { key: 'inside', start: 20, end: 40, tone: 'ok' },
+        { key: 'afterEdge', start: 100, end: 150, tone: 'neutral' },
+        { key: 'after', start: 120, end: 150, tone: 'neutral' },
+      ],
+      { width: 100, height: 12, domainStart: 0, domainEnd: 100, minSegmentWidth: 3 },
+    )
+    expect(clipped.segments.map((s) => s.key)).toEqual(['inside'])
+    for (const seg of clipped.segments) {
+      expect(seg.x).toBeGreaterThanOrEqual(0)
+      expect(seg.x + seg.width).toBeLessThanOrEqual(100)
+    }
   })
 
   it('computes sparkline paths cleanly across empty, single, flat, and gapped inputs', () => {
@@ -516,5 +588,10 @@ describe('monitor mini-chart geometry', () => {
 
     const skipped = computeSparklinePath([1, 5, null, 2, 8], { width: 80, height: 20, nullMode: 'skip' })
     expect((skipped.linePath.match(/M/g) ?? []).length).toBe(1)
+
+    const allIsolated = computeSparklinePath([1, Number.NaN, 2, Number.POSITIVE_INFINITY, 3], { nullMode: 'break' })
+    expect(allIsolated.isEmpty).toBe(false)
+    expect(allIsolated.linePath).toBe('')
+    expect(allIsolated.isolatedPoints).toHaveLength(3)
   })
 })
