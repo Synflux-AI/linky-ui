@@ -8,3 +8,8 @@ export { LkDialog, LkConfirmDialog, type LkDialogProps, type LkConfirmDialogProp
 export { LkDrawer, type LkDrawerProps, type LkDrawerSize } from './LkDrawer.js';
 export { LkToastHost, type LkToastHostProps } from './LkToastHost.js';
 export { LkVersionBanner, type LkVersionBannerProps } from './LkVersionBanner.js';
+export { LkTabs, type LkTabItem, type LkTabsProps } from './LkTabs.js';
+export { LkEmpty, type LkEmptyProps } from './LkEmpty.js';
+export { LkPagination, type LkPaginationProps } from './LkPagination.js';
+export { LkCopyButton, type LkCopyButtonProps } from './LkCopyButton.js';
+export { LkTableSortButton, type LkTableSortAlign, type LkTableSortButtonProps } from './LkTableSortButton.js';

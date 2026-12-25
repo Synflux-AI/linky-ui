@@ -8,3 +8,8 @@ export { LkDialog, LkConfirmDialog } from './LkDialog.js';
 export { LkDrawer } from './LkDrawer.js';
 export { LkToastHost } from './LkToastHost.js';
 export { LkVersionBanner } from './LkVersionBanner.js';
+export { LkTabs } from './LkTabs.js';
+export { LkEmpty } from './LkEmpty.js';
+export { LkPagination } from './LkPagination.js';
+export { LkCopyButton } from './LkCopyButton.js';
+export { LkTableSortButton } from './LkTableSortButton.js';

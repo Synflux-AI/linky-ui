@@ -1,11 +1,15 @@
 import { cleanupDom, mountEl } from './_dom.js'
 import { afterEach, describe, expect, it } from 'bun:test'
+import { createApp } from 'vue'
 import { createToastStore } from '../src/core/toast.js'
 import { createVersionWatcher } from '../src/core/versionUpgrade.js'
 
-const { createApp, h, nextTick, ref } = await import('vue')
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import type { SortDirection } from '../src/core/sort.js'
 const {
-  LkBadge, LkButton, LkInput, LkNotice, LkSegmented, LkSwitch, LkToastHost, LkVersionBanner,
+  LkBadge, LkButton, LkCopyButton, LkEmpty, LkInput, LkNotice,
+  LkPagination, LkSegmented, LkSwitch, LkTableSortButton, LkTabs, LkToastHost, LkVersionBanner,
 } = await import('../src/vue/index.js')
 
 const unmounts: Array<() => void> = []
@@ -195,5 +199,238 @@ describe('LkToastHost and LkVersionBanner', () => {
     expect(root.querySelectorAll('.lk-version-bar').length).toBe(1)
     ;(root.querySelector('.lk-version-bar__action') as HTMLButtonElement).click()
     expect(events).toEqual(['w-refresh', 'w-dismiss', 'c-refresh'])
+  })
+})
+
+describe('v0.4.0 PR1 lightweight Vue components', () => {
+  it('supports LkTabs counts, roving tabindex, and keyboard navigation skipping disabled items', async () => {
+    const active = ref<string | number>('a')
+    const root = mount(() => h(LkTabs, {
+      modelValue: active.value,
+      ariaLabel: 'Sections',
+      items: [
+        { value: 'a', label: 'Overview', count: 0 },
+        { value: 'b', label: 'Disabled', disabled: true },
+        { value: 'c', label: 'Logs', count: 12 },
+      ],
+      'onUpdate:modelValue': (v: string | number) => { active.value = v },
+    }))
+    const list = root.querySelector('[role="tablist"]')!
+    const tabs = Array.from(list.querySelectorAll('[role="tab"]')) as HTMLButtonElement[]
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(tabs[0]?.tabIndex).toBe(0)
+    expect(tabs[0]?.querySelector('.lk-tabs__count')?.textContent).toBe('0')
+    expect(tabs[2]?.tabIndex).toBe(-1)
+
+    tabs[1]?.click(); await nextTick()
+    expect(active.value).toBe('a')
+    tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active.value).toBe('c')
+    expect(document.activeElement).toBe(tabs[2]!)
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active.value).toBe('a')
+    tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active.value).toBe('c')
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active.value).toBe('a')
+    tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(active.value).toBe('c')
+  })
+
+  it('renders LkEmpty title, description, dashed state, and slots', () => {
+    const root = mount(() => h(LkEmpty, {
+      title: 'No data', description: 'Try adjusting filters', dashed: true,
+    }, {
+      icon: () => h('svg', { viewBox: '0 0 16 16' }),
+      default: () => h('span', 'Extra'),
+      action: () => h(LkButton, { size: 'sm' }, () => 'Reset'),
+    }))
+    const el = root.querySelector('.lk-empty')!
+    expect(el.className).toContain('lk-empty--dashed')
+    expect(el.querySelector('.lk-empty__icon svg')).not.toBeNull()
+    expect(el.querySelector('.lk-empty__title')?.textContent).toBe('No data')
+    expect(el.querySelector('.lk-empty__desc')?.textContent).toBe('Try adjusting filters')
+    expect(el.textContent).toContain('Extra')
+    expect(el.querySelector('.lk-empty__action button')?.textContent).toBe('Reset')
+  })
+
+  it('handles LkPagination navigation and clamps edge cases', async () => {
+    const page = ref(1)
+    const total = ref(25)
+    const pageSize = ref(10)
+    const showTotal = ref(true)
+    const root = mount(() => h(LkPagination, {
+      page: page.value, pageSize: pageSize.value, total: total.value, showTotal: showTotal.value,
+      'onUpdate:page': (p: number) => { page.value = p },
+    }))
+    const btns = () => root.querySelectorAll('button')
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('共 25 条第 1 / 3 页')
+    expect(btns()[0]?.disabled).toBe(true)
+    expect(btns()[0]?.querySelector('svg')).not.toBeNull()
+    btns()[1]?.click(); await nextTick()
+    expect(page.value).toBe(2)
+    page.value = 99; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toContain('第 3 / 3 页')
+    expect(btns()[1]?.disabled).toBe(true)
+
+    total.value = 0; pageSize.value = 0; page.value = -5; showTotal.value = false; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('第 1 / 1 页')
+    expect(btns()[0]?.disabled).toBe(true)
+    expect(btns()[1]?.disabled).toBe(true)
+
+    total.value = 25; pageSize.value = 0.5; page.value = 1; showTotal.value = true; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('共 25 条第 1 / 25 页')
+    total.value = 0; pageSize.value = 0.5; page.value = 1; await nextTick()
+    expect(root.querySelector('.lk-pagination__info')?.textContent).toBe('共 0 条第 1 / 1 页')
+  })
+
+  it('handles LkCopyButton copy, rapid re-clicks, reset, unmount cleanup, error, and icon mode', async () => {
+    const origClip = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const origExec = (document as { execCommand?: unknown }).execCommand
+    let writeImpl: (text: string) => Promise<void> = async () => {}
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (t: string) => writeImpl(t) },
+    })
+    ;(document as { execCommand?: unknown }).execCommand = () => false
+    try {
+      const events: string[] = []
+      const root = mount(() => h('div', [
+        h(LkCopyButton, { text: 'abc', label: '复制密钥', resetMs: 25, onCopied: (t: string) => events.push(`ok:${t}`), onError: () => events.push('err') }),
+        h(LkCopyButton, { text: 'xyz', icon: true, 'aria-label': 'Copy id', resetMs: 25 }),
+      ]))
+      const [btn, iconBtn] = Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
+      expect(iconBtn?.getAttribute('aria-label')).toBe('Copy id')
+      iconBtn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(iconBtn!.getAttribute('aria-label')).toBe('已复制')
+      await new Promise((r) => setTimeout(r, 35)); await nextTick()
+      expect(iconBtn!.getAttribute('aria-label')).toBe('Copy id')
+      btn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(btn!.textContent).toBe('已复制')
+      expect(events).toEqual(['ok:abc'])
+      await new Promise((r) => setTimeout(r, 35)); await nextTick()
+      expect(btn!.textContent).toBe('复制密钥')
+
+      // Rapid re-click: slow first write must be superseded by fast second write
+      let resolveFirst!: () => void
+      let calls = 0
+      writeImpl = () => {
+        calls += 1
+        return calls === 1 ? new Promise<void>((r) => { resolveFirst = r }) : Promise.resolve()
+      }
+      events.length = 0
+      btn!.click()
+      btn!.click()
+      await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      resolveFirst()
+      await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(events).toEqual(['ok:abc'])
+
+      // Error state
+      writeImpl = async () => { throw new Error('denied') }
+      events.length = 0
+      btn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(events).toEqual(['err'])
+      expect(btn!.textContent).toBe('复制密钥')
+
+      // Unmount while copy promise is pending must not emit or throw
+      let resolveUnmount!: () => void
+      writeImpl = () => new Promise<void>((r) => { resolveUnmount = r })
+      const lateEvents: string[] = []
+      const el = mountEl()
+      const app = createApp({ render: () => h(LkCopyButton, { text: 'late', onCopied: () => lateEvents.push('ok') }) })
+      app.mount(el)
+      el.querySelector('button')!.click()
+      app.unmount()
+      resolveUnmount()
+      await new Promise((r) => setTimeout(r, 5))
+      expect(lateEvents).toEqual([])
+
+      // Synchronous unmount inside @copied must not schedule a reset timer
+      writeImpl = async () => {}
+      const origSetTimeout = globalThis.setTimeout
+      let scheduledResetTimers = 0
+      globalThis.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+        scheduledResetTimers += 1
+        return origSetTimeout(fn, ms, ...args)
+      }) as typeof globalThis.setTimeout
+      try {
+        const el2 = mountEl()
+        const app2 = createApp({
+          render: () => h(LkCopyButton, { text: 'sync', resetMs: 1800, onCopied: () => app2.unmount() }),
+        })
+        app2.mount(el2)
+        el2.querySelector('button')!.click()
+        await new Promise((r) => origSetTimeout(r, 5))
+        expect(scheduledResetTimers).toBe(0)
+      } finally {
+        globalThis.setTimeout = origSetTimeout
+      }
+    } finally {
+      if (origClip) Object.defineProperty(navigator, 'clipboard', origClip)
+      else delete (navigator as { clipboard?: unknown }).clipboard
+      ;(document as { execCommand?: unknown }).execCommand = origExec
+    }
+  })
+
+  it('renders LkTableSortButton states, aria-labels, SVG paths, right alignment, and disabled guard', async () => {
+    const dir = ref<SortDirection>(null)
+    const clicks: number[] = []
+    const disabled = ref(false)
+    const root = mount(() => h(LkTableSortButton, {
+      label: 'Cost', direction: dir.value, align: 'right', disabled: disabled.value,
+      onClick: () => clicks.push(1),
+    }))
+    const btn = root.querySelector('button')!
+    expect(btn.className).toContain('lk-sort-btn--right')
+    expect(btn.className).not.toContain('lk-sort-btn--active')
+    expect(btn.getAttribute('aria-label')).toBe('Cost，未排序')
+    const pathNone = btn.querySelector('svg')!.innerHTML
+
+    dir.value = 'desc'; await nextTick()
+    expect(btn.className).toContain('lk-sort-btn--active')
+    expect(btn.getAttribute('aria-label')).toBe('Cost，当前降序')
+    const pathDesc = btn.querySelector('svg')!.innerHTML
+
+    dir.value = 'asc'; await nextTick()
+    expect(btn.getAttribute('aria-label')).toBe('Cost，当前升序')
+    const pathAsc = btn.querySelector('svg')!.innerHTML
+    expect(new Set([pathNone, pathDesc, pathAsc]).size).toBe(3)
+
+    btn.click()
+    expect(clicks.length).toBe(1)
+    disabled.value = true; await nextTick()
+    btn.click()
+    expect(clicks.length).toBe(1)
+
+    const slotRoot = mount(() => h('div', [
+      h(LkTableSortButton, { direction: 'desc' }, () => 'Cost'),
+      h(LkTableSortButton, { label: 'Cost', direction: 'desc', 'aria-label': 'Custom sort' }),
+    ]))
+    const [slotBtn, customAriaBtn] = Array.from(slotRoot.querySelectorAll('button')) as HTMLButtonElement[]
+    expect(slotBtn?.getAttribute('aria-label')).toBeNull()
+    expect(slotBtn?.textContent).toBe('Cost')
+    expect(customAriaBtn?.getAttribute('aria-label')).toBe('Custom sort')
+  })
+
+  it('SSR-renders all 5 new components cleanly with renderToString', async () => {
+    const App = defineComponent({
+      render: () => h('div', [
+        h(LkTabs, { modelValue: 'a', items: [{ value: 'a', label: 'A', count: 3 }] }),
+        h(LkEmpty, { title: 'Empty', description: 'Desc' }, { action: () => h(LkButton, null, () => 'Go') }),
+        h(LkPagination, { page: 2, pageSize: 10, total: 30 }),
+        h(LkCopyButton, { text: 'abc', label: 'Copy' }),
+        h(LkTableSortButton, { label: 'Tokens', direction: 'desc' }),
+      ]),
+    })
+    const html = await renderToString(createSSRApp(App))
+    for (const token of ['lk-tabs__count', 'lk-empty__title', 'lk-pagination__actions', 'lk-btn', 'lk-sort-btn--active', '<svg']) {
+      expect(html).toContain(token)
+    }
   })
 })

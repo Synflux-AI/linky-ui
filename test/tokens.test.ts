@@ -140,6 +140,8 @@ describe('tokens CSS and JS sync', () => {
       expect(css).not.toMatch(/@import\b/i)
     }
     expect(PRIMITIVES_CSS).toContain('.lk-card')
+    expect(PRIMITIVES_CSS).toContain('.lk-pagination')
+    expect(PRIMITIVES_CSS).toContain('.lk-sort-btn')
 
     const distTokensNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'tokens-neutral.css'), 'utf8')
     const distThemeNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'theme-neutral.css'), 'utf8')
@@ -160,6 +162,8 @@ describe('tokens CSS and JS sync', () => {
       '.lk-btn--danger-ghost',
       '.lk-segmented__item',
       '.lk-tabs__item',
+      '.lk-sort-btn',
+      '.lk-sort-btn--active',
     ]) {
       expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
     }
@@ -203,7 +207,18 @@ describe('tokens CSS and JS sync', () => {
       '.lk-table-wrap',
       '.lk-notice',
       '.lk-empty',
+      '.lk-empty__icon',
+      '.lk-empty__title',
+      '.lk-empty__desc',
+      '.lk-empty__action',
       '.lk-tabs',
+      '.lk-tabs__count',
+      '.lk-pagination',
+      '.lk-pagination__info',
+      '.lk-pagination__actions',
+      '.lk-sort-btn',
+      '.lk-sort-btn--active',
+      '.lk-sort-btn--right',
       '.lk-switch',
       '.lk-version-bar',
       '.lk-backdrop',
