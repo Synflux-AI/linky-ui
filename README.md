@@ -1,15 +1,16 @@
 # @linky/ui
 
-Shared design tokens, CSS primitives, and framework-agnostic utilities for Linky products.
+Agent-Native, framework-agnostic design tokens, CSS primitives, pure TypeScript cores, redline lint guard, and verified assembly contracts for Linky products (with optional Vue 3 wrappers).
 
-- Zero runtime dependencies
+- Zero runtime dependencies and zero Node built-ins in `src/` / `dist/`
 - Pre-built `dist/` committed alongside source for zero-config GitHub tarball installs
-- Flat light-mode palette: no gradients, no glow, no pure black, no status dots
+- Flat light-mode palette: no gradients, no glow, no pure black, no status dots, no emoji/dingbats
+- Neutral multi-brand entries (`tokens-neutral.css`, `theme-neutral.css`, `primitives-neutral.css`, `vue-neutral.css`)
 
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.4.1
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.0
 ```
 
 ## Usage
@@ -96,17 +97,26 @@ const toasts = createToastStore()
 </template>
 ```
 
-### 5. Pure TypeScript Core
+### 5. Pure TypeScript Core, Redline Lint Guard & Contracts
 
 ```ts
 import { LINKY_TOKENS } from '@linky/ui/tokens'
 import { resolvePresetRange, cacheRatePct, pickSeriesColor } from '@linky/ui/core'
+import { lintUiFiles, formatUiLintReport } from '@linky/ui/core/lint'
+import { LINKY_UI_CONTRACTS, getUiContract } from '@linky/ui/contracts'
 
 const range = resolvePresetRange('24h')
 const rate = cacheRatePct(99_999, 100_000) // "99.99%"
 const primary = LINKY_TOKENS.color.primary[600] // "#3e4ebc"
 const series = pickSeriesColor(0) // "#3e4ebc"
+
+const violations = lintUiFiles([{ filePath: 'src/Card.vue', content: '<div class="lk-card"></div>' }], { multiBrand: true })
+console.log(formatUiLintReport(violations))
+const bubbleContract = getUiContract('bubble-quadrant') // verified against dist/
+void LINKY_UI_CONTRACTS
 ```
+
+See [contracts/README.md](contracts/README.md), [contracts/controls.md](contracts/controls.md), and [contracts/charts.md](contracts/charts.md) for Vue 3, React 19, and Cloudflare Workers assembly contracts.
 
 ## Subpath Exports
 
@@ -132,6 +142,7 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/palette` | Chart series palette, warm error ramp, semantic color map |
 | `@linky/ui/core/fmt` | USD cost, compact count/token formatting, floored cache hit rate |
 | `@linky/ui/core/no-emoji` | Regexes and scanner for disallowing emoji and UI dingbat glyphs |
+| `@linky/ui/core/lint` | Pure TS UI redline lint guard (7 rules, ignore directives, zero Node built-ins) |
 | `@linky/ui/core/version` | Version manifest polling (banner short-circuit & JSON content-type guard), role-aware upgrade copy, and chunk error recovery (`canReload`, `requireStorageLock`, `onReloadBlocked`) |
 | `@linky/ui/core/toast` | Bounded toast notification store with injectable timers |
 | `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
@@ -140,6 +151,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/compare-switch` | Sliding comparison switch width/shift geometry, cyclic stepping, and click-vs-hover resolver |
 | `@linky/ui/core/time-range` | UTC+8 preset resolution, range validation/clamping, comparison periods, and linked query parsing |
 | `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, and monitor mini-chart geometry |
+| `@linky/ui/contracts` | Typed Agent-Native contract registry (`LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` |
+| `@linky/ui/contracts/*` | High-density Markdown assembly contracts (`contracts/README.md`, `contracts/controls.md`, `contracts/charts.md`) |
 
 ## Quick Reference
 
@@ -170,6 +183,7 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/palette` | `SERIES_PALETTE`, `SEMANTIC_COLORS`, `pickSeriesColor`, `buildRankColorMap` (+ neutral re-exports) |
 | `@linky/ui/core/fmt` | `formatMoney`, `formatCostDetail`, `formatCostShort`, `formatTokens`, `formatCountShort`, `cacheRatePct` |
 | `@linky/ui/core/no-emoji` | `EMOJI_REGEX`, `DISALLOWED_UI_GLYPH_REGEX`, `findDisallowedEmoji` |
+| `@linky/ui/core/lint` | `ALL_UI_LINT_RULES`, `lintUiSource`, `lintUiFiles`, `formatUiLintReport` |
 | `@linky/ui/core/toast` | `createToastStore` |
 | `@linky/ui/core/position` | `computePopoverPosition` |
 | `@linky/ui/core/sort` | `cycleSortState`, `getSortDirection` |
@@ -177,6 +191,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/compare-switch` | `estimateComparisonOptionWidthRem`, `computeComparisonGeometry`, `nextComparisonValue`, `resolveComparisonClick`, `isElementHoverExpanded` |
 | `@linky/ui/core/time-range` | `TIME_RANGE_PRESET_LABELS`, `getTimeRangePresetOptions`, `addBusinessMonths`, `countDateRangeDays`, `resolveTimeRange`, `validateDateRange`, `clampDateRange`, `computeComparisonPeriod`, `parseLinkedTimeRange` |
 | `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath` |
+| `@linky/ui/contracts` | `LINKY_UI_CONTRACTS`, `getUiContract`, `UiContract`, `UiContractId`, `UiContractCategory` |
+| `@linky/ui/contracts/*` | `README.md`, `controls.md`, `charts.md` |
 
 ### `@linky/ui/vue` Components (33)
 

@@ -1,6 +1,6 @@
 {
   "name": "@linky/ui",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products",
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
   ],
   "files": [
     "dist",
+    "contracts",
     "README.md"
   ],
   "exports": {
@@ -58,6 +59,10 @@
       "types": "./dist/core/noEmoji.d.ts",
       "default": "./dist/core/noEmoji.js"
     },
+    "./core/lint": {
+      "types": "./dist/core/lint.d.ts",
+      "default": "./dist/core/lint.js"
+    },
     "./core/version": {
       "types": "./dist/core/versionUpgrade.d.ts",
       "default": "./dist/core/versionUpgrade.js"
@@ -90,6 +95,11 @@
       "types": "./dist/core/charts/index.d.ts",
       "default": "./dist/core/charts/index.js"
     },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "default": "./dist/contracts/index.js"
+    },
+    "./contracts/*": "./contracts/*",
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "default": "./dist/vue/index.js"

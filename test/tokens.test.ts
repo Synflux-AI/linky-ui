@@ -343,7 +343,15 @@ describe('tokens CSS and JS sync', () => {
     for (const [subpath, target] of Object.entries(pkg.exports)) {
       const paths = typeof target === 'string' ? [target] : Object.values(target)
       for (const rel of paths) {
-        if (!existsSync(join(process.cwd(), rel))) missing.push(`${subpath} -> ${rel}`)
+        if (rel.includes('*')) {
+          const prefixDir = rel.slice(0, rel.indexOf('*'))
+          const dirPath = join(process.cwd(), prefixDir)
+          if (!existsSync(dirPath) || readdirSync(dirPath).length === 0) {
+            missing.push(`${subpath} -> ${rel}`)
+          }
+        } else if (!existsSync(join(process.cwd(), rel))) {
+          missing.push(`${subpath} -> ${rel}`)
+        }
       }
     }
     expect(missing).toEqual([])
@@ -529,12 +537,12 @@ describe('tokens CSS and JS sync', () => {
     }
   })
 
-  it('contains zero emoji or dingbat glyphs across src/, test/, and README.md', () => {
+  it('contains zero emoji or dingbat glyphs across src/, test/, contracts/, and README.md', () => {
     const root = process.cwd()
     const files: string[] = ['README.md']
-    for (const dir of ['src', 'test']) {
+    for (const dir of ['src', 'test', 'contracts']) {
       for (const rel of readdirSync(join(root, dir), { recursive: true }) as string[]) {
-        if (/\.(ts|css)$/.test(rel)) files.push(join(dir, rel))
+        if (/\.(ts|css|md)$/.test(rel)) files.push(join(dir, rel))
       }
     }
     const offenders: string[] = []
