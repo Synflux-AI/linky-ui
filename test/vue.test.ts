@@ -27,6 +27,10 @@ describe('Vue basic controls', () => {
       h(LkButton, { variant: 'ghost', size: 'sm' }, () => 'Ghost'),
       h(LkButton, { variant: 'danger', loading: true }, () => 'Delete'),
       h(LkButton, { icon: true, loading: true, 'aria-label': 'Refresh' }, () => 'R'),
+      h(LkButton, { icon: true, 'aria-label': 'Edit' }, () => 'E'),
+      h(LkButton, { icon: true, variant: 'primary', 'aria-label': 'Add' }, () => '+'),
+      h(LkButton, { icon: true, variant: 'secondary', 'aria-label': 'Copy' }, () => 'C'),
+      h(LkButton, { icon: true, variant: 'danger', 'aria-label': 'Remove' }, () => 'X'),
     ]))
     const btns = root.querySelectorAll('button')
     expect(btns[0]?.className).toContain('lk-btn--secondary')
@@ -37,8 +41,19 @@ describe('Vue basic controls', () => {
     expect(btns[3]?.getAttribute('aria-busy')).toBe('true')
     expect(btns[3]?.querySelector('.lk-spinner')).not.toBeNull()
     expect(btns[4]?.className).toContain('lk-btn--icon')
+    expect(btns[4]?.className).toContain('lk-btn--ghost')
+    expect(btns[4]?.className).not.toContain('lk-btn--secondary')
     expect(btns[4]?.textContent).toBe('')
     expect(btns[4]?.querySelector('.lk-spinner')).not.toBeNull()
+    expect(btns[5]?.className).toContain('lk-btn--icon')
+    expect(btns[5]?.className).toContain('lk-btn--ghost')
+    expect(btns[5]?.className).not.toContain('lk-btn--secondary')
+    expect(btns[6]?.className).toContain('lk-btn--icon')
+    expect(btns[6]?.className).toContain('lk-btn--primary')
+    expect(btns[7]?.className).toContain('lk-btn--icon')
+    expect(btns[7]?.className).toContain('lk-btn--secondary')
+    expect(btns[8]?.className).toContain('lk-btn--icon')
+    expect(btns[8]?.className).toContain('lk-btn--danger')
   })
 
   it('renders LkBadge tones without status dots', () => {

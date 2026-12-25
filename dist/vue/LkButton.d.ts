@@ -13,7 +13,7 @@ export interface LkButtonProps {
 export declare const LkButton: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     variant: {
         type: PropType<LkButtonVariant>;
-        default: string;
+        default: undefined;
     };
     size: {
         type: PropType<LkButtonSize>;
@@ -40,7 +40,7 @@ export declare const LkButton: import("vue").DefineComponent<import("vue").Extra
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     variant: {
         type: PropType<LkButtonVariant>;
-        default: string;
+        default: undefined;
     };
     size: {
         type: PropType<LkButtonSize>;

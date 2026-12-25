@@ -40,7 +40,7 @@ export const LkDrawer = defineComponent({
       const panel = h('div', mergeProps(attrs, {
         class: ['lk-drawer', `lk-drawer--${props.size}`, props.mobileFullScreen && 'lk-drawer--mobile-full'],
         role: 'dialog', 'aria-modal': 'true',
-        'aria-labelledby': !slots.header && props.title ? titleId : undefined,
+        ...(!slots.header && props.title ? { 'aria-labelledby': titleId } : {}),
         style: entry.value ? { zIndex: String(entry.value.topZ) } : undefined,
       }), [
         header,

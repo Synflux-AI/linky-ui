@@ -129,6 +129,11 @@ describe('createVersionWatcher', () => {
     ts += 30_000; w.dispatch('focus', {}); await flush()
     expect(calls).toBe(2)
     w.tick(); await flush()
+    expect(calls).toBe(2)
+    ts += 60_000; w.tick(); await flush()
+    expect(calls).toBe(3)
+    w.dispatch('focus', {}); await flush()
+    d.setVisibility('visible'); await flush()
     expect(calls).toBe(3)
     watcher.reload()
     expect(w.reloads).toBe(1)
@@ -145,6 +150,47 @@ describe('createVersionWatcher', () => {
     } finally {
       intervalSpy.mockRestore()
     }
+  })
+
+  it('skips periodic polling when hidden without bumping lastCheckAt and shares throttle', async () => {
+    let ts = 10_000
+    let calls = 0
+    const w = mockWindow()
+    const d = mockDoc('1.0.0')
+    const watcher = createVersionWatcher({
+      win: w.win, doc: d.doc, now: () => ts, visibilityThrottleMs: 60_000,
+      fetchFn: async () => { calls += 1; return { ok: true, json: async () => ({ version: '1.0.0' }) } },
+    })
+    const flush = async () => { for (let i = 0; i < 4; i += 1) await Promise.resolve() }
+
+    watcher.start()
+    d.setVisibility('hidden')
+    w.tick(); await flush()
+    expect(calls).toBe(0)
+
+    ts += 10_000
+    d.setVisibility('visible'); await flush()
+    expect(calls).toBe(1)
+
+    // After throttle window expires while hidden, tick must not fetch or bump lastCheckAt
+    d.setVisibility('hidden')
+    ts += 60_000
+    w.tick(); await flush()
+    expect(calls).toBe(1)
+
+    ts += 1_000
+    d.setVisibility('visible'); await flush()
+    expect(calls).toBe(2)
+
+    // poll, focus, and visibilitychange share visibilityThrottleMs; checkNow(true) stays forced
+    w.tick(); await flush()
+    w.dispatch('focus', {}); await flush()
+    d.setVisibility('visible'); await flush()
+    expect(calls).toBe(2)
+
+    await watcher.checkNow(true)
+    expect(calls).toBe(3)
+    watcher.stop()
   })
 })
 

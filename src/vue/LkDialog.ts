@@ -37,7 +37,7 @@ export const LkDialog = defineComponent({
       const header = renderOverlayHeader('dialog', titleId, props.title, props.showClose, slots, requestClose)
       const panel = h('div', mergeProps(attrs, {
         class: 'lk-dialog', role: 'dialog', 'aria-modal': 'true',
-        'aria-labelledby': !slots.header && props.title ? titleId : undefined,
+        ...(!slots.header && props.title ? { 'aria-labelledby': titleId } : {}),
         style: { width: props.width, maxWidth: '100%' },
       }), [
         header,

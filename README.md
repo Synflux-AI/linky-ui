@@ -9,7 +9,7 @@ Shared design tokens, CSS primitives, and framework-agnostic utilities for Linky
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.2.0
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.2.1
 ```
 
 ## Usage
@@ -56,7 +56,7 @@ const bannerText = formatVersionBannerText({ isAdmin: false })
 
 ### 4. Vue 3 Components (`@linky/ui/vue`)
 
-Pre-compiled TypeScript `defineComponent` + `h()` render functions with zero Tailwind dependency and an optional `vue >= 3.4.0` peer dependency.
+Pre-compiled TypeScript `defineComponent` + `h()` render functions with zero Tailwind dependency and an optional `vue >= 3.5.0` peer dependency.
 
 Non-Tailwind Vue 3 + Vite:
 
