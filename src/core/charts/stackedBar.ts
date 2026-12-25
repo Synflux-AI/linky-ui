@@ -254,8 +254,9 @@ export function rankStackedSeries(
   const ranked = [...totals.entries()]
     .filter(([key]) => key !== otherKey && !aggregateSet.has(key))
     .sort((a, b) => {
-      const orderDiff = fixedIndex(a[0]) - fixedIndex(b[0])
-      if (Number.isFinite(orderDiff) && orderDiff !== 0) return orderDiff
+      const oa = fixedIndex(a[0])
+      const ob = fixedIndex(b[0])
+      if (oa !== ob) return oa < ob ? -1 : 1
       return b[1] - a[1] || a[0].localeCompare(b[0])
     })
 

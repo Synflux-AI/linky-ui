@@ -353,6 +353,62 @@ describe('stacked bar layout engine', () => {
     expect(withOverflowNoAgg.legend.filter((e) => e.key === 'Other')).toHaveLength(1)
     expect(withOverflowNoAgg.legend.find((e) => e.key === 'Other')?.total).toBe(13)
   })
+
+  it('preserves strict weak ordering for seriesOrder across reordered keys, high-volume unordered keys, overflow, and all key permutations', () => {
+    const order = ['平台', '渠道', '客户侧'] as const
+
+    const reordered = rankStackedSeries(
+      [{ key: '2026-09-12', label: '09/12', segments: { 乙: 6, 平台: 1, 渠道: 300, 客户侧: 50, 甲: 4 } }],
+      { seriesOrder: order },
+    )
+    expect(reordered.keys).toEqual(['平台', '渠道', '客户侧', '乙', '甲'])
+
+    const highVolUnordered = rankStackedSeries(
+      [{ key: '2026-09-12', label: '09/12', segments: { 乙: 500, 平台: 1, 渠道: 300, 客户侧: 50, 甲: 4 } }],
+      { seriesOrder: order },
+    )
+    expect(highVolUnordered.keys).toEqual(['平台', '渠道', '客户侧', '乙', '甲'])
+
+    const overflow = rankStackedSeries(
+      [{ key: '2026-09-12', label: '09/12', segments: { 平台: 1, 渠道: 2, 客户侧: 3, x1: 10, x2: 20, x3: 30, x4: 40, x5: 50, x6: 60 } }],
+      { maxLegend: 4, seriesOrder: order },
+    )
+    expect(overflow.keys).toEqual(['平台', '渠道', '客户侧', 'x6', 'Other'])
+    expect(overflow.entries.find((e) => e.key === 'Other')?.total).toBe(150)
+
+    const permute = <T,>(items: readonly T[]): T[][] => {
+      if (items.length <= 1) return [[...items]]
+      const out: T[][] = []
+      for (let i = 0; i < items.length; i += 1) {
+        const rest = [...items.slice(0, i), ...items.slice(i + 1)]
+        for (const tail of permute(rest)) out.push([items[i]!, ...tail])
+      }
+      return out
+    }
+
+    const entries: Array<[string, number]> = [['平台', 1], ['渠道', 300], ['客户侧', 50], ['乙', 500], ['甲', 4]]
+    const allPerms = permute(entries)
+    expect(allPerms).toHaveLength(120)
+    for (const perm of allPerms) {
+      const res = rankStackedSeries(
+        [{ key: '2026-09-12', label: '09/12', segments: Object.fromEntries(perm) }],
+        { seriesOrder: order },
+      )
+      expect(res.keys).toEqual(['平台', '渠道', '客户侧', '乙', '甲'])
+    }
+
+    const overflowOrders: Array<Array<[string, number]>> = [
+      [['x6', 60], ['x5', 50], ['x4', 40], ['x3', 30], ['x2', 20], ['x1', 10], ['客户侧', 3], ['渠道', 2], ['平台', 1]],
+      [['x6', 60], ['平台', 1], ['x5', 50], ['渠道', 2], ['x4', 40], ['客户侧', 3], ['x3', 30], ['x2', 20], ['x1', 10]],
+    ]
+    for (const ord of overflowOrders) {
+      const res = rankStackedSeries(
+        [{ key: '2026-09-12', label: '09/12', segments: Object.fromEntries(ord) }],
+        { maxLegend: 4, seriesOrder: order },
+      )
+      expect(res.keys).toEqual(['平台', '渠道', '客户侧', 'x6', 'Other'])
+    }
+  })
 })
 
 describe('UTC+8 trend buckets and period-over-period comparison', () => {
