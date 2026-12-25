@@ -15,6 +15,8 @@ export type LkTabItem<T = string | number> = {
   label: string
   count?: number | string
   disabled?: boolean
+  dividerBefore?: boolean
+  testId?: string
 }
 
 export interface LkTabsProps<T = string | number> {
@@ -33,13 +35,19 @@ export type LkTabsComponent = <T extends string | number = string | number>(
   props: LkTabsCallProps<T>,
   ctx?: {
     attrs: Record<string, any>
-    slots: Record<string, any>
+    slots: {
+      option?: (props: { item: LkTabItem<T>; option: LkTabItem<T>; active: boolean }) => any
+      after?: () => any
+    }
     emit: (event: 'update:modelValue', value: T) => void
   },
 ) => VNode & {
   __ctx?: {
     props: LkTabsCallProps<T>
-    slots: Record<string, never>
+    slots: {
+      option?: (props: { item: LkTabItem<T>; option: LkTabItem<T>; active: boolean }) => any
+      after?: () => any
+    }
     emit: (event: 'update:modelValue', value: T) => void
   }
 }
@@ -52,7 +60,7 @@ const _LkTabs = defineComponent({
     ariaLabel: { type: String, default: undefined },
   },
   emits: { 'update:modelValue': (_value: string | number) => true },
-  setup(props, { emit }) {
+  setup(props, { emit, slots }) {
     const listRef = ref<HTMLElement | null>(null)
 
     const onKeydown = (e: KeyboardEvent, index: number) => {
@@ -92,30 +100,44 @@ const _LkTabs = defineComponent({
       const activeIdx = props.items.findIndex((it) => it.value === props.modelValue && !it.disabled)
       const tabbableIdx = activeIdx !== -1 ? activeIdx : props.items.findIndex((it) => !it.disabled)
 
-      return h('div', {
-        ref: listRef,
-        role: 'tablist',
-        'aria-label': props.ariaLabel,
-        class: 'lk-tabs',
-      }, props.items.map((item, idx) => {
+      const nodes: VNode[] = []
+      props.items.forEach((item, idx) => {
+        if (item.dividerBefore && idx > 0) {
+          nodes.push(h('span', {
+            key: `divider-${String(item.value)}`,
+            class: 'lk-tabs__divider',
+            'aria-hidden': 'true',
+            'data-test': 'tab-divider',
+          }))
+        }
         const active = item.value === props.modelValue
-        return h('button', {
+        const countNode = item.count !== undefined && item.count !== null
+          ? h('span', { class: 'lk-tabs__count' }, String(item.count))
+          : null
+        nodes.push(h('button', {
           key: String(item.value),
           type: 'button',
           role: 'tab',
+          'data-test': item.testId,
           'aria-selected': String(active),
           tabindex: idx === tabbableIdx ? 0 : -1,
           disabled: item.disabled,
           class: ['lk-tabs__item', active && 'is-active'],
           onClick: () => { if (!item.disabled && !active) emit('update:modelValue', item.value) },
           onKeydown: (e: KeyboardEvent) => onKeydown(e, idx),
-        }, [
-          item.label,
-          item.count !== undefined && item.count !== null
-            ? h('span', { class: 'lk-tabs__count' }, String(item.count))
-            : null,
-        ])
-      }))
+        }, slots.option ? slots.option({ item, option: item, active }) : [item.label, countNode]))
+      })
+
+      if (slots.after) {
+        nodes.push(h('span', { key: 'tabs-after', class: 'lk-tabs__after' }, slots.after()))
+      }
+
+      return h('div', {
+        ref: listRef,
+        role: 'tablist',
+        'aria-label': props.ariaLabel,
+        class: 'lk-tabs',
+      }, nodes)
     }
   },
 })

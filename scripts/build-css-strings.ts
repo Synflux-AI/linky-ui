@@ -9,10 +9,6 @@ function readNormalized(filename: string): string {
   return readFileSync(join(srcDir, filename), 'utf8').replace(/\r\n/g, '\n')
 }
 
-function stripLeadingImport(css: string): string {
-  return css.replace(/^\s*@import\s+['"]\.\/[^'"]+['"];\s*\n*/, '')
-}
-
 function inlineLocalImports(filename: string, seen = new Set<string>()): string {
   if (seen.has(filename)) throw new Error(`Circular CSS import: ${filename}`)
   seen.add(filename)
@@ -25,7 +21,8 @@ function inlineLocalImports(filename: string, seen = new Set<string>()): string 
 
 const tokensNeutralCss = readNormalized('tokens-neutral.css')
 const tokensCss = inlineLocalImports('tokens.css')
-const primitivesCss = stripLeadingImport(readNormalized('primitives.css'))
+const primitivesCss = readNormalized('_primitives-core.css')
+const primitivesNeutralCss = inlineLocalImports('primitives-neutral.css')
 const themeNeutralCss = inlineLocalImports('theme-neutral.css')
 const themeCss = inlineLocalImports('theme.css')
 
@@ -33,6 +30,7 @@ for (const [name, css] of Object.entries({
   TOKENS_NEUTRAL_CSS: tokensNeutralCss,
   TOKENS_CSS: tokensCss,
   PRIMITIVES_CSS: primitivesCss,
+  PRIMITIVES_NEUTRAL_CSS: primitivesNeutralCss,
   THEME_NEUTRAL_CSS: themeNeutralCss,
   THEME_CSS: themeCss,
 })) {
@@ -48,6 +46,7 @@ const js = [
   `export const TOKENS_NEUTRAL_CSS = ${JSON.stringify(tokensNeutralCss)};`,
   `export const TOKENS_CSS = ${JSON.stringify(tokensCss)};`,
   `export const PRIMITIVES_CSS = ${JSON.stringify(primitivesCss)};`,
+  `export const PRIMITIVES_NEUTRAL_CSS = ${JSON.stringify(primitivesNeutralCss)};`,
   `export const THEME_NEUTRAL_CSS = ${JSON.stringify(themeNeutralCss)};`,
   `export const THEME_CSS = ${JSON.stringify(themeCss)};`,
   '',
@@ -58,6 +57,7 @@ const dts = [
   'export declare const TOKENS_NEUTRAL_CSS: string;',
   'export declare const TOKENS_CSS: string;',
   'export declare const PRIMITIVES_CSS: string;',
+  'export declare const PRIMITIVES_NEUTRAL_CSS: string;',
   'export declare const THEME_NEUTRAL_CSS: string;',
   'export declare const THEME_CSS: string;',
   '',

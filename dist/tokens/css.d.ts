@@ -2,5 +2,6 @@
 export declare const TOKENS_NEUTRAL_CSS: string;
 export declare const TOKENS_CSS: string;
 export declare const PRIMITIVES_CSS: string;
+export declare const PRIMITIVES_NEUTRAL_CSS: string;
 export declare const THEME_NEUTRAL_CSS: string;
 export declare const THEME_CSS: string;

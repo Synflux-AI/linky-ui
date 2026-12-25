@@ -1,8 +1,9 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import {
   PRIMITIVES_CSS,
+  PRIMITIVES_NEUTRAL_CSS,
   THEME_CSS,
   THEME_NEUTRAL_CSS,
   TOKENS_CSS,
@@ -12,11 +13,46 @@ import { findDisallowedEmoji } from '../src/core/noEmoji.js'
 import { LINKY_TOKENS } from '../src/tokens/index.js'
 
 const tokensDir = join(process.cwd(), 'src', 'tokens')
+const vueDir = join(process.cwd(), 'src', 'vue')
 const tokensNeutralCss = readFileSync(join(tokensDir, 'tokens-neutral.css'), 'utf8')
 const tokensCss = readFileSync(join(tokensDir, 'tokens.css'), 'utf8')
 const themeNeutralCss = readFileSync(join(tokensDir, 'theme-neutral.css'), 'utf8')
 const themeCss = readFileSync(join(tokensDir, 'theme.css'), 'utf8')
+const primitivesCoreCss = readFileSync(join(tokensDir, '_primitives-core.css'), 'utf8')
 const primitivesCss = readFileSync(join(tokensDir, 'primitives.css'), 'utf8')
+const primitivesNeutralCss = readFileSync(join(tokensDir, 'primitives-neutral.css'), 'utf8')
+const vueCoreCss = readFileSync(join(vueDir, '_vue-core.css'), 'utf8')
+const vueCss = readFileSync(join(vueDir, 'vue.css'), 'utf8')
+const vueNeutralCss = readFileSync(join(vueDir, 'vue-neutral.css'), 'utf8')
+
+const BRAND_PRIMARY_HEXES = [
+  '#f0f1fa',
+  '#dee1f4',
+  '#bdc3e8',
+  '#979fdb',
+  '#6c78cc',
+  '#4f5ec2',
+  '#3e4ebc',
+  '#3745a6',
+  '#313d90',
+  '#293378',
+  '#20275a',
+]
+const BRAND_HEX_RE = new RegExp(`(?:${BRAND_PRIMARY_HEXES.join('|')})(?![0-9a-f])`, 'i')
+
+function resolveCssImports(filePath: string, seen = new Set<string>()): { css: string; files: string[] } {
+  const abs = resolve(filePath)
+  if (seen.has(abs)) throw new Error(`Circular CSS import: ${abs}`)
+  seen.add(abs)
+  const content = readFileSync(abs, 'utf8').replace(/\r\n/g, '\n')
+  const files = [abs]
+  const css = content.replace(/^\s*@import\s+['"]([^'"]+)['"];\s*\n*/gm, (_m, target: string) => {
+    const child = resolveCssImports(join(dirname(abs), target), new Set(seen))
+    files.push(...child.files)
+    return `${child.css.trimEnd()}\n\n`
+  })
+  return { css, files }
+}
 
 function parseCssVars(css: string): Record<string, string> {
   const vars: Record<string, string> = {}
@@ -97,7 +133,12 @@ describe('tokens CSS and JS sync', () => {
       { name: 'tokens.css', content: tokensCss },
       { name: 'theme-neutral.css', content: themeNeutralCss },
       { name: 'theme.css', content: themeCss },
+      { name: '_primitives-core.css', content: primitivesCoreCss },
       { name: 'primitives.css', content: primitivesCss },
+      { name: 'primitives-neutral.css', content: primitivesNeutralCss },
+      { name: '_vue-core.css', content: vueCoreCss },
+      { name: 'vue.css', content: vueCss },
+      { name: 'vue-neutral.css', content: vueNeutralCss },
     ]
     for (const file of files) {
       expect(file.content).not.toMatch(/#000(?:000)?(?![0-9a-f])/i)
@@ -111,8 +152,15 @@ describe('tokens CSS and JS sync', () => {
     expect(themeNeutralCss.trimStart().startsWith("@import './tokens-neutral.css';")).toBe(true)
     expect(themeCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
     expect(primitivesCss.trimStart().startsWith("@import './tokens.css';")).toBe(true)
+    expect(primitivesCss).toContain("@import './_primitives-core.css';")
+    expect(primitivesNeutralCss.trimStart().startsWith("@import './tokens-neutral.css';")).toBe(true)
+    expect(primitivesNeutralCss).toContain("@import './_primitives-core.css';")
+    expect(vueCss.trimStart().startsWith("@import '../tokens/primitives.css';")).toBe(true)
+    expect(vueCss).toContain("@import './_vue-core.css';")
+    expect(vueNeutralCss.trimStart().startsWith("@import '../tokens/primitives-neutral.css';")).toBe(true)
+    expect(vueNeutralCss).toContain("@import './_vue-core.css';")
 
-    const withoutComments = primitivesCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    const withoutComments = primitivesCoreCss.replace(/\/\*[\s\S]*?\*\//g, '')
     const selectorMatches = Array.from(withoutComments.matchAll(/([^{}]+)\{/g))
     for (const match of selectorMatches) {
       const prelude = (match[1] ?? '').trim()
@@ -123,20 +171,28 @@ describe('tokens CSS and JS sync', () => {
       }
     }
 
-    expect(primitivesCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
+    expect(primitivesCoreCss).toMatch(/@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-input[\s\S]*?font-size:\s*16px/)
   })
 
   it('exports LF-normalized inline CSS strings without @import or brand leaks in neutral outputs', () => {
-    const strip = (s: string) => s.replace(/\r\n/g, '\n').replace(/^\s*@import\s+['"]\.\/[^'"]+['"];\s*\n*/, '')
     expect(TOKENS_NEUTRAL_CSS).toBe(tokensNeutralCss.replace(/\r\n/g, '\n'))
     expect(TOKENS_CSS).toContain(tokensNeutralCss.replace(/\r\n/g, '\n').trimEnd())
     expect(TOKENS_CSS).toContain('--lk-primary-600: #3e4ebc;')
-    expect(PRIMITIVES_CSS).toBe(strip(primitivesCss))
+    expect(PRIMITIVES_CSS).toBe(primitivesCoreCss.replace(/\r\n/g, '\n'))
+    expect(PRIMITIVES_NEUTRAL_CSS).toContain(tokensNeutralCss.replace(/\r\n/g, '\n').trimEnd())
+    expect(PRIMITIVES_NEUTRAL_CSS).toContain(primitivesCoreCss.replace(/\r\n/g, '\n').trimEnd())
     expect(THEME_NEUTRAL_CSS).toContain('@theme')
     expect(THEME_NEUTRAL_CSS).toContain('--lk-canvas: #f8fafc;')
     expect(THEME_CSS).toContain('@theme')
     expect(THEME_CSS).toContain('--color-primary-600: var(--lk-primary-600);')
-    for (const css of [TOKENS_NEUTRAL_CSS, TOKENS_CSS, PRIMITIVES_CSS, THEME_NEUTRAL_CSS, THEME_CSS]) {
+    for (const css of [
+      TOKENS_NEUTRAL_CSS,
+      TOKENS_CSS,
+      PRIMITIVES_CSS,
+      PRIMITIVES_NEUTRAL_CSS,
+      THEME_NEUTRAL_CSS,
+      THEME_CSS,
+    ]) {
       expect(css).not.toMatch(/@import\b/i)
     }
     expect(PRIMITIVES_CSS).toContain('.lk-card')
@@ -145,14 +201,36 @@ describe('tokens CSS and JS sync', () => {
 
     const distTokensNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'tokens-neutral.css'), 'utf8')
     const distThemeNeutral = readFileSync(join(process.cwd(), 'dist', 'tokens', 'theme-neutral.css'), 'utf8')
-    for (const neutral of [distTokensNeutral, distThemeNeutral, TOKENS_NEUTRAL_CSS, THEME_NEUTRAL_CSS]) {
-      expect(neutral).not.toMatch(/#3e4ebc/i)
-      expect(neutral).not.toMatch(/primary-/i)
+    const distPrimitivesNeutral = resolveCssImports(join(process.cwd(), 'dist', 'tokens', 'primitives-neutral.css'))
+    const distVueNeutral = resolveCssImports(join(process.cwd(), 'dist', 'vue', 'vue-neutral.css'))
+
+    for (const resolved of [distPrimitivesNeutral, distVueNeutral]) {
+      for (const file of resolved.files) {
+        expect(file).not.toMatch(/[\\/](?:tokens|primitives)\.css$/)
+      }
+      expect(resolved.css).not.toMatch(/@import\b/i)
+      expect(resolved.css).not.toMatch(BRAND_HEX_RE)
+    }
+
+    for (const neutral of [
+      distTokensNeutral,
+      distThemeNeutral,
+      TOKENS_NEUTRAL_CSS,
+      THEME_NEUTRAL_CSS,
+      PRIMITIVES_NEUTRAL_CSS,
+      PRIMITIVES_CSS,
+      primitivesCoreCss,
+      vueCoreCss,
+    ]) {
+      expect(neutral).not.toMatch(BRAND_HEX_RE)
+    }
+    for (const tokenNeutral of [distTokensNeutral, distThemeNeutral, TOKENS_NEUTRAL_CSS, THEME_NEUTRAL_CSS]) {
+      expect(tokenNeutral).not.toMatch(/primary-/i)
     }
   })
 
   it('uses :where() hover guards, danger-ghost ordering, and scrollable segmented controls', () => {
-    expect(primitivesCss).not.toMatch(/:hover:not\(/i)
+    expect(primitivesCoreCss).not.toMatch(/:hover:not\(/i)
     for (const sel of [
       '.lk-btn--icon',
       '.lk-btn--primary',
@@ -168,44 +246,51 @@ describe('tokens CSS and JS sync', () => {
       '.lk-menu__item',
       '.lk-menu__item--danger',
     ]) {
-      expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
+      expect(primitivesCoreCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
     }
     for (const sel of ['.lk-option', '.lk-option--selected']) {
-      expect(primitivesCss).toContain(`${sel}:hover:where(:not(.lk-option--disabled):not([aria-disabled='true']))`)
+      expect(primitivesCoreCss).toContain(`${sel}:hover:where(:not(.lk-option--disabled):not([aria-disabled='true']))`)
     }
     for (const sel of ['.lk-input', '.lk-version-bar__action', '.lk-version-bar__dismiss']) {
-      expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled))`)
+      expect(primitivesCoreCss).toContain(`${sel}:hover:where(:not(:disabled))`)
     }
 
-    const menuActiveIdx = primitivesCss.search(/\.lk-menu__item--active:where/)
-    const menuDangerIdx = primitivesCss.search(/\.lk-menu__item--danger\s*\{/)
+    const menuActiveIdx = primitivesCoreCss.search(/\.lk-menu__item--active:where/)
+    const menuDangerIdx = primitivesCoreCss.search(/\.lk-menu__item--danger\s*\{/)
     expect(menuDangerIdx).toBeGreaterThan(menuActiveIdx)
-    const menuDangerRest = primitivesCss.match(/\.lk-menu__item--danger\s*\{([^}]*)\}/)?.[1] ?? ''
+    const menuDangerRest = primitivesCoreCss.match(/\.lk-menu__item--danger\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(menuDangerRest).toContain('color: var(--lk-ink)')
     expect(menuDangerRest).not.toContain('var(--lk-err)')
-    const menuDangerActive = primitivesCss.match(/\.lk-menu__item--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    const menuDangerActive = primitivesCoreCss.match(/\.lk-menu__item--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
     expect(menuDangerActive).toContain('background: var(--lk-err-soft)')
     expect(menuDangerActive).toContain('color: var(--lk-err)')
 
-    const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)
-    const dangerGhostIdx = primitivesCss.search(/\.lk-btn--danger-ghost\s*\{/)
+    const iconIdx = primitivesCoreCss.search(/\.lk-btn--icon\s*\{/)
+    const dangerGhostIdx = primitivesCoreCss.search(/\.lk-btn--danger-ghost\s*\{/)
     expect(dangerGhostIdx).toBeGreaterThan(iconIdx)
-    const dangerGhostBlock = primitivesCss.match(/\.lk-btn--danger-ghost\s*\{([^}]*)\}/)?.[1] ?? ''
+    const dangerGhostBlock = primitivesCoreCss.match(/\.lk-btn--danger-ghost\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(dangerGhostBlock).toContain('color: var(--lk-ink-3)')
-    expect(primitivesCss).toContain(".lk-btn--danger-ghost:focus-visible:where(:not(:disabled):not([aria-disabled='true']))")
+    expect(primitivesCoreCss).toContain(".lk-btn--danger-ghost:focus-visible:where(:not(:disabled):not([aria-disabled='true']))")
 
-    const segmentedBlock = primitivesCss.match(/\.lk-segmented\s*\{([^}]*)\}/)?.[1] ?? ''
+    const segmentedBlock = primitivesCoreCss.match(/\.lk-segmented\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(segmentedBlock).toContain('max-width: 100%')
     expect(segmentedBlock).toContain('overflow-x: auto')
     expect(segmentedBlock).toContain('scrollbar-width: none')
     expect(segmentedBlock).toContain('padding: 2px')
     expect(segmentedBlock).toContain('height: var(--lk-control-h)')
-    expect(primitivesCss).toMatch(/\.lk-segmented::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/)
-    const segItemBlock = primitivesCss.match(/\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(primitivesCoreCss).toMatch(/\.lk-segmented::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/)
+    const segItemBlock = primitivesCoreCss.match(/\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(segItemBlock).toContain('flex-shrink: 0')
+
+    const tabsBlock = primitivesCoreCss.match(/\.lk-tabs\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(tabsBlock).toContain('overflow-y: hidden')
+
+    const refreshBlock = primitivesCoreCss.match(/\.lk-refresh-btn\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(refreshBlock).toContain('border-radius: var(--lk-radius-control)')
+    expect(refreshBlock).not.toMatch(/9999px|50%|rounded-full/)
   })
 
-  it('contains zero node built-in imports across dist/', () => {
+  it('contains zero node built-in imports across dist/ and resolves all package.json exports', () => {
     const distRoot = join(process.cwd(), 'dist')
     const offenders: string[] = []
     for (const rel of readdirSync(distRoot, { recursive: true }) as string[]) {
@@ -216,6 +301,18 @@ describe('tokens CSS and JS sync', () => {
       }
     }
     expect(offenders).toEqual([])
+
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+      exports: Record<string, string | Record<string, string>>
+    }
+    const missing: string[] = []
+    for (const [subpath, target] of Object.entries(pkg.exports)) {
+      const paths = typeof target === 'string' ? [target] : Object.values(target)
+      for (const rel of paths) {
+        if (!existsSync(join(process.cwd(), rel))) missing.push(`${subpath} -> ${rel}`)
+      }
+    }
+    expect(missing).toEqual([])
   })
 
   it('enforces notice, version bar, and primitive class redlines', () => {
@@ -228,6 +325,8 @@ describe('tokens CSS and JS sync', () => {
       '.lk-empty__desc',
       '.lk-empty__action',
       '.lk-tabs',
+      '.lk-tabs__divider',
+      '.lk-tabs__after',
       '.lk-tabs__count',
       '.lk-pagination',
       '.lk-pagination__info',
@@ -236,6 +335,18 @@ describe('tokens CSS and JS sync', () => {
       '.lk-sort-btn--active',
       '.lk-sort-btn--right',
       '.lk-switch',
+      '.lk-refresh-btn',
+      '.lk-segmented__divider',
+      '.lk-segmented--mobile-fill',
+      '.lk-time-range',
+      '.lk-compare-switch',
+      '.lk-date-range-host',
+      '.lk-date-range__panel',
+      '.lk-range-header',
+      '.lk-filter-bar',
+      '.lk-stat-card',
+      '.lk-info-tip',
+      '.lk-last-updated',
       '.lk-version-bar',
       '.lk-backdrop',
       '.lk-dialog',
@@ -262,52 +373,53 @@ describe('tokens CSS and JS sync', () => {
       '.lk-menu__divider',
     ]
     for (const cls of requiredClasses) {
-      expect(primitivesCss).toContain(cls)
+      expect(primitivesCoreCss).toContain(cls)
       expect(PRIMITIVES_CSS).toContain(cls)
+      expect(PRIMITIVES_NEUTRAL_CSS).toContain(cls)
     }
 
-    const baseToastIdx = primitivesCss.search(/\.lk-toast\s*\{/)
+    const baseToastIdx = primitivesCoreCss.search(/\.lk-toast\s*\{/)
     expect(baseToastIdx).toBeGreaterThan(-1)
     for (const mod of ['.lk-toast--info', '.lk-toast--ok', '.lk-toast--warn', '.lk-toast--err']) {
-      expect(primitivesCss.indexOf(mod)).toBeGreaterThan(baseToastIdx)
+      expect(primitivesCoreCss.indexOf(mod)).toBeGreaterThan(baseToastIdx)
     }
 
-    const noticeBlock = primitivesCss.match(/\.lk-notice\s*\{([^}]*)\}/)?.[1] ?? ''
+    const noticeBlock = primitivesCoreCss.match(/\.lk-notice\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(noticeBlock).toMatch(/border:\s*1px\s+solid/)
     expect(noticeBlock).not.toMatch(/border-left/)
 
-    const versionActionBlock = primitivesCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
+    const versionActionBlock = primitivesCoreCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(versionActionBlock).toContain('border-radius: var(--lk-radius-control)')
     expect(versionActionBlock).not.toMatch(/9999px|rounded-full/)
 
-    const iconBlock = primitivesCss.match(/\.lk-btn--icon\s*\{([^}]*)\}/)?.[1] ?? ''
+    const iconBlock = primitivesCoreCss.match(/\.lk-btn--icon\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(iconBlock).toContain('flex-shrink: 0')
     expect(iconBlock).not.toMatch(/background\s*:/)
     expect(iconBlock).not.toMatch(/border-color\s*:/)
 
-    const smIdx = primitivesCss.search(/\.lk-btn--sm\s*\{/)
-    const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)
-    const iconHoverIdx = primitivesCss.indexOf('.lk-btn--icon:hover')
-    const iconSmIdx = primitivesCss.indexOf('.lk-btn--icon.lk-btn--sm')
-    const primaryIdx = primitivesCss.search(/\.lk-btn--primary\s*\{/)
+    const smIdx = primitivesCoreCss.search(/\.lk-btn--sm\s*\{/)
+    const iconIdx = primitivesCoreCss.search(/\.lk-btn--icon\s*\{/)
+    const iconHoverIdx = primitivesCoreCss.indexOf('.lk-btn--icon:hover')
+    const iconSmIdx = primitivesCoreCss.indexOf('.lk-btn--icon.lk-btn--sm')
+    const primaryIdx = primitivesCoreCss.search(/\.lk-btn--primary\s*\{/)
     expect(smIdx).toBeGreaterThan(-1)
     expect(iconIdx).toBeGreaterThan(smIdx)
     for (const variant of ['.lk-btn--primary', '.lk-btn--secondary', '.lk-btn--ghost', '.lk-btn--danger']) {
-      expect(iconIdx).toBeLessThan(primitivesCss.search(new RegExp(`${variant}\\s*\\{`)))
+      expect(iconIdx).toBeLessThan(primitivesCoreCss.search(new RegExp(`${variant}\\s*\\{`)))
     }
     expect(iconHoverIdx).toBeGreaterThan(-1)
     expect(iconHoverIdx).toBeLessThan(primaryIdx)
     expect(iconSmIdx).toBeGreaterThan(-1)
     expect(iconSmIdx).toBeLessThan(primaryIdx)
-    const iconSmBlock = primitivesCss.match(/\.lk-btn--icon\.lk-btn--sm\s*\{([^}]*)\}/)?.[1] ?? ''
+    const iconSmBlock = primitivesCoreCss.match(/\.lk-btn--icon\.lk-btn--sm\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(iconSmBlock).toMatch(/padding:\s*0\b/)
 
-    const primaryHoverBlock = primitivesCss.match(/\.lk-btn--primary:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
-    const dangerHoverBlock = primitivesCss.match(/\.lk-btn--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    const primaryHoverBlock = primitivesCoreCss.match(/\.lk-btn--primary:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    const dangerHoverBlock = primitivesCoreCss.match(/\.lk-btn--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
     expect(primaryHoverBlock).toContain('color: var(--lk-surface)')
     expect(dangerHoverBlock).toContain('color: var(--lk-surface)')
 
-    for (const css of [primitivesCss, PRIMITIVES_CSS]) {
+    for (const css of [primitivesCoreCss, PRIMITIVES_CSS]) {
       const hostIdx = css.search(/\.lk-select-host\s*\{/)
       const hostBlockIdx = css.search(/\.lk-select-host--block\s*\{/)
       expect(hostIdx).toBeGreaterThan(-1)
@@ -323,19 +435,18 @@ describe('tokens CSS and JS sync', () => {
     }
   })
 
-  it('validates src/vue/vue.css and dist/vue/vue.css redlines and zero global resets', () => {
-    const srcVueCss = readFileSync(join(process.cwd(), 'src', 'vue', 'vue.css'), 'utf8')
-    const distVueCss = readFileSync(join(process.cwd(), 'dist', 'vue', 'vue.css'), 'utf8')
-    expect(distVueCss.replace(/\r\n/g, '\n')).toBe(srcVueCss.replace(/\r\n/g, '\n'))
-    expect(srcVueCss.trimStart().startsWith("@import '../tokens/primitives.css';")).toBe(true)
-    expect(srcVueCss).toContain('.lk-spinner')
-    expect(srcVueCss).not.toMatch(/#000(?:000)?(?![0-9a-f])/i)
-    expect(srcVueCss).not.toMatch(/gradient/i)
-    expect(srcVueCss).not.toMatch(/prefers-color-scheme\s*:\s*dark|\.dark\b|data-theme\s*=\s*["']dark["']/i)
-    const actionBlock = srcVueCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
-    expect(actionBlock).not.toMatch(/9999px|rounded-full/)
+  it('validates src/vue CSS files and dist/vue outputs for redlines and zero global resets', () => {
+    for (const file of ['_vue-core.css', 'vue.css', 'vue-neutral.css']) {
+      const src = readFileSync(join(process.cwd(), 'src', 'vue', file), 'utf8').replace(/\r\n/g, '\n')
+      const dist = readFileSync(join(process.cwd(), 'dist', 'vue', file), 'utf8').replace(/\r\n/g, '\n')
+      expect(dist).toBe(src)
+    }
+    expect(vueCss.trimStart().startsWith("@import '../tokens/primitives.css';")).toBe(true)
+    expect(vueNeutralCss.trimStart().startsWith("@import '../tokens/primitives-neutral.css';")).toBe(true)
+    expect(vueCoreCss).toContain('.lk-spinner')
+    expect(vueCoreCss).toContain('.lk-icon--spin')
 
-    const withoutCommentsAndKeyframes = srcVueCss
+    const withoutCommentsAndKeyframes = vueCoreCss
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/@keyframes\s+[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
     for (const match of withoutCommentsAndKeyframes.matchAll(/([^{}]+)\{/g)) {

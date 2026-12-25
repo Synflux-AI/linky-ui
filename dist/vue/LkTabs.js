@@ -7,7 +7,7 @@ const _LkTabs = defineComponent({
         ariaLabel: { type: String, default: undefined },
     },
     emits: { 'update:modelValue': (_value) => true },
-    setup(props, { emit }) {
+    setup(props, { emit, slots }) {
         const listRef = ref(null);
         const onKeydown = (e, index) => {
             const enabledIndices = [];
@@ -49,17 +49,25 @@ const _LkTabs = defineComponent({
         return () => {
             const activeIdx = props.items.findIndex((it) => it.value === props.modelValue && !it.disabled);
             const tabbableIdx = activeIdx !== -1 ? activeIdx : props.items.findIndex((it) => !it.disabled);
-            return h('div', {
-                ref: listRef,
-                role: 'tablist',
-                'aria-label': props.ariaLabel,
-                class: 'lk-tabs',
-            }, props.items.map((item, idx) => {
+            const nodes = [];
+            props.items.forEach((item, idx) => {
+                if (item.dividerBefore && idx > 0) {
+                    nodes.push(h('span', {
+                        key: `divider-${String(item.value)}`,
+                        class: 'lk-tabs__divider',
+                        'aria-hidden': 'true',
+                        'data-test': 'tab-divider',
+                    }));
+                }
                 const active = item.value === props.modelValue;
-                return h('button', {
+                const countNode = item.count !== undefined && item.count !== null
+                    ? h('span', { class: 'lk-tabs__count' }, String(item.count))
+                    : null;
+                nodes.push(h('button', {
                     key: String(item.value),
                     type: 'button',
                     role: 'tab',
+                    'data-test': item.testId,
                     'aria-selected': String(active),
                     tabindex: idx === tabbableIdx ? 0 : -1,
                     disabled: item.disabled,
@@ -67,13 +75,17 @@ const _LkTabs = defineComponent({
                     onClick: () => { if (!item.disabled && !active)
                         emit('update:modelValue', item.value); },
                     onKeydown: (e) => onKeydown(e, idx),
-                }, [
-                    item.label,
-                    item.count !== undefined && item.count !== null
-                        ? h('span', { class: 'lk-tabs__count' }, String(item.count))
-                        : null,
-                ]);
-            }));
+                }, slots.option ? slots.option({ item, option: item, active }) : [item.label, countNode]));
+            });
+            if (slots.after) {
+                nodes.push(h('span', { key: 'tabs-after', class: 'lk-tabs__after' }, slots.after()));
+            }
+            return h('div', {
+                ref: listRef,
+                role: 'tablist',
+                'aria-label': props.ariaLabel,
+                class: 'lk-tabs',
+            }, nodes);
         };
     },
 });

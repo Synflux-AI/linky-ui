@@ -1,0 +1,124 @@
+const DEFAULT_BASE_WIDTH_REM = 3.9;
+const DEFAULT_WIDE_WIDTH_REM = 4.5;
+const DEFAULT_WIDE_THRESHOLD = 3;
+const DEFAULT_PEEK_REM = 2.1;
+const DEFAULT_CHROME_PX = 6;
+function round2(value) {
+    return Math.round(value * 100) / 100;
+}
+function formatRem(value) {
+    return `${round2(value)}rem`;
+}
+/** Estimates a single comparison switch option width in rem from its label length. */
+export function estimateComparisonOptionWidthRem(option, config = {}) {
+    const baseWidthRem = config.baseWidthRem ?? DEFAULT_BASE_WIDTH_REM;
+    const wideWidthRem = config.wideWidthRem ?? DEFAULT_WIDE_WIDTH_REM;
+    const wideThreshold = config.wideThreshold ?? DEFAULT_WIDE_THRESHOLD;
+    return option.label.length > wideThreshold ? wideWidthRem : baseWidthRem;
+}
+/**
+ * Computes collapsed/expanded width, track width, and horizontal shift CSS variables
+ * for a sliding comparison switch. Collapsing keeps the active option visible with an
+ * adjacent option peeking on the right (or left when the last option is active).
+ */
+export function computeComparisonGeometry(options, modelValue, config = {}) {
+    if (options.length === 0) {
+        return {
+            activeIndex: 0,
+            isLast: false,
+            peekSide: 'right',
+            optionWidthsRem: [],
+            collapsedRem: 0,
+            totalRem: 0,
+            cssVars: {
+                '--lk-compare-collapsed': '0rem',
+                '--lk-compare-expanded': '0rem',
+                '--lk-compare-track': '0rem',
+                '--lk-compare-shift': '0rem',
+            },
+        };
+    }
+    const peekRem = config.peekRem ?? DEFAULT_PEEK_REM;
+    const chromePx = config.chromePx ?? DEFAULT_CHROME_PX;
+    const optionWidthsRem = options.map((option) => estimateComparisonOptionWidthRem(option, config));
+    const totalRem = round2(optionWidthsRem.reduce((sum, width) => sum + width, 0));
+    if (options.length === 1) {
+        const exactWidth = `calc(${formatRem(totalRem)} + ${chromePx}px)`;
+        return {
+            activeIndex: 0,
+            isLast: true,
+            peekSide: 'right',
+            optionWidthsRem,
+            collapsedRem: totalRem,
+            totalRem,
+            cssVars: {
+                '--lk-compare-collapsed': exactWidth,
+                '--lk-compare-expanded': exactWidth,
+                '--lk-compare-track': formatRem(totalRem),
+                '--lk-compare-shift': '0rem',
+            },
+        };
+    }
+    const activeIndex = Math.max(0, options.findIndex((option) => option.value === modelValue));
+    const isLast = activeIndex === options.length - 1;
+    const peekSide = isLast ? 'left' : 'right';
+    const startRem = round2(optionWidthsRem.slice(0, activeIndex).reduce((sum, width) => sum + width, 0));
+    const activeWidthRem = optionWidthsRem[activeIndex] ?? DEFAULT_BASE_WIDTH_REM;
+    const collapsedRem = round2(activeWidthRem + peekRem);
+    const shift = isLast
+        ? `calc(${formatRem(peekRem)} - ${chromePx}px - ${formatRem(startRem)})`
+        : (startRem === 0 ? '0rem' : `-${formatRem(startRem)}`);
+    return {
+        activeIndex,
+        isLast,
+        peekSide,
+        optionWidthsRem,
+        collapsedRem,
+        totalRem,
+        cssVars: {
+            '--lk-compare-collapsed': formatRem(collapsedRem),
+            '--lk-compare-expanded': `calc(${formatRem(totalRem)} + ${chromePx}px)`,
+            '--lk-compare-track': formatRem(totalRem),
+            '--lk-compare-shift': shift,
+        },
+    };
+}
+/** Cycles to the next option value, wrapping from the last option back to the first. */
+export function nextComparisonValue(options, currentValue) {
+    if (options.length === 0)
+        return currentValue;
+    const index = options.findIndex((option) => option.value === currentValue);
+    if (index === -1)
+        return options[0].value;
+    return options[(index + 1) % options.length].value;
+}
+/**
+ * Resolves a click interaction: when pointer-hover expanded, picks the clicked option
+ * directly (keeping the current value if re-clicked); otherwise (touch or keyboard)
+ * cycles to the next option.
+ */
+export function resolveComparisonClick(input) {
+    const { options, currentValue, clickedValue, isHoverExpanded } = input;
+    if (options.length === 0)
+        return currentValue;
+    if (isHoverExpanded && clickedValue != null) {
+        const matched = options.find((option) => option.value === clickedValue);
+        if (matched)
+            return matched.value;
+    }
+    return nextComparisonValue(options, currentValue);
+}
+/** SSR-safe check for whether the switch is expanded via a hover-capable pointer. */
+export function isElementHoverExpanded(el, win) {
+    const targetWindow = win === undefined
+        ? (typeof window === 'undefined' ? null : window)
+        : win;
+    if (!targetWindow?.matchMedia || !el?.matches)
+        return false;
+    try {
+        return Boolean(targetWindow.matchMedia('(hover: hover)').matches && el.matches(':hover'));
+    }
+    catch {
+        return false;
+    }
+}

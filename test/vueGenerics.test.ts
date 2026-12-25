@@ -1,14 +1,20 @@
 import { cleanupDom, mountEl } from './_dom.js'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createApp, h, nextTick, ref, type Component } from 'vue'
-import { LkSegmented, LkSelect, LkTabs } from '../src/vue/index.js'
+import {
+  LkComparisonSwitch,
+  LkSegmented,
+  LkSelect,
+  LkTabs,
+  LkTimeRangeSegmented,
+} from '../src/vue/index.js'
 
 const unmounts: Array<() => void> = []
 afterEach(() => cleanupDom(unmounts))
 
 // Compile-time checks only; never invoked because components are runtime DefineComponent objects.
 function _genericTypeChecks() {
-  const _asComponents: Component[] = [LkTabs, LkSegmented, LkSelect]
+  const _asComponents: Component[] = [LkTabs, LkSegmented, LkSelect, LkComparisonSwitch, LkTimeRangeSegmented]
   void _asComponents
 
   const tab = ref<'all' | 'active'>('all')
@@ -135,6 +141,40 @@ function _genericTypeChecks() {
     options: [{ value: 'a', label: 'A' }],
     'onUpdate:modelValue': (v) => { plainSelect.value = v },
     onChange: (v) => { plainSelect.value = v },
+  })
+
+  const compare = ref<'none' | 'yesterday'>('none')
+  LkComparisonSwitch({
+    modelValue: compare.value,
+    options: [
+      { value: 'none', label: '关闭对比' },
+      { value: 'yesterday', label: '较昨日' },
+    ] as const,
+    'onUpdate:modelValue': (v) => {
+      const next: 'none' | 'yesterday' = v
+      compare.value = next
+    },
+  })
+  LkComparisonSwitch<'none' | 'yesterday'>({
+    modelValue: compare.value,
+    options: [{ value: 'none', label: '关闭对比' }] as const,
+    // @ts-expect-error mismatched callback parameter type
+    'onUpdate:modelValue': (_v: 'invalid') => {},
+  })
+
+  const tr = ref<'today' | '7d'>('today')
+  LkTimeRangeSegmented({
+    modelValue: tr.value,
+    mobileFill: true,
+    asTabs: true,
+    options: [
+      { value: 'today', label: '今天', testId: 'tr-today' },
+      { value: '7d', label: '7天', dividerBefore: true, attrs: { 'aria-label': '7天' } },
+    ] as const,
+    'onUpdate:modelValue': (v) => {
+      const next: 'today' | '7d' = v
+      tr.value = next
+    },
   })
 }
 void _genericTypeChecks

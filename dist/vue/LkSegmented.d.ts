@@ -3,12 +3,17 @@ export type LkSegmentedOption<T = string | number> = {
     value: T;
     label: string;
     disabled?: boolean;
+    dividerBefore?: boolean;
+    testId?: string;
+    attrs?: Record<string, string>;
 };
 export interface LkSegmentedProps<T = string | number> {
     modelValue: T;
     options: readonly LkSegmentedOption<T>[];
     plain?: boolean;
     ariaLabel?: string;
+    asTabs?: boolean;
+    mobileFill?: boolean;
 }
 type LkSegmentedCallProps<T extends string | number> = LkSegmentedProps<T> & {
     'onUpdate:modelValue'?: (value: T) => void;
@@ -17,12 +22,22 @@ type LkSegmentedCallProps<T extends string | number> = LkSegmentedProps<T> & {
 };
 export type LkSegmentedComponent = <T extends string | number = string | number>(props: LkSegmentedCallProps<T>, ctx?: {
     attrs: Record<string, any>;
-    slots: Record<string, any>;
+    slots: {
+        option?: (props: {
+            option: LkSegmentedOption<T>;
+            active: boolean;
+        }) => any;
+    };
     emit: (event: 'update:modelValue', value: T) => void;
 }) => VNode & {
     __ctx?: {
         props: LkSegmentedCallProps<T>;
-        slots: Record<string, never>;
+        slots: {
+            option?: (props: {
+                option: LkSegmentedOption<T>;
+                active: boolean;
+            }) => any;
+        };
         emit: (event: 'update:modelValue', value: T) => void;
     };
 };
