@@ -1,13 +1,15 @@
 import { cleanupDom, mountEl } from './_dom.js'
 import { afterEach, describe, expect, it } from 'bun:test'
-import { createApp, h, nextTick, ref, type Component } from 'vue'
-import {
+import type { Component } from 'vue'
+
+const { createApp, h, nextTick, ref } = await import('vue')
+const {
   LkComparisonSwitch,
   LkSegmented,
   LkSelect,
   LkTabs,
   LkTimeRangeSegmented,
-} from '../src/vue/index.js'
+} = await import('../src/vue/index.js')
 
 const unmounts: Array<() => void> = []
 afterEach(() => cleanupDom(unmounts))

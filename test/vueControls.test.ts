@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'bun:test'
-import { createApp, createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 import { cleanupDom, mountEl } from './_dom.js'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { getOverlayStackDepth, pushOverlay } from '../src/core/overlayStack.js'
-import {
+
+const { createApp, createSSRApp, defineComponent, h, nextTick, ref } = await import('vue')
+const { renderToString } = await import('vue/server-renderer')
+const {
   LkActiveFilterBar,
   LkComparisonSwitch,
   LkDateRangePopover,
@@ -16,7 +17,7 @@ import {
   LkStatCard,
   LkTabs,
   LkTimeRangeSegmented,
-} from '../src/vue/index.js'
+} = await import('../src/vue/index.js')
 
 const unmounts: Array<() => void> = []
 function mount(render: () => ReturnType<typeof h>) {
