@@ -199,6 +199,35 @@ describe('lintUiSource rule coverage', () => {
     ].join('\n')
     expect(lintUiSource(nonContaminating, 'Safe.vue')).toEqual([])
     expect(lintUiSource(nonContaminating, 'Safe.tsx')).toEqual([])
+
+    const jsRenderCalls = [
+      'export const a = h("button", { class: "rounded-full", "aria-label": "刷新" }, "Go")',
+      "export const b = h('button', { class: 'rounded-full', onClick: reload }, 'Reload')",
+      "export const c = React.createElement(\"button\", { className: 'rounded-full', 'aria-label': 'Refresh' })",
+      "export const d = React.createElement('button', { style: { borderRadius: '9999px' }, 'aria-label': '刷新' })",
+      'export const e = h(LkButton, { class: "rounded-full", onClick: reload }, () => "刷新")',
+      'export const f = h(LkRefreshButton, { class: "rounded-full" })',
+      'export const ok1 = h("button", { class: "rounded-full" }, "Save")',
+      'export const ok2 = h("img", { class: "rounded-full", alt: "refresh" })',
+    ].join('\n')
+    expect(lintUiSource(jsRenderCalls, 'render.ts').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-rounded-full-refresh', 1],
+      ['no-rounded-full-refresh', 2],
+      ['no-rounded-full-refresh', 3],
+      ['no-rounded-full-refresh', 4],
+      ['no-rounded-full-refresh', 5],
+      ['no-rounded-full-refresh', 6],
+    ])
+
+    const vueScriptCall = [
+      '<script setup lang="ts">',
+      'const btn = h("button", { class: "rounded-full", "aria-label": "Refresh" }, "Go")',
+      'void btn',
+      '</script>',
+    ].join('\n')
+    expect(lintUiSource(vueScriptCall, 'ScriptBtn.vue').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-rounded-full-refresh', 2],
+    ])
   })
 
   it('flags status dot pills while ignoring spinners, switch thumbs, and normal badges', () => {

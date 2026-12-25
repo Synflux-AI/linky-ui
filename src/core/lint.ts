@@ -807,7 +807,7 @@ function scanJsButtonCalls(
   rangeEnd: number,
 ): Array<{ start: number; end: number; raw: string }> {
   const calls: Array<{ start: number; end: number; raw: string }> = []
-  const callRe = /(?:\bh|createElement)\s*\(\s*(?:['"](?:button|Lk(?:Refresh)?Button|BaseButton|IconButton)['"]|Lk(?:Refresh)?Button|BaseButton|IconButton)\b/g
+  const callRe = /\b(?:h|createElement)\s*\(\s*(?:['"](?:button|Lk(?:Refresh)?Button|BaseButton|IconButton)['"]|(?:Lk(?:Refresh)?Button|BaseButton|IconButton)\b)/g
   const slice = text.slice(rangeStart, rangeEnd)
   let match: RegExpExecArray | null
   while ((match = callRe.exec(slice)) !== null) {

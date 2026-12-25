@@ -689,7 +689,7 @@ function buildElementScopes(tags, segmentEnd) {
 }
 function scanJsButtonCalls(text, rangeStart, rangeEnd) {
     const calls = [];
-    const callRe = /(?:\bh|createElement)\s*\(\s*(?:['"](?:button|Lk(?:Refresh)?Button|BaseButton|IconButton)['"]|Lk(?:Refresh)?Button|BaseButton|IconButton)\b/g;
+    const callRe = /\b(?:h|createElement)\s*\(\s*(?:['"](?:button|Lk(?:Refresh)?Button|BaseButton|IconButton)['"]|(?:Lk(?:Refresh)?Button|BaseButton|IconButton)\b)/g;
     const slice = text.slice(rangeStart, rangeEnd);
     let match;
     while ((match = callRe.exec(slice)) !== null) {
