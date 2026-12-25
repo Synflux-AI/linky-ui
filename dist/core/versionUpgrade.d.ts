@@ -51,6 +51,7 @@ export interface VersionWatcherOptions {
     pollIntervalMs?: number;
     visibilityThrottleMs?: number;
     allowNonJsonContentType?: boolean;
+    ignoreDev?: boolean;
     fetchFn?: VersionFetchFn;
     now?: () => number;
     onReload?: () => void;
@@ -77,6 +78,10 @@ export interface ChunkRecoveryOptions {
     requireStorageLock?: boolean;
     onReloadBlocked?: (reason: ChunkReloadBlockReason) => void;
 }
+/** Trims whitespace and strips a single optional leading `v`/`V` prefix. */
+export declare function normalizeVersion(raw: unknown): string;
+/** Returns `true` when the normalized version is blank or a dev placeholder. */
+export declare function isDevVersion(raw: unknown): boolean;
 /** Formats upgrade banner copy with version detail restricted to admins. */
 export declare function formatVersionBannerText({ isAdmin, latestVersion }: VersionBannerTextOptions): string;
 /** Reads `<meta name="app-version">` trimmed content, or `null` outside a matching DOM. */

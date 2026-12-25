@@ -1,4 +1,4 @@
-import { defineComponent, h, mergeProps, onBeforeUnmount, ref, type PropType } from 'vue'
+import { defineComponent, h, mergeProps, onBeforeUnmount, ref, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { copyText } from '../core/clipboard.js'
 import { LkButton, type LkButtonSize, type LkButtonVariant } from './LkButton.js'
 import { renderCheckIcon, renderCopyIcon } from './_icons.js'
@@ -31,6 +31,10 @@ export const LkCopyButton = defineComponent({
     copied: (_text: string) => true,
     error: () => true,
   },
+  slots: Object as SlotsType<{
+    default?: () => VNodeChild
+    copied?: () => VNodeChild
+  }>,
   setup(props, { attrs, emit, slots }) {
     const copied = ref(false)
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -87,7 +91,9 @@ export const LkCopyButton = defineComponent({
       ? [copied.value ? renderCheckIcon(14) : renderCopyIcon(14)]
       : [
           copied.value ? renderCheckIcon(14) : renderCopyIcon(14),
-          copied.value ? props.copiedLabel : (slots.default ? slots.default() : (props.label ?? '复制')),
+          copied.value
+            ? (slots.copied ? slots.copied() : props.copiedLabel)
+            : (slots.default ? slots.default() : (props.label ?? '复制')),
         ])
   },
 })

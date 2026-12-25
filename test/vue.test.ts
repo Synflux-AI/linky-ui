@@ -418,6 +418,45 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
     expect(customAriaBtn?.getAttribute('aria-label')).toBe('Custom sort')
   })
 
+  it('renders LkCopyButton #copied slot in non-icon mode and keeps icon mode aria-label unchanged', async () => {
+    const origClip = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const origExec = (document as { execCommand?: unknown }).execCommand
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => {} },
+    })
+    ;(document as { execCommand?: unknown }).execCommand = () => false
+    try {
+      const root = mount(() => h('div', [
+        h(LkCopyButton, { text: 'token', copiedLabel: 'Ignored text', resetMs: 25 }, {
+          default: () => 'Copy key',
+          copied: () => h('span', { class: 'custom-copied' }, 'Copied slot'),
+        }),
+        h(LkCopyButton, { text: 'id', icon: true, copiedLabel: 'Done', 'aria-label': 'Copy ID', resetMs: 25 }, {
+          copied: () => h('span', { class: 'should-not-render' }, 'Hidden'),
+        }),
+      ]))
+      const [btn, iconBtn] = Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
+      expect(btn?.textContent).toBe('Copy key')
+      btn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(btn!.querySelector('svg')).not.toBeNull()
+      expect(btn!.querySelector('.custom-copied')?.textContent).toBe('Copied slot')
+      expect(btn!.textContent).not.toContain('Ignored text')
+      await new Promise((r) => setTimeout(r, 35)); await nextTick()
+      expect(btn!.querySelector('.custom-copied')).toBeNull()
+      expect(btn!.textContent).toBe('Copy key')
+
+      iconBtn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(iconBtn!.getAttribute('aria-label')).toBe('Done')
+      expect(iconBtn!.querySelector('.should-not-render')).toBeNull()
+      expect(iconBtn!.querySelector('svg')).not.toBeNull()
+    } finally {
+      if (origClip) Object.defineProperty(navigator, 'clipboard', origClip)
+      else delete (navigator as { clipboard?: unknown }).clipboard
+      ;(document as { execCommand?: unknown }).execCommand = origExec
+    }
+  })
+
   it('SSR-renders all 5 new components cleanly with renderToString', async () => {
     const App = defineComponent({
       render: () => h('div', [

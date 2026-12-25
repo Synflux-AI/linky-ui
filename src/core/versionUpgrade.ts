@@ -55,6 +55,7 @@ export interface VersionWatcherOptions {
   pollIntervalMs?: number
   visibilityThrottleMs?: number
   allowNonJsonContentType?: boolean
+  ignoreDev?: boolean
   fetchFn?: VersionFetchFn
   now?: () => number
   onReload?: () => void
@@ -97,10 +98,22 @@ const resolveDoc = (doc?: VersionDocumentLike | null): VersionDocumentLike | nul
 const resolveWin = (win?: VersionWindowLike | null): VersionWindowLike | null =>
   win === undefined ? (typeof window !== 'undefined' ? (window as unknown as VersionWindowLike) : null) : win
 
+const DEV_VERSIONS = new Set(['', 'dev', 'development', '0.0.0-dev'])
+
+/** Trims whitespace and strips a single optional leading `v`/`V` prefix. */
+export function normalizeVersion(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().replace(/^[vV]/, '') : ''
+}
+
+/** Returns `true` when the normalized version is blank or a dev placeholder. */
+export function isDevVersion(raw: unknown): boolean {
+  return DEV_VERSIONS.has(normalizeVersion(raw).toLowerCase())
+}
+
 /** Formats upgrade banner copy with version detail restricted to admins. */
 export function formatVersionBannerText({ isAdmin, latestVersion }: VersionBannerTextOptions): string {
   if (isAdmin) {
-    const normalized = trimVersion(latestVersion)?.replace(/^[vV]+/, '') ?? ''
+    const normalized = normalizeVersion(latestVersion).replace(/^[vV]+/, '')
     if (normalized) return `发现新版本 v${normalized}，刷新后生效`
   }
   return '页面已升级，刷新后生效'
@@ -120,6 +133,9 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   const pollIntervalMs = options.pollIntervalMs ?? 300_000
   const visibilityThrottleMs = options.visibilityThrottleMs ?? 60_000
   const allowNonJsonContentType = options.allowNonJsonContentType ?? false
+  const ignoreDev = options.ignoreDev ?? true
+  const normalizedCurrent = normalizeVersion(currentVersion)
+  const isCurrentInactive = !normalizedCurrent || (ignoreDev && isDevVersion(currentVersion))
   const fetchImpl: VersionFetchFn | undefined =
     options.fetchFn ?? (typeof fetch !== 'undefined' ? (input, init) => globalThis.fetch(input, init) : undefined)
   const now = options.now ?? (() => Date.now())
@@ -149,12 +165,12 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   }
 
   async function runCheck(): Promise<boolean> {
-    if (!fetchImpl || !state.currentVersion) return false
+    if (!fetchImpl || isCurrentInactive) return false
     try {
       const res = await fetchImpl(url, { cache: 'no-store' })
       if (!res.ok) return state.hasUpdate
       if (!allowNonJsonContentType && res.headers) {
-        const contentType = res.headers.get('content-type')
+        const contentType = res.headers.get?.('content-type') ?? null
         if (contentType !== null) {
           const mediaType = (contentType.split(';', 1)[0] ?? '').trim()
           if (!/^(?:application\/json|.+\+json)$/i.test(mediaType)) {
@@ -163,10 +179,12 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
         }
       }
       const fetched = trimVersion(((await res.json()) as Partial<VersionManifest> | null)?.version)
-      if (!fetched) return state.hasUpdate
-      const hasUpdate = fetched !== state.currentVersion
-      const dismissed = hasUpdate && state.latestVersion === fetched ? state.dismissed : false
-      if (fetched !== state.latestVersion || hasUpdate !== state.hasUpdate || dismissed !== state.dismissed) {
+      const normalizedFetched = normalizeVersion(fetched)
+      if (!fetched || !normalizedFetched || (ignoreDev && isDevVersion(fetched))) return state.hasUpdate
+      const hasUpdate = normalizedFetched !== normalizedCurrent
+      const sameLatest = state.latestVersion !== null && normalizeVersion(state.latestVersion) === normalizedFetched
+      const dismissed = hasUpdate && sameLatest ? state.dismissed : false
+      if (!sameLatest || hasUpdate !== state.hasUpdate || dismissed !== state.dismissed) {
         state = { ...state, latestVersion: fetched, hasUpdate, dismissed }
         emit()
       }
@@ -177,7 +195,7 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
   }
 
   function checkNow(force = false): Promise<boolean> {
-    if (!state.currentVersion || !fetchImpl) return Promise.resolve(false)
+    if (isCurrentInactive || !fetchImpl) return Promise.resolve(false)
     if (inFlight) return inFlight
     if (!force && state.hasUpdate && !state.dismissed) {
       return Promise.resolve(true)
@@ -193,7 +211,7 @@ export function createVersionWatcher(options: VersionWatcherOptions = {}): Versi
 
   return {
     start() {
-      if (started || !state.currentVersion || !fetchImpl || (!win && !doc)) return
+      if (started || isCurrentInactive || !fetchImpl || (!win && !doc)) return
       started = true
       if (win && pollIntervalMs > 0) {
         if (win.setInterval) {
@@ -251,6 +269,10 @@ export function installChunkRecovery(options: ChunkRecoveryOptions = {}): () => 
   let memoryLastReload: number | null = null
 
   const triggerReload = (preventDefault?: () => void) => {
+    if (canReload?.() === false) {
+      onReloadBlocked?.('draft')
+      return
+    }
     const ts = now()
     let last = memoryLastReload
     let storageReadFailed = false
@@ -264,10 +286,6 @@ export function installChunkRecovery(options: ChunkRecoveryOptions = {}): () => 
     }
     if (last !== null && ts - last < cooldownMs) {
       onReloadBlocked?.('cooldown')
-      return
-    }
-    if (canReload?.() === false) {
-      onReloadBlocked?.('draft')
       return
     }
     if (requireStorageLock && (!storage || storageReadFailed)) {

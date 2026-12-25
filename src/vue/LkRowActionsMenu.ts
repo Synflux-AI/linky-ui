@@ -3,7 +3,7 @@ import type { PopoverPlacement } from '../core/position.js'
 import { LkButton, type LkButtonSize } from './LkButton.js'
 import { renderMoreHorizontalIcon } from './_icons.js'
 import { maybeTeleport } from './_overlay.js'
-import { findEnabledIndex, nextPopoverId, resolveElement, usePopover } from './_popover.js'
+import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js'
 
 export interface LkMenuItem { key: string; label: string; danger?: boolean; disabled?: boolean; dividerBefore?: boolean }
 export interface LkRowActionsMenuProps {
@@ -98,36 +98,41 @@ export const LkRowActionsMenu = defineComponent({
     }
 
     return () => {
+      const { hostAttrs, triggerAttrs } = splitHostAttrs(attrs)
       const trigger = slots.trigger
-        ? h('span', mergeProps(attrs, { ref: setTriggerRef, style: { display: 'inline-flex' }, onKeydown }),
+        ? h('span', mergeProps(triggerAttrs, { ref: setTriggerRef, style: { display: 'inline-flex' }, onKeydown }),
           slots.trigger({ open: open.value, toggle, disabled: props.disabled }))
-        : h(LkButton, mergeProps(attrs, {
+        : h(LkButton, mergeProps(triggerAttrs, {
           ref: setTriggerRef, icon: true, size: props.size, variant: 'ghost', disabled: props.disabled,
-          ...(attrs['aria-label'] == null ? { 'aria-label': props.label } : {}),
+          ...(triggerAttrs['aria-label'] == null ? { 'aria-label': props.label } : {}),
           'aria-haspopup': 'menu', 'aria-expanded': String(open.value),
           'aria-controls': open.value ? menuId : undefined,
           onClick: toggle, onKeydown,
         }), () => renderMoreHorizontalIcon(14))
-      if (!open.value) return [trigger, null]
-
-      const children: VNode[] = []
-      props.items.forEach((item, idx) => {
-        if (item.dividerBefore && idx > 0) {
-          children.push(h('div', { key: `sep-${item.key}-${idx}`, role: 'separator', class: 'lk-menu__divider' }))
-        }
-        children.push(h('button', {
-          key: item.key, type: 'button', role: 'menuitem', tabindex: -1,
-          disabled: item.disabled, 'aria-disabled': item.disabled ? 'true' : undefined,
-          class: ['lk-menu__item', idx === activeIndex.value && !item.disabled && 'lk-menu__item--active', item.danger && 'lk-menu__item--danger'],
-          onMouseenter: () => { if (!item.disabled) activeIndex.value = idx },
-          onClick: () => selectItem(idx, true),
-        }, item.label))
-      })
-      const panel = h('div', {
-        ref: setPanelRef, id: menuId, role: 'menu', tabindex: -1,
-        class: 'lk-popover lk-menu', style: panelStyle.value, onKeydown,
-      }, children)
-      return [trigger, maybeTeleport(props.teleportTo, panel)]
+      let panelNode: VNode | VNode[] | null = null
+      if (open.value) {
+        const children: VNode[] = []
+        props.items.forEach((item, idx) => {
+          if (item.dividerBefore && idx > 0) {
+            children.push(h('div', { key: `sep-${item.key}-${idx}`, role: 'separator', class: 'lk-menu__divider' }))
+          }
+          children.push(h('button', {
+            key: item.key, type: 'button', role: 'menuitem', tabindex: -1,
+            disabled: item.disabled, 'aria-disabled': item.disabled ? 'true' : undefined,
+            class: ['lk-menu__item', idx === activeIndex.value && !item.disabled && 'lk-menu__item--active', item.danger && 'lk-menu__item--danger'],
+            onMouseenter: () => { if (!item.disabled) activeIndex.value = idx },
+            onClick: () => selectItem(idx, true),
+          }, item.label))
+        })
+        const panel = h('div', {
+          ref: setPanelRef, id: menuId, role: 'menu', tabindex: -1,
+          class: 'lk-popover lk-menu', style: panelStyle.value, onKeydown,
+        }, children)
+        panelNode = maybeTeleport(props.teleportTo, panel)
+      }
+      return h('span', mergeProps(hostAttrs, {
+        class: 'lk-row-actions-host',
+      }), [trigger, panelNode])
     }
   },
 })

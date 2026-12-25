@@ -1,8 +1,8 @@
-import { defineComponent, h, mergeProps, ref, watch } from 'vue';
+import { defineComponent, h, mergeProps, ref, watch, } from 'vue';
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
-import { findEnabledIndex, nextPopoverId, resolveElement, usePopover } from './_popover.js';
-export const LkSelect = defineComponent({
+import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js';
+const _LkSelect = defineComponent({
     name: 'LkSelect',
     inheritAttrs: false,
     props: {
@@ -11,6 +11,7 @@ export const LkSelect = defineComponent({
         placeholder: { type: String, default: '请选择' },
         size: { type: String, default: 'md' },
         disabled: { type: Boolean, default: false },
+        block: { type: Boolean, default: false },
         placement: { type: String, default: 'bottom-start' },
         teleportTo: { type: [String, Boolean], default: 'body' },
     },
@@ -108,10 +109,11 @@ export const LkSelect = defineComponent({
             }
         };
         return () => {
+            const { hostAttrs, triggerAttrs } = splitHostAttrs(attrs);
             const selected = props.modelValue == null ? undefined : props.options.find((opt) => opt.value === props.modelValue);
             const activeOpt = activeIndex.value >= 0 ? props.options[activeIndex.value] : undefined;
             const activeDescendant = open.value && activeOpt && !activeOpt.disabled ? `${listboxId}-opt-${activeIndex.value}` : undefined;
-            const trigger = h('button', mergeProps(attrs, {
+            const trigger = h('button', mergeProps(triggerAttrs, {
                 ref: setTriggerRef, type: 'button', role: 'combobox', 'aria-haspopup': 'listbox',
                 'aria-expanded': String(open.value), 'aria-controls': open.value ? listboxId : undefined,
                 'aria-activedescendant': activeDescendant, disabled: props.disabled,
@@ -123,25 +125,28 @@ export const LkSelect = defineComponent({
                     : h('span', { class: 'lk-select__label lk-select__placeholder' }, props.placeholder),
                 h('span', { class: 'lk-select__caret', 'aria-hidden': 'true' }, [renderChevronDownIcon(14)]),
             ]);
-            if (!open.value)
-                return [trigger, null];
-            const panel = h('div', {
-                ref: setPanelRef, id: listboxId, role: 'listbox', tabindex: -1,
-                class: 'lk-popover', style: panelStyle.value, onKeydown,
-            }, props.options.map((opt, idx) => {
-                const isSelected = props.modelValue != null && opt.value === props.modelValue;
-                const isActive = idx === activeIndex.value && !opt.disabled;
-                return h('div', {
-                    key: opt.value, id: `${listboxId}-opt-${idx}`, role: 'option',
-                    'aria-selected': String(isSelected), 'aria-disabled': opt.disabled ? 'true' : undefined,
-                    class: ['lk-option', isActive && 'lk-option--active', isSelected && 'lk-option--selected', opt.disabled && 'lk-option--disabled'],
-                    onMousedown: (e) => e.preventDefault(),
-                    onMouseenter: () => { if (!opt.disabled)
-                        activeIndex.value = idx; },
-                    onClick: () => selectOption(idx, true),
-                }, [h('span', { class: 'lk-option__label' }, opt.label), isSelected ? renderCheckIcon(14) : null]);
-            }));
-            return [trigger, maybeTeleport(props.teleportTo, panel)];
+            const panelNode = open.value
+                ? maybeTeleport(props.teleportTo, h('div', {
+                    ref: setPanelRef, id: listboxId, role: 'listbox', tabindex: -1,
+                    class: 'lk-popover', style: panelStyle.value, onKeydown,
+                }, props.options.map((opt, idx) => {
+                    const isSelected = props.modelValue != null && opt.value === props.modelValue;
+                    const isActive = idx === activeIndex.value && !opt.disabled;
+                    return h('div', {
+                        key: opt.value, id: `${listboxId}-opt-${idx}`, role: 'option',
+                        'aria-selected': String(isSelected), 'aria-disabled': opt.disabled ? 'true' : undefined,
+                        class: ['lk-option', isActive && 'lk-option--active', isSelected && 'lk-option--selected', opt.disabled && 'lk-option--disabled'],
+                        onMousedown: (e) => e.preventDefault(),
+                        onMouseenter: () => { if (!opt.disabled)
+                            activeIndex.value = idx; },
+                        onClick: () => selectOption(idx, true),
+                    }, [h('span', { class: 'lk-option__label' }, opt.label), isSelected ? renderCheckIcon(14) : null]);
+                })))
+                : null;
+            return h('span', mergeProps(hostAttrs, {
+                class: ['lk-select-host', props.block && 'lk-select-host--block'],
+            }), [trigger, panelNode]);
         };
     },
 });
+export const LkSelect = _LkSelect;

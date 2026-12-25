@@ -1,4 +1,4 @@
-import { type PropType } from 'vue';
+import { type PropType, type SlotsType, type VNodeChild } from 'vue';
 import { type LkButtonSize, type LkButtonVariant } from './LkButton.js';
 export interface LkCopyButtonProps {
     text: string;
@@ -92,4 +92,7 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
     size: LkButtonSize;
     icon: boolean;
     disabled: boolean;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}, SlotsType<{
+    default?: () => VNodeChild;
+    copied?: () => VNodeChild;
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

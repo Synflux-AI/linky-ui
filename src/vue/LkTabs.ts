@@ -1,4 +1,14 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import {
+  defineComponent,
+  h,
+  ref,
+  type AllowedComponentProps,
+  type ComponentCustomProps,
+  type HTMLAttributes,
+  type PropType,
+  type VNode,
+  type VNodeProps,
+} from 'vue'
 
 export type LkTabItem<T = string | number> = {
   value: T
@@ -13,7 +23,28 @@ export interface LkTabsProps<T = string | number> {
   ariaLabel?: string
 }
 
-export const LkTabs = defineComponent({
+type LkTabsCallProps<T extends string | number> = LkTabsProps<T> & {
+  'onUpdate:modelValue'?: (value: T) => void
+} & VNodeProps & AllowedComponentProps & ComponentCustomProps & Omit<HTMLAttributes, keyof LkTabsProps | 'onUpdate:modelValue'> & {
+  [key: `data-${string}`]: unknown
+}
+
+export type LkTabsComponent = <T extends string | number = string | number>(
+  props: LkTabsCallProps<T>,
+  ctx?: {
+    attrs: Record<string, any>
+    slots: Record<string, any>
+    emit: (event: 'update:modelValue', value: T) => void
+  },
+) => VNode & {
+  __ctx?: {
+    props: LkTabsCallProps<T>
+    slots: Record<string, never>
+    emit: (event: 'update:modelValue', value: T) => void
+  }
+}
+
+const _LkTabs = defineComponent({
   name: 'LkTabs',
   props: {
     modelValue: { type: [String, Number] as PropType<string | number>, required: true },
@@ -88,3 +119,5 @@ export const LkTabs = defineComponent({
     }
   },
 })
+
+export const LkTabs = _LkTabs as unknown as LkTabsComponent

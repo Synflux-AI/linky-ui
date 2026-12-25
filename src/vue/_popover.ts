@@ -15,6 +15,20 @@ export function resolveElement(el: unknown): HTMLElement | null {
   return root instanceof HTMLElement ? root : null
 }
 
+export function splitHostAttrs(attrs: Record<string, unknown>): {
+  hostAttrs: { class?: unknown; style?: unknown }
+  triggerAttrs: Record<string, unknown>
+} {
+  const hostAttrs: { class?: unknown; style?: unknown } = {}
+  const triggerAttrs: Record<string, unknown> = {}
+  for (const key of Object.keys(attrs)) {
+    if (key === 'class') hostAttrs.class = attrs[key]
+    else if (key === 'style') hostAttrs.style = attrs[key]
+    else triggerAttrs[key] = attrs[key]
+  }
+  return { hostAttrs, triggerAttrs }
+}
+
 export function focusElement(el: HTMLElement | null): void {
   if (!el || el.isConnected === false) return
   try {
