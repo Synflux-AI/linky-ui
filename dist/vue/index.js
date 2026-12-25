@@ -24,3 +24,4 @@ export { LkStatCard } from './LkStatCard.js';
 export { LkInfoTip } from './LkInfoTip.js';
 export { LkRefreshButton } from './LkRefreshButton.js';
 export { LkLastUpdated } from './LkLastUpdated.js';
+export { LkBubbleChart, LkStackedBarChart, LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline, } from './charts.js';

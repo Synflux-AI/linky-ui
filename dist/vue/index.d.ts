@@ -24,3 +24,4 @@ export { LkStatCard, type LkStatCardProps, type LkStatSize, type LkStatTone } fr
 export { LkInfoTip, type LkInfoTipProps } from './LkInfoTip.js';
 export { LkRefreshButton, type LkRefreshButtonProps } from './LkRefreshButton.js';
 export { LkLastUpdated, type LkLastUpdatedProps } from './LkLastUpdated.js';
+export { LkBubbleChart, LkStackedBarChart, LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline, type LkBubbleChartProps, type LkBubbleDatum, type LkBubbleFilterPayload, type LkBubbleQuadrantLabels, type LkStackedBarChartProps, type LkAvailabilityBarsProps, type LkLatencyWaterfallProps, type LkTimelineStripProps, type LkSparklineProps, } from './charts.js';

@@ -1,0 +1,378 @@
+import { cleanupDom, mountEl } from './_dom.js'
+import { afterEach, describe, expect, it } from 'bun:test'
+
+const { createApp, createSSRApp, defineComponent, h, nextTick, ref } = await import('vue')
+const { renderToString } = await import('vue/server-renderer')
+const chartsEntry = await import('../src/vue/charts.js')
+const vueIndex = await import('../src/vue/index.js')
+const { LkDialog } = await import('../src/vue/LkDialog.js')
+
+const {
+  LkBubbleChart,
+  LkStackedBarChart,
+  LkAvailabilityBars,
+  LkLatencyWaterfall,
+  LkTimelineStrip,
+  LkSparkline,
+} = chartsEntry
+
+const unmounts: Array<() => void> = []
+function mount(render: () => ReturnType<typeof h>) {
+  const root = mountEl()
+  const app = createApp({ render })
+  app.mount(root)
+  unmounts.push(() => app.unmount())
+  return root
+}
+
+const dispatchKey = (t: EventTarget, key: string) =>
+  t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+const dispatchPointerDown = (t: EventTarget) =>
+  t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+
+afterEach(() => cleanupDom(unmounts))
+
+describe('Vue chart exports', () => {
+  it('re-exports the exact 6 chart components from @linky/ui/vue', () => {
+    expect(vueIndex.LkBubbleChart).toBe(LkBubbleChart)
+    expect(vueIndex.LkStackedBarChart).toBe(LkStackedBarChart)
+    expect(vueIndex.LkAvailabilityBars).toBe(LkAvailabilityBars)
+    expect(vueIndex.LkLatencyWaterfall).toBe(LkLatencyWaterfall)
+    expect(vueIndex.LkTimelineStrip).toBe(LkTimelineStrip)
+    expect(vueIndex.LkSparkline).toBe(LkSparkline)
+  })
+})
+
+describe('LkBubbleChart', () => {
+  const sampleItems = [
+    { key: 'm1', label: 'model-alpha', x: 12, y: 4.5, size: 1000, tone: 'danger' as const },
+    { key: 'm2', label: 'model-beta', x: 3.2, y: 0.8, size: 400, tone: 'neutral' as const },
+    { key: 'm3', label: 'model-gamma', x: 6.5, y: 2.1, size: 250, tone: 'warn' as const },
+  ]
+
+  it('enforces the click-inspect-only redline and keeps remaining bubbles visible on include/exclude', async () => {
+    const focusEvents: Array<string | null> = []
+    const filterEvents: Array<{ action: string; key: string | null }> = []
+    const selectedKey = ref<string | null>(null)
+    const selectionMode = ref<'include' | 'exclude' | null>(null)
+
+    const root = mount(() => h(LkBubbleChart, {
+      items: sampleItems,
+      mode: 'quadrant',
+      xLabel: 'P95',
+      yLabel: '错误率',
+      xReference: 10,
+      yReference: 3,
+      xReferenceLabel: '10s',
+      yReferenceLabel: '3%',
+      quadrantLabels: { topRight: '慢且高错', bottomLeft: '健康区' },
+      selectedKey: selectedKey.value,
+      selectionMode: selectionMode.value,
+      formatX: (v) => `${v}s`,
+      formatY: (v) => `${v}%`,
+      onFocus: (key) => { focusEvents.push(key) },
+      onFilter: (payload) => { filterEvents.push({ action: payload.action, key: payload.key }) },
+      'onUpdate:selectedKey': (k) => { selectedKey.value = k },
+      'onUpdate:selectionMode': (m) => { selectionMode.value = m },
+    }))
+
+    expect(root.querySelector('[data-test="lk-bubble-ref-x"]')).not.toBeNull()
+    expect(root.querySelector('[data-test="lk-bubble-ref-y"]')).not.toBeNull()
+    expect(root.querySelectorAll('[data-test="lk-bubble-node"]')).toHaveLength(3)
+    expect(root.querySelector('[data-test="lk-bubble-placeholder"]')).not.toBeNull()
+
+    // Click bubble -> ONLY opens detail & emits focus, NEVER emits filter.
+    const node1 = root.querySelector('[data-test="lk-bubble-node"][data-key="m1"]') as HTMLElement
+    node1.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(focusEvents).toEqual(['m1'])
+    expect(filterEvents).toEqual([])
+    expect(selectedKey.value).toBeNull()
+    expect(root.querySelector('[data-test="lk-bubble-detail"]')?.textContent).toContain('model-alpha')
+
+    // Click explicit "仅看" button -> emits include; ALL 3 bubbles stay rendered in DOM.
+    ;(root.querySelector('[data-test="lk-bubble-action-include"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(filterEvents).toEqual([{ action: 'include', key: 'm1' }])
+    expect(selectedKey.value).toBe('m1')
+    expect(selectionMode.value).toBe('include')
+    const nodesAfterInclude = Array.from(root.querySelectorAll('[data-test="lk-bubble-node"]'))
+    expect(nodesAfterInclude).toHaveLength(3)
+    expect(root.querySelector('[data-test="lk-bubble-node"][data-key="m2"]')?.classList.contains('lk-chart-bubble__node--dimmed')).toBe(true)
+
+    // Click explicit "排除" button -> emits exclude; dashed stroke on excluded bubble, others un-dimmed.
+    ;(root.querySelector('[data-test="lk-bubble-action-exclude"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(filterEvents[1]).toEqual({ action: 'exclude', key: 'm1' })
+    expect(selectionMode.value).toBe('exclude')
+    expect(root.querySelector('[data-test="lk-bubble-node"][data-key="m1"] circle')?.getAttribute('stroke-dasharray')).toBe('3 2')
+    expect(root.querySelector('[data-test="lk-bubble-node"][data-key="m2"]')?.classList.contains('lk-chart-bubble__node--dimmed')).toBe(false)
+
+    // Click explicit "恢复" button -> clears filter cleanly.
+    ;(root.querySelector('[data-test="lk-bubble-action-clear"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(filterEvents[2]).toEqual({ action: 'clear', key: null })
+    expect(selectedKey.value).toBeNull()
+    expect(selectionMode.value).toBeNull()
+
+    // Keyboard Enter/Space toggles inspection ONLY, Escape clears inspection.
+    node1.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(focusEvents[focusEvents.length - 1]).toBeNull()
+    expect(filterEvents).toHaveLength(3)
+    node1.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(focusEvents[focusEvents.length - 1]).toBe('m1')
+    node1.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(focusEvents[focusEvents.length - 1]).toBeNull()
+  })
+
+  it('supports Escape isolation inside LkDialog and renders empty/loading/error states', async () => {
+    const dialogOpen = ref(true)
+    mount(() => h(LkDialog, { open: dialogOpen.value, title: 'Chart Dialog', 'onUpdate:open': (v: boolean) => { dialogOpen.value = v } }, {
+      default: () => h(LkBubbleChart, { items: sampleItems }),
+    }))
+    await nextTick()
+    const node = document.body.querySelector('[data-test="lk-bubble-node"]') as HTMLElement
+    node.focus()
+    node.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bubble-detail"]')?.textContent).toContain('model-alpha')
+
+    dispatchKey(node, 'Escape')
+    await nextTick()
+    expect(dialogOpen.value).toBe(true)
+
+    const emptyRoot = mount(() => h(LkBubbleChart, { items: [], emptyText: '无气泡样本' }))
+    expect(emptyRoot.querySelector('[data-test="lk-bubble-empty"]')?.textContent).toBe('无气泡样本')
+    const loadingRoot = mount(() => h(LkBubbleChart, { items: [], loading: true, loadingText: '加载气泡中' }))
+    expect(loadingRoot.querySelector('[data-test="lk-bubble-loading"]')?.textContent).toBe('加载气泡中')
+    const errorRoot = mount(() => h(LkBubbleChart, { items: sampleItems, error: '请求失败' }))
+    expect(errorRoot.querySelector('[data-test="lk-bubble-error"]')?.textContent).toBe('请求失败')
+  })
+})
+
+describe('LkStackedBarChart', () => {
+  const buckets = [
+    { key: '2026-09-12', label: '09/12', segments: { alpha: 10, beta: 5 } },
+    { key: '2026-09-13', label: '09/13', segments: { alpha: 8, beta: 12 } },
+    { key: '2026-09-14', label: '09/14', future: true },
+  ]
+
+  it('renders overlay lines, interactive legend highlight/mute/reset, and isolated floating tooltip', async () => {
+    const dialogOpen = ref(true)
+    const legendEvents: Array<[string, boolean]> = []
+    const root = mount(() => h(LkDialog, { open: dialogOpen.value, title: 'Bar Dialog', 'onUpdate:open': (v: boolean) => { dialogOpen.value = v } }, {
+      default: () => h(LkStackedBarChart, {
+        buckets,
+        width: 520,
+        height: 200,
+        overlayLines: [
+          { key: 'prev', label: '上期', axis: 'left', dash: '6 4', points: [9, 14] },
+          { key: 'err', label: '错误率', axis: 'right', points: [0.05, 0.12] },
+        ],
+        seriesLabels: { alpha: '模型 A', beta: '模型 B' },
+        'onLegend-toggle': (key: string, hidden: boolean) => { legendEvents.push([key, hidden]) },
+      }),
+    }))
+    await nextTick()
+    void root
+
+    expect(document.body.querySelectorAll('[data-test="lk-bar-weekend"]')).toHaveLength(2)
+    expect(document.body.querySelectorAll('[data-test="lk-bar-overlay-line"]')).toHaveLength(2)
+
+    // Legend hover highlights; click mutes; reset restores.
+    const legendItems = Array.from(document.body.querySelectorAll('[data-test="lk-bar-legend-item"]')) as HTMLButtonElement[]
+    legendItems[0]!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-segment"][data-series="beta"]')?.classList.contains('lk-chart-bar__segment--dimmed')).toBe(true)
+    legendItems[0]!.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
+    legendItems[0]!.click()
+    await nextTick()
+    expect(legendEvents).toEqual([['alpha', true]])
+    const resetBtn = document.body.querySelector('[data-test="lk-bar-legend-reset"]') as HTMLButtonElement
+    expect(resetBtn).not.toBeNull()
+    resetBtn.click()
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-legend-reset"]')).toBeNull()
+
+    // Click column pins floating tooltip; internal scroll does not close it.
+    const cols = Array.from(document.body.querySelectorAll('[data-test="lk-bar-column"]')) as HTMLElement[]
+    cols[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    const tip = document.body.querySelector('[data-test="lk-bar-tooltip"]') as HTMLElement
+    expect(tip).not.toBeNull()
+    expect(tip.textContent).toContain('2026-09-12')
+
+    tip.dispatchEvent(new Event('scroll', { bubbles: false }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+
+    // Escape closes tooltip ONLY and keeps LkDialog open.
+    dispatchKey(cols[0]!, 'Escape')
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    expect(dialogOpen.value).toBe(true)
+
+    // Hover + outside pointerdown closes tooltip.
+    cols[1]!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+    dispatchPointerDown(document.body)
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+  })
+
+  it('renders empty, loading, and error states cleanly', () => {
+    expect(mount(() => h(LkStackedBarChart, { buckets: [] })).querySelector('[data-test="lk-bar-empty"]')).not.toBeNull()
+    expect(mount(() => h(LkStackedBarChart, { buckets: [], loading: true })).querySelector('[data-test="lk-bar-loading"]')).not.toBeNull()
+    expect(mount(() => h(LkStackedBarChart, { buckets, error: '失败' })).querySelector('[data-test="lk-bar-error"]')?.textContent).toBe('失败')
+  })
+})
+
+describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline', () => {
+  it('renders LkAvailabilityBars with explicit numerator/denominator summary and hover tooltip', async () => {
+    const hovered: Array<number | null> = []
+    const root = mount(() => h(LkAvailabilityBars, {
+      items: [
+        { key: 'a', label: '10:00', ok: 19, total: 20 },
+        { key: 'b', label: '11:00', ok: 20, total: 20 },
+        { key: 'c', label: '12:00', ok: 0, total: 0 },
+      ],
+      pendingFrom: 2,
+      onHover: (idx) => { hovered.push(idx) },
+    }))
+    expect(root.querySelector('[data-test="lk-avail-counts"]')?.textContent).toBe('(39/40)')
+    const bars = Array.from(root.querySelectorAll('[data-test="lk-avail-bar"]')) as HTMLElement[]
+    expect(bars[2]?.getAttribute('stroke-dasharray')).toBe('2 1.5')
+
+    bars[0]!.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(hovered).toEqual([0])
+    const tip = document.body.querySelector('[data-test="lk-avail-tooltip"]') as HTMLElement
+    expect(tip).not.toBeNull()
+    expect(tip.textContent).toContain('19/20')
+
+    dispatchKey(bars[0]!, 'Escape')
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-avail-tooltip"]')).toBeNull()
+    expect(mount(() => h(LkAvailabilityBars, { items: [] })).querySelector('[data-test="lk-avail-empty"]')).not.toBeNull()
+  })
+
+  it('renders LkLatencyWaterfall rows, 0ms valid state, TTFT N/A, compact variant, and empty state', () => {
+    const root = mount(() => h(LkLatencyWaterfall, {
+      segments: [
+        { key: 'auth', label: '鉴权', durationMs: 0 },
+        { key: 'upstream', label: '上游', durationMs: 400 },
+      ],
+      markers: [{ key: 'ttft', label: 'TTFT', offsetMs: null, relativeTo: 'upstream', notApplicable: true }],
+    }))
+    expect(root.querySelector('[data-waterfall-phase="auth"]')?.textContent).toContain('<1ms')
+    expect(root.querySelector('[data-test="lk-waterfall-marker-value-ttft"]')?.textContent).toBe('不适用')
+    expect(root.querySelector('[data-test="lk-waterfall-total"]')?.textContent).toContain('400ms')
+
+    const compact = mount(() => h(LkLatencyWaterfall, {
+      variant: 'compact',
+      segments: [{ key: 'a', label: 'A', durationMs: 50 }, { key: 'b', label: 'B', durationMs: 150 }],
+      markers: [{ key: 'ttft', label: 'TTFT', offsetMs: 100 }],
+    }))
+    expect(compact.querySelectorAll('[data-test="lk-waterfall-segment"]')).toHaveLength(2)
+    expect(compact.querySelector('[data-test="lk-waterfall-marker"]')).not.toBeNull()
+
+    expect(mount(() => h(LkLatencyWaterfall, { segments: [] })).querySelector('[data-test="lk-waterfall-empty"]')).not.toBeNull()
+  })
+
+  it('renders LkTimelineStrip equal/time modes and LkSparkline area/single/empty states', async () => {
+    const hovered: Array<number | null> = []
+    const root = mount(() => h(LkTimelineStrip, {
+      items: [
+        { key: 'e1', start: 0, end: 30, tone: 'ok' },
+        { key: 'e2', start: 50, end: 80, tone: 'err', value: 10 },
+      ],
+      domainStart: 0,
+      domainEnd: 100,
+      onHover: (idx) => { hovered.push(idx) },
+    }))
+    expect(root.querySelector('[data-test="lk-timeline-strip"]')?.getAttribute('data-mode')).toBe('time')
+    const seg0 = root.querySelector('[data-test="lk-timeline-segment"]') as HTMLElement
+    seg0.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(hovered).toEqual([0])
+    expect(mount(() => h(LkTimelineStrip, { items: [] })).querySelector('[data-test="lk-timeline-empty"]')).not.toBeNull()
+
+    const spark = mount(() => h(LkSparkline, { values: [1, 4, 2, 6], showArea: true, showEndDot: true }))
+    expect(spark.querySelector('[data-test="lk-sparkline-line"]')).not.toBeNull()
+    expect(spark.querySelector('[data-test="lk-sparkline-area"]')).not.toBeNull()
+    expect(spark.querySelector('[data-test="lk-sparkline-dot"]')).not.toBeNull()
+
+    const single = mount(() => h(LkSparkline, { values: [9] }))
+    expect(single.querySelector('[data-test="lk-sparkline-dot"]')).not.toBeNull()
+    expect(mount(() => h(LkSparkline, { values: [] })).querySelector('[data-test="lk-sparkline-empty"]')).not.toBeNull()
+  })
+})
+
+describe('Truly DOM-less SSR safety', () => {
+  it('renders all 6 chart components via renderToString with window/document undefined', async () => {
+    const keys = ['window', 'document', 'navigator', 'HTMLElement', 'SVGElement', 'Element', 'Node', 'ResizeObserver'] as const
+    const saved = new Map<string, PropertyDescriptor | undefined>()
+    for (const key of keys) {
+      saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
+      try {
+        delete (globalThis as Record<string, unknown>)[key]
+      } catch {
+        Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: undefined })
+      }
+    }
+    try {
+      expect(typeof window).toBe('undefined')
+      expect(typeof document).toBe('undefined')
+
+      const App = defineComponent({
+        render: () => h('div', [
+          h(LkBubbleChart, {
+            items: [
+              { key: 'a', label: 'A', x: 10, y: 20, size: 100 },
+              { key: 'b', label: 'B', x: 25, y: 12, size: 50 },
+            ],
+            mode: 'quadrant',
+            xReference: 15,
+            yReference: 15,
+          }),
+          h(LkStackedBarChart, {
+            buckets: [{ key: '2026-09-12', label: '09/12', segments: { a: 5, b: 10 } }],
+            overlayLines: [{ key: 'r', label: 'R', axis: 'right', points: [0.5] }],
+          }),
+          h(LkAvailabilityBars, {
+            items: [{ key: '1', label: '10:00', ok: 9, total: 10 }],
+          }),
+          h(LkLatencyWaterfall, {
+            segments: [{ key: 'auth', label: 'Auth', durationMs: 120 }],
+            markers: [{ key: 'ttft', label: 'TTFT', offsetMs: 60 }],
+          }),
+          h(LkTimelineStrip, {
+            items: [{ key: 't1', tone: 'ok' }, { key: 't2', tone: 'warn' }],
+          }),
+          h(LkSparkline, { values: [1, 3, 2, 4], showArea: true }),
+        ]),
+      })
+
+      const html = await renderToString(createSSRApp(App))
+      for (const token of [
+        'lk-bubble-svg',
+        'lk-bar-svg',
+        'lk-avail-counts',
+        'lk-latency-waterfall',
+        'lk-timeline-strip',
+        'lk-sparkline-area',
+      ]) {
+        expect(html).toContain(token)
+      }
+      expect(html).toContain('(9/10)')
+    } finally {
+      for (const [key, desc] of saved) {
+        if (desc) Object.defineProperty(globalThis, key, desc)
+      }
+    }
+  })
+})

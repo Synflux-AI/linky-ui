@@ -86,9 +86,17 @@
       "types": "./dist/core/timeRange.d.ts",
       "default": "./dist/core/timeRange.js"
     },
+    "./core/charts": {
+      "types": "./dist/core/charts/index.d.ts",
+      "default": "./dist/core/charts/index.js"
+    },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "default": "./dist/vue/index.js"
+    },
+    "./vue/charts": {
+      "types": "./dist/vue/charts.d.ts",
+      "default": "./dist/vue/charts.js"
     },
     "./vue.css": "./dist/vue/vue.css",
     "./vue-neutral.css": "./dist/vue/vue-neutral.css"

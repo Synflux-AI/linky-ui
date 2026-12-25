@@ -298,6 +298,21 @@ describe('tokens CSS and JS sync', () => {
     expect(outsideHoverMedia).not.toContain('.lk-compare-switch:hover')
     expect(outsideHoverMedia).toContain('.lk-compare-switch:focus-visible:where(')
 
+    // Chart hover-only rules must also live inside @media (hover: hover)
+    const allHoverMedia = Array.from(primitivesCoreCss.matchAll(/@media\s*\(hover:\s*hover\)\s*\{([\s\S]*?)\n\}/g))
+    const allHoverBody = allHoverMedia.map((m) => m[1] ?? '').join('\n')
+    const outsideAllHover = allHoverMedia.reduce((acc, m) => acc.replace(m[0], ''), primitivesCoreCss)
+    for (const sel of [
+      '.lk-chart-bubble__action:hover:where(',
+      '.lk-chart-bubble__node:hover',
+      '.lk-chart-legend__item:hover:where(',
+      '.lk-chart-avail__bar:hover',
+      '.lk-chart-timeline__seg:hover',
+    ]) {
+      expect(allHoverBody).toContain(sel)
+    }
+    expect(outsideAllHover).not.toMatch(/\.lk-chart-[a-z0-9_-]*:hover\b/)
+
     const compareOptBlock = primitivesCoreCss.match(/\.lk-compare-switch__option\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(compareOptBlock).toContain('overflow: hidden')
     expect(compareOptBlock).toContain('text-overflow: ellipsis')
@@ -321,7 +336,9 @@ describe('tokens CSS and JS sync', () => {
 
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
       exports: Record<string, string | Record<string, string>>
+      dependencies?: Record<string, string>
     }
+    expect(pkg.dependencies).toBeUndefined()
     const missing: string[] = []
     for (const [subpath, target] of Object.entries(pkg.exports)) {
       const paths = typeof target === 'string' ? [target] : Object.values(target)
@@ -330,6 +347,32 @@ describe('tokens CSS and JS sync', () => {
       }
     }
     expect(missing).toEqual([])
+
+    // Built chart engines and pure-SVG chart components must stay brand-free with zero chart.js dependency
+    const chartDistFiles = [
+      ...readdirSync(join(distRoot, 'core', 'charts')).map((f) => join('core', 'charts', f)),
+      'vue/charts.js',
+      'vue/charts.d.ts',
+      'vue/_chartTooltip.js',
+      'vue/_chartTooltip.d.ts',
+      'vue/LkBubbleChart.js',
+      'vue/LkBubbleChart.d.ts',
+      'vue/LkStackedBarChart.js',
+      'vue/LkStackedBarChart.d.ts',
+      'vue/LkAvailabilityBars.js',
+      'vue/LkAvailabilityBars.d.ts',
+      'vue/LkLatencyWaterfall.js',
+      'vue/LkLatencyWaterfall.d.ts',
+      'vue/LkTimelineStrip.js',
+      'vue/LkTimelineStrip.d.ts',
+      'vue/LkSparkline.js',
+      'vue/LkSparkline.d.ts',
+    ]
+    for (const rel of chartDistFiles) {
+      const content = readFileSync(join(distRoot, rel), 'utf8')
+      expect(content).not.toMatch(BRAND_HEX_RE)
+      expect(content).not.toMatch(/['"]chart\.js(?:\/[^'"]*)?['"]/i)
+    }
   })
 
   it('enforces notice, version bar, and primitive class redlines', () => {
@@ -388,6 +431,17 @@ describe('tokens CSS and JS sync', () => {
       '.lk-menu__item--active',
       '.lk-menu__item--danger',
       '.lk-menu__divider',
+      '.lk-chart',
+      '.lk-chart-tooltip',
+      '.lk-chart-legend',
+      '.lk-chart-bubble__detail',
+      '.lk-chart-bubble__action',
+      '.lk-chart-bubble__node--dimmed',
+      '.lk-chart-bar__segment--dimmed',
+      '.lk-chart-avail__counts',
+      '.lk-chart-waterfall__track',
+      '.lk-chart-timeline__svg',
+      '.lk-chart-sparkline__svg',
     ]
     for (const cls of requiredClasses) {
       expect(primitivesCoreCss).toContain(cls)
