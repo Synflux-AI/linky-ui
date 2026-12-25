@@ -24,7 +24,7 @@ export interface ChartTooltipHandle {
   showAt: (anchor: PopoverRect, pin?: boolean) => void
   updateAnchor: (anchor: PopoverRect) => void
   reposition: () => void
-  close: () => void
+  close: (silent?: boolean) => void
 }
 
 /**
@@ -72,11 +72,11 @@ export function useChartTooltip(opts: ChartTooltipOptions): ChartTooltipHandle {
     }
   }
 
-  const close = () => {
+  const close = (silent = false) => {
     pinned.value = false
     open.value = false
     lastAnchor = null
-    opts.onDismiss()
+    if (!silent) opts.onDismiss()
   }
 
   const onKeydown = (e: Event) => {

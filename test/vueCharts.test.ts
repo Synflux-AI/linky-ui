@@ -315,6 +315,93 @@ describe('LkStackedBarChart', () => {
     await nextTick()
     expect(drawerOpen.value).toBe(false)
   })
+
+  it('keeps activeIndex intact when floatingTooltip is false or toggled off and emits clean hover-bucket nulls', async () => {
+    // 1. floatingTooltip: false — hover/focus keeps focus rect & dimming, exact hover events with no leading null.
+    const eventsOff: Array<[string | null, number | null]> = []
+    const rootOff = mount(() => h(LkStackedBarChart, {
+      buckets,
+      width: 520,
+      height: 200,
+      floatingTooltip: false,
+      'onHover-bucket': (key: string | null, idx: number | null) => { eventsOff.push([key, idx]) },
+    }))
+    const svgOff = rootOff.querySelector('[data-test="lk-bar-svg"]') as SVGElement
+    const col0Off = rootOff.querySelector('[data-test="lk-bar-column"][data-index="0"]') as HTMLElement
+    const col1Off = rootOff.querySelector('[data-test="lk-bar-column"][data-index="1"]') as HTMLElement
+    col0Off.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    expect(eventsOff).toEqual([['2026-09-12', 0]])
+    expect(rootOff.querySelector('.lk-chart-bar__focus')).not.toBeNull()
+    expect(col1Off.querySelector('.lk-chart-bar__segment')?.classList.contains('lk-chart-bar__segment--dimmed')).toBe(true)
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+
+    svgOff.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))
+    await nextTick()
+    expect(eventsOff).toEqual([['2026-09-12', 0], [null, null]])
+    expect(rootOff.querySelector('.lk-chart-bar__focus')).toBeNull()
+
+    col0Off.dispatchEvent(new Event('focus', { bubbles: false }))
+    await nextTick()
+    expect(eventsOff).toEqual([['2026-09-12', 0], [null, null], ['2026-09-12', 0]])
+    col0Off.dispatchEvent(new Event('blur', { bubbles: false }))
+    await nextTick()
+    expect(eventsOff).toEqual([['2026-09-12', 0], [null, null], ['2026-09-12', 0], [null, null]])
+
+    // 2. floatingTooltip: true — mouseleave & blur emit [null, null] cleanly exactly once.
+    const eventsOn: Array<[string | null, number | null]> = []
+    const rootOn = mount(() => h(LkStackedBarChart, {
+      buckets,
+      width: 520,
+      height: 200,
+      floatingTooltip: true,
+      'onHover-bucket': (key: string | null, idx: number | null) => { eventsOn.push([key, idx]) },
+    }))
+    const svgOn = rootOn.querySelector('[data-test="lk-bar-svg"]') as SVGElement
+    const col0On = rootOn.querySelector('[data-test="lk-bar-column"][data-index="0"]') as HTMLElement
+    const col1On = rootOn.querySelector('[data-test="lk-bar-column"][data-index="1"]') as HTMLElement
+    col0On.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    await nextTick()
+    svgOn.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    col1On.dispatchEvent(new Event('focus', { bubbles: false }))
+    await nextTick()
+    col1On.dispatchEvent(new Event('blur', { bubbles: false }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    expect(eventsOn).toEqual([['2026-09-12', 0], [null, null], ['2026-09-13', 1], [null, null]])
+
+    // 3. Toggling floatingTooltip true -> false closes tooltip & releases Escape without clearing activeIndex.
+    const drawerOpen = ref(true)
+    const floating = ref(true)
+    const eventsToggle: Array<[string | null, number | null]> = []
+    mount(() => h(LkDrawer, { open: drawerOpen.value, title: 'Toggle Tooltip Drawer', 'onUpdate:open': (v: boolean) => { drawerOpen.value = v } }, {
+      default: () => h(LkStackedBarChart, {
+        buckets,
+        width: 520,
+        height: 200,
+        floatingTooltip: floating.value,
+        'onHover-bucket': (key: string | null, idx: number | null) => { eventsToggle.push([key, idx]) },
+      }),
+    }))
+    await nextTick()
+    const drawerCol0 = document.body.querySelector('.lk-drawer [data-test="lk-bar-column"][data-index="0"]') as HTMLElement
+    drawerCol0.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).not.toBeNull()
+    expect(document.body.querySelector('.lk-drawer .lk-chart-bar__focus')).not.toBeNull()
+
+    floating.value = false
+    await nextTick()
+    expect(document.body.querySelector('[data-test="lk-bar-tooltip"]')).toBeNull()
+    expect(document.body.querySelector('.lk-drawer .lk-chart-bar__focus')).not.toBeNull()
+    expect(eventsToggle).toEqual([['2026-09-12', 0]])
+
+    dispatchKey(window, 'Escape')
+    await nextTick()
+    expect(drawerOpen.value).toBe(false)
+  })
 })
 
 describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline', () => {

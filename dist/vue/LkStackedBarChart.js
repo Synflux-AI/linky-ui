@@ -168,8 +168,13 @@ export const LkStackedBarChart = defineComponent({
         const clearHover = () => {
             if (tooltip.pinned.value)
                 return;
-            activeIndex.value = null;
-            tooltip.close();
+            if (tooltip.open.value) {
+                tooltip.close();
+            }
+            else if (activeIndex.value !== null) {
+                activeIndex.value = null;
+                emit('hover-bucket', null, null);
+            }
         };
         const onColumnClick = (index) => {
             const col = layout.value.columns[index];
@@ -223,15 +228,17 @@ export const LkStackedBarChart = defineComponent({
             })
                 .filter((item) => item !== null);
         });
-        // Close stale tooltip & clear activeIndex when buckets shrink or transition to empty/loading/error.
+        // Close stale tooltip & clear activeIndex when unavailable or out of range;
+        // toggling floatingTooltip off closes the tooltip silently without clearing activeIndex.
         watch(() => ({
-            disabled: !props.floatingTooltip || Boolean(props.error) || (props.loading && props.buckets.length === 0),
+            floating: props.floatingTooltip,
+            unavailable: Boolean(props.error) || (props.loading && props.buckets.length === 0),
             col: activeColumn.value,
             bkt: activeBucket.value,
-        }), ({ disabled, col, bkt }) => {
+        }), ({ floating, unavailable, col, bkt }) => {
             if (activeIndex.value === null && !tooltip.open.value)
                 return;
-            if (disabled || !col || !bkt || col.future) {
+            if (unavailable || !col || !bkt || col.future) {
                 if (tooltip.open.value) {
                     tooltip.close();
                 }
@@ -239,6 +246,10 @@ export const LkStackedBarChart = defineComponent({
                     activeIndex.value = null;
                     emit('hover-bucket', null, null);
                 }
+                return;
+            }
+            if (!floating && tooltip.open.value) {
+                tooltip.close(true);
             }
         }, { flush: 'sync' });
         return () => {

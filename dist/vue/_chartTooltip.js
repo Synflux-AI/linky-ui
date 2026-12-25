@@ -46,11 +46,12 @@ export function useChartTooltip(opts) {
             pointerEvents: pinned.value ? 'auto' : 'none',
         };
     };
-    const close = () => {
+    const close = (silent = false) => {
         pinned.value = false;
         open.value = false;
         lastAnchor = null;
-        opts.onDismiss();
+        if (!silent)
+            opts.onDismiss();
     };
     const onKeydown = (e) => {
         if (!open.value)
