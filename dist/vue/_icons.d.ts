@@ -6,4 +6,6 @@ export declare function renderCopyIcon(size?: number): VNode;
 export declare function renderCheckIcon(size?: number): VNode;
 export declare function renderChevronLeftIcon(size?: number): VNode;
 export declare function renderChevronRightIcon(size?: number): VNode;
+export declare function renderChevronDownIcon(size?: number): VNode;
+export declare function renderMoreHorizontalIcon(size?: number): VNode;
 export declare function renderSortIcon(direction: SortDirection, size?: number): VNode;

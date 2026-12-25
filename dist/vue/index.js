@@ -13,3 +13,5 @@ export { LkEmpty } from './LkEmpty.js';
 export { LkPagination } from './LkPagination.js';
 export { LkCopyButton } from './LkCopyButton.js';
 export { LkTableSortButton } from './LkTableSortButton.js';
+export { LkSelect } from './LkSelect.js';
+export { LkRowActionsMenu } from './LkRowActionsMenu.js';

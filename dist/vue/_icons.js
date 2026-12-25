@@ -34,6 +34,16 @@ export function renderChevronLeftIcon(size = 14) {
 export function renderChevronRightIcon(size = 14) {
     return iconSvg(size, [h('path', { d: 'M6 3.5L10.5 8 6 12.5' })]);
 }
+export function renderChevronDownIcon(size = 14) {
+    return iconSvg(size, [h('path', { d: 'M3.5 6L8 10.5 12.5 6' })]);
+}
+export function renderMoreHorizontalIcon(size = 14) {
+    return iconSvg(size, [
+        h('circle', { cx: 3.5, cy: 8, r: 0.5, fill: 'currentColor' }),
+        h('circle', { cx: 8, cy: 8, r: 0.5, fill: 'currentColor' }),
+        h('circle', { cx: 12.5, cy: 8, r: 0.5, fill: 'currentColor' }),
+    ]);
+}
 export function renderSortIcon(direction, size = 12) {
     if (direction === 'asc') {
         return iconSvg(size, [h('path', { d: 'M8 12.5v-9' }), h('path', { d: 'M4.5 7L8 3.5 11.5 7' })]);

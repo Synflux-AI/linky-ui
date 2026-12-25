@@ -164,12 +164,28 @@ describe('tokens CSS and JS sync', () => {
       '.lk-tabs__item',
       '.lk-sort-btn',
       '.lk-sort-btn--active',
+      '.lk-select',
+      '.lk-menu__item',
+      '.lk-menu__item--danger',
     ]) {
       expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled):not([aria-disabled='true']))`)
+    }
+    for (const sel of ['.lk-option', '.lk-option--selected']) {
+      expect(primitivesCss).toContain(`${sel}:hover:where(:not(.lk-option--disabled):not([aria-disabled='true']))`)
     }
     for (const sel of ['.lk-input', '.lk-version-bar__action', '.lk-version-bar__dismiss']) {
       expect(primitivesCss).toContain(`${sel}:hover:where(:not(:disabled))`)
     }
+
+    const menuActiveIdx = primitivesCss.search(/\.lk-menu__item--active:where/)
+    const menuDangerIdx = primitivesCss.search(/\.lk-menu__item--danger\s*\{/)
+    expect(menuDangerIdx).toBeGreaterThan(menuActiveIdx)
+    const menuDangerRest = primitivesCss.match(/\.lk-menu__item--danger\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(menuDangerRest).toContain('color: var(--lk-ink)')
+    expect(menuDangerRest).not.toContain('var(--lk-err)')
+    const menuDangerActive = primitivesCss.match(/\.lk-menu__item--danger:hover[^{]*\{([^}]*)\}/)?.[1] ?? ''
+    expect(menuDangerActive).toContain('background: var(--lk-err-soft)')
+    expect(menuDangerActive).toContain('color: var(--lk-err)')
 
     const iconIdx = primitivesCss.search(/\.lk-btn--icon\s*\{/)
     const dangerGhostIdx = primitivesCss.search(/\.lk-btn--danger-ghost\s*\{/)
@@ -226,9 +242,25 @@ describe('tokens CSS and JS sync', () => {
       '.lk-drawer',
       '.lk-drawer__title',
       '.lk-toast-stack',
+      '.lk-select',
+      '.lk-select--sm',
+      '.lk-select__label',
+      '.lk-select__placeholder',
+      '.lk-select__caret',
+      '.lk-popover',
+      '.lk-option',
+      '.lk-option--active',
+      '.lk-option--selected',
+      '.lk-option--disabled',
+      '.lk-menu',
+      '.lk-menu__item',
+      '.lk-menu__item--active',
+      '.lk-menu__item--danger',
+      '.lk-menu__divider',
     ]
     for (const cls of requiredClasses) {
       expect(primitivesCss).toContain(cls)
+      expect(PRIMITIVES_CSS).toContain(cls)
     }
 
     const baseToastIdx = primitivesCss.search(/\.lk-toast\s*\{/)
