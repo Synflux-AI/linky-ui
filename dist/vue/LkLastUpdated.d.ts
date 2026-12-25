@@ -7,6 +7,8 @@ export interface LkLastUpdatedProps {
     withSeconds?: boolean;
     relative?: boolean;
     nowMs?: number;
+    refreshMs?: number;
+    block?: boolean;
     showRefresh?: boolean;
     loading?: boolean;
     refreshLabel?: string;
@@ -35,6 +37,14 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
     nowMs: {
         type: NumberConstructor;
         default: undefined;
+    };
+    refreshMs: {
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
+    block: {
+        type: BooleanConstructor;
+        default: boolean;
     };
     showRefresh: {
         type: BooleanConstructor;
@@ -77,6 +87,14 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
         type: NumberConstructor;
         default: undefined;
     };
+    refreshMs: {
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
+    block: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     showRefresh: {
         type: BooleanConstructor;
         default: boolean;
@@ -98,13 +116,22 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
     withSeconds: boolean;
     relative: boolean;
     nowMs: number;
+    refreshMs: number | undefined;
+    block: boolean;
     showRefresh: boolean;
     loading: boolean;
     refreshLabel: string;
 }, SlotsType<{
+    default?: (props: {
+        empty: boolean;
+        formatted: string;
+        full: string;
+        iso: string;
+    }) => VNodeChild;
     value?: (props: {
         formatted: string;
         full: string;
+        iso: string;
     }) => VNodeChild;
     refresh?: () => VNodeChild;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

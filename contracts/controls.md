@@ -80,28 +80,29 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 
 ## active-filter-bar
 
-- **CSS primitives**: `.lk-filter-bar`, `.lk-filter-bar__prefix`, `.lk-filter-bar__chip`, `.lk-filter-bar__chip--brand`, `.lk-filter-bar__chip--danger`, `.lk-filter-bar__chip-label`, `.lk-filter-bar__chip-value`, `.lk-filter-bar__chip-remove`, `.lk-filter-bar__clear`, `.lk-filter-bar__footnote`
+- **CSS primitives**: `.lk-filter-bar`, `.lk-filter-bar__prefix`, `.lk-filter-bar__chip`, `.lk-filter-bar__chip--brand`, `.lk-filter-bar__chip--danger`, `.lk-filter-bar__chip-label`, `.lk-filter-bar__chip-value`, `.lk-filter-bar__chip-code`, `.lk-filter-bar__chip-remove`, `.lk-filter-bar__clear`, `.lk-filter-bar__footnote`
 - **Core modules**: `@linky/ui/core/lint`
-- **Optional Vue wrapper**: `LkActiveFilterBar`
+- **Optional Vue wrapper**: `LkActiveFilterBar` (`#chip`, `#value`, `item.code`)
 - **Invariants**:
   - Renders nothing when `items` is empty.
   - Chips are flat rectangular controls (`--lk-radius-control`, uniform 1px border) with zero status dot circles.
   - Negated filters default to `danger` tone with `排除` prefix; each remove button carries an explicit `aria-label`.
+  - Supports optional monospace `item.code` without forced native `title`, plus `#chip` and `#value` slots.
   - Clear-all button defaults to visible when `items.length > 1`.
 - **Redline rules**: `no-emoji`, `no-status-dot-pill`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
-- **Required test assertions**: Empty array renders null; brand and danger chip tones apply; remove emits item `key`; clear emits `clear`; zero dot-pills present.
+- **Required test assertions**: Empty array renders null; brand and danger chip tones apply; remove emits item `key`; clear emits `clear`; monospace `code` omits native `title`; `#chip` and `#value` slots render; zero dot-pills present.
 
 ## stat-card
 
-- **CSS primitives**: `.lk-stat-card`, `.lk-stat-card--dense`, `.lk-stat-card--embedded`, `.lk-stat-card__header`, `.lk-stat-card__label`, `.lk-stat-card__value-row`, `.lk-stat-card__value`, `.lk-stat-card__value--md`, `.lk-stat-card__delta`, `.lk-stat-card__subtext`, `.lk-stat-card__tone--neutral`, `.lk-stat-card__tone--ok`, `.lk-stat-card__tone--warn`, `.lk-stat-card__tone--err`
+- **CSS primitives**: `.lk-stat-card`, `.lk-stat-card--dense`, `.lk-stat-card--compact`, `.lk-stat-card--embedded`, `.lk-stat-card__header`, `.lk-stat-card__label`, `.lk-stat-card__value-row`, `.lk-stat-card__value-row--wrap`, `.lk-stat-card__value`, `.lk-stat-card__value--md`, `.lk-stat-card__value--wrap`, `.lk-stat-card__value-extra`, `.lk-stat-card__value-tip`, `.lk-stat-card__delta`, `.lk-stat-card__subtext`, `.lk-stat-card__meta`, `.lk-stat-card__meta--inline`, `.lk-stat-card__tone--neutral`, `.lk-stat-card__tone--ok`, `.lk-stat-card__tone--warn`, `.lk-stat-card__tone--err`
 - **Core modules**: `@linky/ui/core/fmt`
 - **Optional Vue wrapper**: `LkStatCard`
 - **Invariants**:
-  - Numeric values and deltas render with `font-variant-numeric: tabular-nums`.
+  - Numeric values and deltas render with `font-variant-numeric: tabular-nums` and configurable `--lk-stat-value-size` (`22px` default, `18px` compact).
   - Uniform 1px 4-side border on standalone cards (zero left-side thick accent borders); `embedded` removes card border/shadow/background.
-  - Supports `#tooltip`, `#action`, `#label`, `#value`, `#delta`, and `#subtext` slots without clipping (`min-width: 0` + ellipsis).
+  - Supports `dense`, `compact`, `wrapValue`, `inlineMeta`, and `#tooltip`, `#action`, `#label`, `#value`, `#value-extra`, `#value-tip`, `#delta`, `#subtext`, `#meta` slots.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
-- **Required test assertions**: Renders `dense`/`embedded` modifiers, tone classes, delta, and tooltip slot; SSR outputs `.lk-stat-card`.
+- **Required test assertions**: Renders `dense`/`compact`/`embedded`/`wrapValue`/`inlineMeta` modifiers, tone classes, delta, and tooltip/value-extra/value-tip/meta slots; SSR outputs `.lk-stat-card`.
 
 ## info-tip
 
@@ -109,36 +110,40 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 - **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
 - **Optional Vue wrapper**: `LkInfoTip`
 - **Invariants**:
-  - Trigger is `span[role="button"]` (not nested `<button>`) so placement inside `<label>` stays valid HTML and never hijacks form label clicks.
+  - Trigger is `span[role="button"]` (not nested `<button>`) so placement inside `<label>` stays valid HTML and never hijacks form label clicks; hover styling is gated under `@media (hover: hover)`.
+  - Ordered point lists explicitly declare `list-style: decimal` with subtle marker ink; panel sizing uses `measureNaturalHeight` to avoid stale `maxHeight` clamping.
+  - Shallow style equality and identical ref guards prevent recursive updates under stubbed `Teleport`.
   - Opens on click, hover (hover-capable pointers), Enter, or Space; positions via `computePopoverPosition` above active overlays (`getFloatingZIndex`).
   - Internal scroll events inside `.lk-info-tip__panel` MUST NOT trigger anchor repositioning.
   - `Escape` closes the tip, stops propagation so enclosing `LkDialog`/`LkDrawer` stays open, and restores focus to the trigger; `subscribeOverlayOpen` auto-dismisses when a new overlay opens.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
-- **Required test assertions**: Trigger is `SPAN[role="button"]` inside `<label>`; `points` renders `<ol><li>`; Escape isolates from `LkDialog` and restores focus; internal scroll does not call `getBoundingClientRect`; new overlay dismisses tip.
+- **Required test assertions**: Trigger is `SPAN[role="button"]` inside `<label>`; `points` renders `<ol><li>`; Escape isolates from `LkDialog` and restores focus; internal scroll does not call `getBoundingClientRect`; stubbed Teleport produces zero recursive update warnings; natural height avoids clamping; new overlay dismisses tip.
 
 ## refresh-button
 
-- **CSS primitives**: `.lk-btn`, `.lk-btn--sm`, `.lk-btn--icon`, `.lk-refresh-btn`, `.lk-icon--spin`
+- **CSS primitives**: `.lk-btn`, `.lk-btn--sm`, `.lk-btn--icon`, `.lk-refresh-btn`, `.lk-refresh-btn__label`, `.lk-icon--spin`
 - **Core modules**: `@linky/ui/core/lint`
 - **Optional Vue wrapper**: `LkRefreshButton`
 - **Invariants**:
   - Rectangular control border radius (`--lk-radius-control`, `6px`); NEVER `rounded-full` or pill-shaped.
   - Uses inline SVG icon with `.lk-icon--spin` while busy, sets `disabled` and `aria-busy="true"`, and guards against re-entrant clicks while an async `task` promise is pending.
+  - Wraps button text in `.lk-refresh-btn__label`, emits `busy-change` on busy transitions, and exposes `{ busy }` via `defineExpose`.
   - Always preserves an accessible `aria-label` (especially in `iconOnly` mode) and guards state updates after unmount.
 - **Redline rules**: `no-rounded-full-refresh`, `no-emoji`, `no-pure-black`, `no-brand-hex-leak`
-- **Required test assertions**: Pending `task` sets `disabled` + `aria-busy="true"` + `.lk-icon--spin` and ignores duplicate clicks; resolves cleanly back to enabled; rectangular radius.
+- **Required test assertions**: Pending `task` sets `disabled` + `aria-busy="true"` + `.lk-icon--spin`, emits `busy-change`, exposes `busy`, wraps label in `.lk-refresh-btn__label`, and ignores duplicate clicks; resolves cleanly back to enabled; rectangular radius.
 
 ## last-updated
 
-- **CSS primitives**: `.lk-last-updated`, `.lk-last-updated__label`, `.lk-last-updated__value`, `.lk-last-updated__empty`, `.lk-refresh-btn`
+- **CSS primitives**: `.lk-last-updated`, `.lk-last-updated--block`, `.lk-last-updated__label`, `.lk-last-updated__value`, `.lk-last-updated__empty`, `.lk-refresh-btn`
 - **Core modules**: `@linky/ui/core/time`
 - **Optional Vue wrapper**: `LkLastUpdated`
 - **Invariants**:
-  - Timestamps format in `Asia/Shanghai` (`+08:00`) using `tabular-nums`, exposing full formatted timestamp in `title` when `relative` mode is enabled.
+  - Timestamps format in `Asia/Shanghai` (`+08:00`) using semantic `<time datetime="...">` with `tabular-nums`, `--lk-ink-3` readable contrast, and full formatted timestamp in `title` when `relative` mode is enabled.
+  - Supports `block` modifier (`.lk-last-updated--block`), optional `#default` slot, and SSR-safe `refreshMs` relative-age interval cleaned up on unmount.
   - Empty, null, or invalid values render explicit `emptyText` (default `尚未采集`) instead of `NaN` or blank space.
   - Built-in optional refresh action delegates to `LkRefreshButton` (`iconOnly`, `size="sm"`, `variant="ghost"`).
 - **Redline rules**: `no-rounded-full-refresh`, `no-emoji`, `no-pure-black`, `no-brand-hex-leak`
-- **Required test assertions**: Relative age renders with exact UTC+8 `title`; null value renders `emptyText`; clicking embedded refresh emits `refresh`.
+- **Required test assertions**: Semantic `<time datetime>` renders with exact UTC+8 `title`; `refreshMs` updates relative age and clears on unmount; `block` modifier and `#default` slot render; null value renders `emptyText`; clicking embedded refresh emits `refresh`.
 
 ## async-overlay-dialog-drawer
 

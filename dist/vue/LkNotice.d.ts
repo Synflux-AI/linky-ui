@@ -1,5 +1,5 @@
 import { type PropType } from 'vue';
-export type LkNoticeTone = 'info' | 'warn' | 'alert' | 'err';
+export type LkNoticeTone = 'info' | 'ok' | 'warn' | 'alert' | 'err';
 export interface LkNoticeProps {
     tone?: LkNoticeTone;
     title?: string;

@@ -22,5 +22,7 @@ export interface PopoverPosition {
     placement: PopoverPlacement;
     maxHeight: number;
 }
+/** Measures a floating panel's natural unclipped height, accounting for vertical borders. */
+export declare function measureNaturalHeight(el: HTMLElement | null, fallback: number): number;
 /** Computes clamped floating panel coordinates with vertical auto-flip and maxHeight. */
 export declare function computePopoverPosition(anchor: PopoverRect, panel: PopoverSize, viewport: PopoverSize, options?: PopoverPositionOptions): PopoverPosition;

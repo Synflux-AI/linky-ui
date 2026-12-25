@@ -36,6 +36,7 @@ describe('Vue basic controls', () => {
       h(LkButton, { icon: true, variant: 'danger', 'aria-label': 'Remove' }, () => 'X'),
       h(LkButton, { variant: 'danger-ghost' }, () => 'Sign out'),
       h(LkButton, { icon: true, variant: 'danger-ghost', 'aria-label': 'Trash' }, () => 'T'),
+      h(LkButton, { variant: 'danger-quiet' }, () => 'Revoke'),
     ]))
     const btns = root.querySelectorAll('button')
     expect(btns[0]?.className).toContain('lk-btn--secondary')
@@ -62,17 +63,20 @@ describe('Vue basic controls', () => {
     expect(btns[9]?.className).toContain('lk-btn--danger-ghost')
     expect(btns[10]?.className).toContain('lk-btn--icon')
     expect(btns[10]?.className).toContain('lk-btn--danger-ghost')
+    expect(btns[11]?.className).toContain('lk-btn--danger-quiet')
   })
 
   it('renders LkBadge tones without status dots', () => {
     const root = mount(() => h('div', [
       h(LkBadge, null, () => 'Neutral'),
       h(LkBadge, { tone: 'ok' }, () => 'Healthy'),
+      h(LkBadge, { tone: 'outline' }, () => 'Draft'),
     ]))
     const badges = root.querySelectorAll('.lk-badge')
     expect(badges[0]?.className).toContain('lk-badge--neutral')
     expect(badges[1]?.className).toContain('lk-badge--ok')
     expect(badges[1]?.children.length).toBe(0)
+    expect(badges[2]?.className).toContain('lk-badge--outline')
   })
 
   it('handles LkInput v-model, null values, invalid state, and anti-autofill toggle', async () => {
@@ -142,11 +146,14 @@ describe('Vue basic controls', () => {
     const root = mount(() => h('div', [
       h(LkNotice, { tone: 'warn', title: 'Notice' }, () => 'Body text'),
       h(LkNotice, { tone: 'err' }, () => 'Error text'),
+      h(LkNotice, { tone: 'ok' }, () => 'Success text'),
     ]))
     const notices = root.querySelectorAll('.lk-notice')
     expect(notices[0]?.getAttribute('role')).toBe('status')
     expect(notices[0]?.querySelector('.lk-notice__title')?.textContent).toBe('Notice')
     expect(notices[1]?.getAttribute('role')).toBe('alert')
+    expect(notices[2]?.getAttribute('role')).toBe('status')
+    expect(notices[2]?.className).toContain('lk-notice--ok')
   })
 })
 
@@ -470,5 +477,154 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
     for (const token of ['lk-tabs__count', 'lk-empty__title', 'lk-pagination__actions', 'lk-btn', 'lk-sort-btn--active', '<svg']) {
       expect(html).toContain(token)
     }
+  })
+
+  it('supports v0.5.2 enhancements on LkTableSortButton, LkCopyButton, and LkPagination', async () => {
+    // LkTableSortButton: center, pill, #icon slot
+    const sortRoot = mount(() => h('div', [
+      h(LkTableSortButton, { label: 'Rate', direction: 'asc', align: 'center', pill: true }, {
+        icon: ({ direction }: { direction: SortDirection }) => h('span', { class: 'custom-sort-icon' }, direction ?? 'none'),
+      }),
+    ]))
+    const sortBtn = sortRoot.querySelector('button')!
+    expect(sortBtn.className).toContain('lk-sort-btn--center')
+    expect(sortBtn.className).toContain('lk-sort-btn--pill')
+    expect(sortBtn.className).toContain('lk-sort-btn--active')
+    expect(sortBtn.querySelector('.custom-sort-icon')?.textContent).toBe('asc')
+
+    // LkCopyButton: .is-copied, copied-change, exposed copied ref, #icon slot
+    const origClip = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const origExec = (document as { execCommand?: unknown }).execCommand
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => {} },
+    })
+    ;(document as { execCommand?: unknown }).execCommand = () => false
+    try {
+      const changes: boolean[] = []
+      const copyRef = ref<{ copied: boolean } | null>(null)
+      const copyRoot = mount(() => h('div', [
+        h(LkCopyButton, {
+          ref: copyRef,
+          text: 'secret',
+          label: '复制',
+          resetMs: 25,
+          onCopiedChange: (v: boolean) => changes.push(v),
+        }, {
+          icon: ({ copied }: { copied: boolean }) => h('span', { class: 'copy-icon-slot' }, copied ? 'OK' : 'CP'),
+        }),
+        h(LkCopyButton, { text: 'id', icon: true, resetMs: 25 }, {
+          icon: ({ copied }: { copied: boolean }) => h('span', { class: 'icon-only-slot' }, copied ? 'Y' : 'N'),
+        }),
+      ]))
+      const [btn, iconBtn] = Array.from(copyRoot.querySelectorAll('button')) as HTMLButtonElement[]
+      expect(btn?.className).toContain('lk-copy-btn')
+      expect(btn?.className).not.toContain('is-copied')
+      expect(btn?.querySelector('.copy-icon-slot')?.textContent).toBe('CP')
+      expect(iconBtn?.querySelector('.icon-only-slot')?.textContent).toBe('N')
+      expect(copyRef.value?.copied).toBe(false)
+
+      btn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(btn!.className).toContain('is-copied')
+      expect(btn!.querySelector('.copy-icon-slot')?.textContent).toBe('OK')
+      expect(copyRef.value?.copied).toBe(true)
+      expect(changes).toEqual([true])
+
+      await new Promise((r) => setTimeout(r, 35)); await nextTick()
+      expect(btn!.className).not.toContain('is-copied')
+      expect(copyRef.value?.copied).toBe(false)
+      expect(changes).toEqual([true, false])
+
+      iconBtn!.click(); await new Promise((r) => setTimeout(r, 5)); await nextTick()
+      expect(iconBtn!.querySelector('.icon-only-slot')?.textContent).toBe('Y')
+      expect(iconBtn!.className).toContain('is-copied')
+    } finally {
+      if (origClip) Object.defineProperty(navigator, 'clipboard', origClip)
+      else delete (navigator as { clipboard?: unknown }).clipboard
+      ;(document as { execCommand?: unknown }).execCommand = origExec
+    }
+
+    // LkPagination: optional total, hasNext, showJump, showPageSize, pageSizeOptions, labels, testIdPrefix
+    const page = ref(2)
+    const pageSize = ref(20)
+    const hasNext = ref(false)
+    const total = ref<number | undefined>(undefined)
+    const pageEvents: number[] = []
+    const sizeEvents: number[] = []
+    const pagerRoot = mount(() => h(LkPagination, {
+      page: page.value,
+      pageSize: pageSize.value,
+      total: total.value,
+      hasNext: hasNext.value,
+      showPageSize: true,
+      pageSizeOptions: [50, 10, 20, 20],
+      showJump: true,
+      prevLabel: '上一页',
+      nextLabel: '下一页',
+      testIdPrefix: 'logs-pager',
+      'onUpdate:page': (p: number) => { pageEvents.push(p); page.value = p },
+      'onUpdate:pageSize': (s: number) => { sizeEvents.push(s); pageSize.value = s },
+    }))
+    expect(pagerRoot.querySelector('[data-test="logs-pager"]')).not.toBeNull()
+    expect(pagerRoot.querySelector('[data-test="logs-pager-total"]')).toBeNull()
+    expect(pagerRoot.querySelector('[data-test="logs-pager-page"]')?.textContent).toBe('第 2 页')
+    const prevBtn = pagerRoot.querySelector('[data-test="logs-pager-prev"]') as HTMLButtonElement
+    const nextBtn = pagerRoot.querySelector('[data-test="logs-pager-next"]') as HTMLButtonElement
+    expect(prevBtn.textContent).toContain('上一页')
+    expect(prevBtn.disabled).toBe(false)
+    expect(nextBtn.textContent).toContain('下一页')
+    expect(nextBtn.disabled).toBe(true)
+
+    const sizeSelect = pagerRoot.querySelector('[data-test="logs-pager-page-size"]') as HTMLSelectElement
+    expect(Array.from(sizeSelect.options).map((o) => o.value)).toEqual(['10', '20', '50'])
+    sizeSelect.value = '50'
+    sizeSelect.dispatchEvent(new Event('change')); await nextTick()
+    expect(sizeEvents).toEqual([50])
+
+    total.value = 120; page.value = 1; await nextTick()
+    expect(pagerRoot.querySelector('[data-test="logs-pager-total"]')?.textContent).toBe('共 120 条')
+    expect(pagerRoot.querySelector('[data-test="logs-pager-page"]')?.textContent).toBe('第 1 / 3 页')
+    const jumpInput = pagerRoot.querySelector('[data-test="logs-pager-jump-input"]') as HTMLInputElement
+    const jumpBtn = pagerRoot.querySelector('[data-test="logs-pager-jump-btn"]') as HTMLButtonElement
+    jumpInput.value = 'abc'
+    jumpInput.dispatchEvent(new Event('input')); await nextTick()
+    jumpBtn.click(); await nextTick()
+    expect(pageEvents).toEqual([])
+    jumpInput.value = '99'
+    jumpInput.dispatchEvent(new Event('input')); await nextTick()
+    jumpInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await nextTick()
+    expect(pageEvents).toEqual([3])
+    expect(jumpInput.value).toBe('')
+    jumpInput.value = '0'
+    jumpInput.dispatchEvent(new Event('input')); await nextTick()
+    jumpBtn.click(); await nextTick()
+    expect(pageEvents).toEqual([3, 1])
+
+    const sizeLabelRoot = mount(() => h(LkPagination, { page: 1, pageSize: 25, total: 10, showPageSize: true }))
+    expect(sizeLabelRoot.querySelector('.lk-pagination__page-size')?.textContent).toBe('每页 25 条')
+
+    // Minor-1: SSR renders selected attribute on active page-size option
+    const ssrPagerHtml = await renderToString(createSSRApp(defineComponent({
+      render: () => h(LkPagination, { page: 1, pageSize: 20, total: 100, showPageSize: true, pageSizeOptions: [10, 20, 50] }),
+    })))
+    expect(ssrPagerHtml).toContain('<option value="20" selected>20 条/页</option>')
+    expect(ssrPagerHtml).toContain('<option value="10">10 条/页</option>')
+
+    // Minor-2: unknown-total single page disables jump; unsafe integer input is ignored
+    const singleUnknownRoot = mount(() => h(LkPagination, { page: 1, pageSize: 20, hasNext: false, showJump: true, testIdPrefix: 'u1' }))
+    expect((singleUnknownRoot.querySelector('[data-test="u1-jump-input"]') as HTMLInputElement).disabled).toBe(true)
+    expect((singleUnknownRoot.querySelector('[data-test="u1-jump-btn"]') as HTMLButtonElement).disabled).toBe(true)
+
+    const unsafeEvents: number[] = []
+    const unsafeRoot = mount(() => h(LkPagination, {
+      page: 1, pageSize: 20, hasNext: true, showJump: true, testIdPrefix: 'u2',
+      'onUpdate:page': (p: number) => unsafeEvents.push(p),
+    }))
+    const unsafeInput = unsafeRoot.querySelector('[data-test="u2-jump-input"]') as HTMLInputElement
+    const unsafeBtn = unsafeRoot.querySelector('[data-test="u2-jump-btn"]') as HTMLButtonElement
+    unsafeInput.value = '99999999999999999999'
+    unsafeInput.dispatchEvent(new Event('input')); await nextTick()
+    unsafeBtn.click(); await nextTick()
+    expect(unsafeEvents).toEqual([])
   })
 })

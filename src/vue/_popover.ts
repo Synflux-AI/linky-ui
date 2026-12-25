@@ -1,6 +1,6 @@
 import { onBeforeMount, onBeforeUnmount, ref, watch, type CSSProperties, type Ref } from 'vue'
 import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js'
-import { computePopoverPosition, type PopoverPlacement } from '../core/position.js'
+import { computePopoverPosition, measureNaturalHeight, type PopoverPlacement } from '../core/position.js'
 
 let popoverSeq = 0
 let activePopoverDismiss: (() => void) | null = null
@@ -71,6 +71,18 @@ function isInsideElement(el: HTMLElement | null, target: EventTarget | null, pat
   return typeof Node !== 'undefined' && target instanceof Node && el.contains(target)
 }
 
+export function areStylesEqual(a: CSSProperties, b: CSSProperties): boolean {
+  const recA = a as Record<string, unknown>
+  const recB = b as Record<string, unknown>
+  const keysA = Object.keys(recA)
+  const keysB = Object.keys(recB)
+  if (keysA.length !== keysB.length) return false
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(recB, key) || recA[key] !== recB[key]) return false
+  }
+  return true
+}
+
 export interface PopoverHandle {
   panelStyle: Ref<CSSProperties>
   updatePosition: () => void
@@ -91,19 +103,19 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
     const a = anchorEl.getBoundingClientRect()
     const p = panelEl.getBoundingClientRect()
     const panelWidth = Math.max(p.width || panelEl.offsetWidth || 0, opts.matchWidth ? a.width : 0)
-    const borderY = Math.max(0, panelEl.offsetHeight - panelEl.clientHeight)
-    const panelHeight = Math.max(p.height || panelEl.offsetHeight || 0, panelEl.scrollHeight ? panelEl.scrollHeight + borderY : 0)
+    const panelHeight = Math.max(p.height || 0, measureNaturalHeight(panelEl, 0))
     const pos = computePopoverPosition(
       { top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right },
       { width: panelWidth, height: panelHeight },
       { width: window.innerWidth, height: window.innerHeight },
       { placement: opts.placement(), offset: opts.offset, padding: opts.padding },
     )
-    panelStyle.value = {
+    const nextStyle: CSSProperties = {
       position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${pos.maxHeight}px`,
       zIndex: String(getFloatingZIndex()),
       ...(opts.matchWidth && a.width > 0 ? { minWidth: `${a.width}px` } : {}),
     }
+    if (!areStylesEqual(panelStyle.value, nextStyle)) panelStyle.value = nextStyle
   }
 
   const onKeydown = (e: Event) => {
@@ -133,7 +145,8 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
     }
     active = true
     activePopoverDismiss = dismiss
-    panelStyle.value = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) }
+    const initialStyle: CSSProperties = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) }
+    if (!areStylesEqual(panelStyle.value, initialStyle)) panelStyle.value = initialStyle
     ;(typeof window !== 'undefined' ? window : document).addEventListener('keydown', onKeydown, true)
     document.addEventListener('pointerdown', onPointerdown, true)
     if (typeof window !== 'undefined') {

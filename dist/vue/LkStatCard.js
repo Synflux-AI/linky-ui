@@ -11,7 +11,10 @@ export const LkStatCard = defineComponent({
         subtextTone: { type: String, default: undefined },
         size: { type: String, default: 'lg' },
         dense: { type: Boolean, default: false },
+        compact: { type: Boolean, default: false },
         embedded: { type: Boolean, default: false },
+        wrapValue: { type: Boolean, default: false },
+        inlineMeta: { type: Boolean, default: false },
     },
     slots: Object,
     setup(props, { slots }) {
@@ -19,6 +22,7 @@ export const LkStatCard = defineComponent({
             class: [
                 'lk-stat-card',
                 props.dense && 'lk-stat-card--dense',
+                props.compact && 'lk-stat-card--compact',
                 props.embedded && 'lk-stat-card--embedded',
             ],
         }, [
@@ -29,14 +33,26 @@ export const LkStatCard = defineComponent({
                 ]),
                 slots.action ? slots.action() : null,
             ]),
-            h('div', { class: 'lk-stat-card__value-row' }, [
+            h('div', {
+                class: [
+                    'lk-stat-card__value-row',
+                    props.wrapValue && 'lk-stat-card__value-row--wrap',
+                ],
+            }, [
                 h('span', {
                     class: [
                         'lk-stat-card__value',
                         props.size === 'md' && 'lk-stat-card__value--md',
+                        props.wrapValue && 'lk-stat-card__value--wrap',
                         `lk-stat-card__tone--${props.tone}`,
                     ],
                 }, slots.value ? [slots.value()] : String(props.value)),
+                slots['value-extra']
+                    ? h('span', { class: 'lk-stat-card__value-extra' }, [slots['value-extra']()])
+                    : null,
+                slots['value-tip']
+                    ? h('span', { class: 'lk-stat-card__value-tip' }, [slots['value-tip']()])
+                    : null,
                 slots.delta || props.delta !== undefined
                     ? h('span', {
                         class: ['lk-stat-card__delta', `lk-stat-card__tone--${props.deltaTone}`],
@@ -50,6 +66,14 @@ export const LkStatCard = defineComponent({
                         props.subtextTone ? `lk-stat-card__tone--${props.subtextTone}` : undefined,
                     ],
                 }, slots.subtext ? [slots.subtext()] : props.subtext)
+                : null,
+            slots.meta
+                ? h('div', {
+                    class: [
+                        'lk-stat-card__meta',
+                        props.inlineMeta && 'lk-stat-card__meta--inline',
+                    ],
+                }, [slots.meta()])
                 : null,
         ]);
     },

@@ -72,4 +72,52 @@ describe('createToastStore', () => {
     expect(store.getItems()).toHaveLength(5)
     expect(timers.delays).toEqual([1000, 2_147_483_647, 100, 100])
   })
+
+  it('rejects blank messages, supports show alias, dedupeKey in-place updates, and per-tone durations', () => {
+    const timers = fakeTimers()
+    let tick = 10
+    const store = createToastStore({
+      defaultDurationMs: 2000,
+      durations: { ok: 1500, err: 5000, warn: 0 },
+      maxItems: 2,
+      now: () => tick,
+      ...timers,
+    })
+    const events: string[] = []
+    store.subscribe((list) => events.push(list.map((i) => `${i.id}:${i.tone}:${i.message}`).join('|')))
+
+    expect(store.push('')).toBe('')
+    expect(store.push('   \n\t  ')).toBe('')
+    expect(store.show({ message: '   ', tone: 'err' })).toBe('')
+    expect(store.ok('')).toBe('')
+    expect(store.getItems()).toEqual([])
+    expect(timers.active.size).toBe(0)
+    expect(events).toEqual([])
+
+    const firstId = store.show({ message: 'Saving', tone: 'info', dedupeKey: 'save' })
+    const secondId = store.warn('Sticky warn')
+    expect(timers.delays).toEqual([2000])
+    expect(store.getItems().map((i) => i.durationMs)).toEqual([2000, 0])
+
+    tick = 25
+    const updatedId = store.ok('Saved', { dedupeKey: 'save' })
+    expect(updatedId).toBe(firstId)
+    expect(store.getItems().map((i) => [i.id, i.tone, i.message, i.durationMs, i.createdAt, i.dedupeKey])).toEqual([
+      [firstId, 'ok', 'Saved', 1500, 25, 'save'],
+      [secondId, 'warn', 'Sticky warn', 0, 10, undefined],
+    ])
+    expect(timers.cleared).toHaveLength(1)
+    expect(timers.delays).toEqual([2000, 1500])
+
+    tick = 30
+    const errId = store.push({ message: 'Save failed', tone: 'err', dedupeKey: 'save' })
+    expect(errId).toBe(firstId)
+    expect(store.getItems()[0]?.durationMs).toBe(5000)
+    expect(timers.cleared).toHaveLength(2)
+
+    const overrideId = store.err('Override', 900)
+    expect(overrideId).not.toBe(firstId)
+    expect(store.getItems().map((i) => i.id)).toEqual([secondId, overrideId])
+    expect(store.getItems()[1]?.durationMs).toBe(900)
+  })
 })

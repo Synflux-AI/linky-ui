@@ -24,6 +24,7 @@ export interface PopoverOptions {
     padding?: number;
     onClose: (reason: PopoverCloseReason) => void;
 }
+export declare function areStylesEqual(a: CSSProperties, b: CSSProperties): boolean;
 export interface PopoverHandle {
     panelStyle: Ref<CSSProperties>;
     updatePosition: () => void;

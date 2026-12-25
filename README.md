@@ -10,7 +10,7 @@ Agent-Native, framework-agnostic design tokens, CSS primitives, pure TypeScript 
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.0
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.2
 ```
 
 ## Usage
@@ -184,8 +184,8 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/fmt` | `formatMoney`, `formatCostDetail`, `formatCostShort`, `formatTokens`, `formatCountShort`, `cacheRatePct` |
 | `@linky/ui/core/no-emoji` | `EMOJI_REGEX`, `DISALLOWED_UI_GLYPH_REGEX`, `findDisallowedEmoji` |
 | `@linky/ui/core/lint` | `ALL_UI_LINT_RULES`, `lintUiSource`, `lintUiFiles`, `formatUiLintReport` |
-| `@linky/ui/core/toast` | `createToastStore` |
-| `@linky/ui/core/position` | `computePopoverPosition` |
+| `@linky/ui/core/toast` | `createToastStore` (`show`, blank guard, `dedupeKey`, per-tone `durations`) |
+| `@linky/ui/core/position` | `computePopoverPosition`, `measureNaturalHeight` |
 | `@linky/ui/core/sort` | `cycleSortState`, `getSortDirection` |
 | `@linky/ui/core/clipboard` | `copyText` |
 | `@linky/ui/core/compare-switch` | `estimateComparisonOptionWidthRem`, `computeComparisonGeometry`, `nextComparisonValue`, `resolveComparisonClick`, `isElementHoverExpanded` |
@@ -198,17 +198,17 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 
 | Component | Purpose | Notable props / slots / typing |
 | --- | --- | --- |
-| `LkButton` | Compact action button | `variant` (`primary`, `secondary`, `ghost`, `danger`, `danger-ghost`), `size`, `icon`, `loading`, `disabled`, `type` |
-| `LkBadge` | Flat status/category label | `tone` (`brand`, `neutral`, `ok`, `warn`, `err`); zero status dots |
+| `LkButton` | Compact action button | `variant` (`primary`, `secondary`, `ghost`, `danger`, `danger-ghost`, `danger-quiet`), `size`, `icon`, `loading`, `disabled`, `type` |
+| `LkBadge` | Flat status/category label | `tone` (`brand`, `neutral`, `outline`, `ok`, `warn`, `err`); zero status dots |
 | `LkInput` | Text/number input with anti-autofill | `v-model`, `type`, `placeholder`, `invalid`, `disabled`, `autocomplete` |
 | `LkSwitch` | Boolean toggle switch | `v-model`, `label`, `disabled` |
 | `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `asTabs`, `mobileFill`, item `dividerBefore`/`testId`/`attrs`, `#option` |
-| `LkNotice` | Inline alert/status banner | `tone` (`info`, `warn`, `alert`, `err`), `title`, `#default` |
+| `LkNotice` | Inline alert/status banner | `tone` (`info`, `ok`, `warn`, `alert`, `err`), `title`, `#default` |
 | `LkTabs` | Underline tablist with roving focus | Generic `modelValue`/`items` (`T extends string \| number`), `ariaLabel`, item `count`/`dividerBefore`/`testId`, `#option`, `#after`, mobile `overflow-y: hidden` |
 | `LkEmpty` | Centered empty state | `title`, `description`, `dashed`, `#icon`, `#default`, `#action` |
-| `LkPagination` | Compact pager | `v-model:page`, `pageSize`, `total`, `showTotal` |
-| `LkCopyButton` | Clipboard copy button with auto-reset | `text`, `label`, `copiedLabel`, `resetMs`, `icon`, `#default`, `#copied`, `@copied`, `@error` |
-| `LkTableSortButton` | Sortable table column header button | `label`, `direction`, `align` (`left`, `right`), `disabled` |
+| `LkPagination` | Compact pager | `v-model:page`, `pageSize`, optional `total`/`hasNext`, `showTotal`, `showPageSize`, `pageSizeOptions`, `showJump`, `prevLabel`/`nextLabel`, `testIdPrefix`, `@update:pageSize` |
+| `LkCopyButton` | Clipboard copy button with auto-reset | `text`, `label`, `copiedLabel`, `resetMs`, `icon`, `.is-copied` state, `#default`, `#copied`, `#icon`, `@copied`, `@copied-change`, `@error`, exposed `{ copied }` |
+| `LkTableSortButton` | Sortable table column header button | `label`, `direction`, `align` (`left`, `center`, `right`), `pill`, `disabled`, `#icon` |
 | `LkSelect` | Teleported combobox dropdown | Generic `modelValue`/`options` (`T extends string`), `block`, `size`, `placement`, `teleportTo`; single-root `.lk-select-host` (`class`/`style` on root, other attrs on `<button>`) |
 | `LkRowActionsMenu` | Row overflow action menu | `items` (`danger`, `disabled`, `dividerBefore`), `label`, `size`, `placement`, `teleportTo`, `#trigger`, `@select`; single-root `.lk-row-actions-host` |
 | `LkDialog` | Modal dialog with overlay stack | `v-model:open`, `title`, `width`, `busy` (close-lock), `closeOnBackdrop`, `closeOnEsc`, `showClose`, `#header`, `#default`, `#footer` |
@@ -220,11 +220,11 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `LkTimeRangeSegmented` | Compact responsive range bar | Wraps `LkSegmented` with compact padding, `mobileFill`, `asTabs`, `plain`, `#option` |
 | `LkDateRangePopover` | Custom UTC+8 date range popover | Calendar grid, optional quick `presets`, `maxDays`/`minDate`/`maxDate`/`allowFuture`, Esc/outside isolation, `#trigger`, `@apply`, `@cancel` |
 | `LkRangePageHeader` | Page header with aligned controls | `title`, `subtitle`, `timezone`, `headingTag`, `#title`, `#subtitle`, `#controls`, `#default` |
-| `LkActiveFilterBar` | Removable active filter chips | `items` (flat neutral/brand/danger chips, zero dot-pills), `prefixLabel`, `clearLabel`, `@remove`, `@clear`, `#default` |
-| `LkStatCard` | Flat compact KPI stat card | `label`, `value` (`tabular-nums`), `delta`, `subtext`, `tone`/`deltaTone`/`subtextTone`, `size`, `dense`, `embedded`, slots |
-| `LkInfoTip` | Accessible hover/focus/click info popover | `label`, `text`, `points`, `placement`, `teleportTo`, `span[role="button"]` trigger safe inside `<label>`, Esc isolation |
-| `LkRefreshButton` | Rectangular refresh button | `loading`, `task`, `label`, `iconOnly`, `size`, `variant`, spinning inline SVG, never `rounded-full` |
-| `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value`, `label`, `emptyText`, `withSeconds`, `relative`, `showRefresh`, `loading`, `#value`, `#refresh`, `@refresh` |
+| `LkActiveFilterBar` | Removable active filter chips | `items` (flat neutral/brand/danger chips, optional monospace `code`, zero dot-pills), `prefixLabel`, `clearLabel`, `@remove`, `@clear`, `#chip`, `#value`, `#default` |
+| `LkStatCard` | Flat compact KPI stat card | `label`, `value` (`tabular-nums`, `--lk-stat-value-size`), `delta`, `subtext`, `tone`/`deltaTone`/`subtextTone`, `size`, `dense`, `compact`, `embedded`, `wrapValue`, `inlineMeta`, `#value-extra`, `#value-tip`, `#meta` |
+| `LkInfoTip` | Accessible hover/focus/click info popover | `label`, `text`, `points`, `placement`, `teleportTo`, `span[role="button"]` trigger safe inside `<label>`, Esc isolation, ordered list numbering, stubbed-Teleport guard |
+| `LkRefreshButton` | Rectangular refresh button | `loading`, `task`, `label` (wrapped in `.lk-refresh-btn__label`), `iconOnly`, `size`, `variant`, spinning inline SVG, `@busy-change`, exposed `{ busy }`, never `rounded-full` |
+| `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value` (semantic `<time datetime>`), `label`, `emptyText`, `withSeconds`, `relative`, `refreshMs`, `block`, `showRefresh`, `loading`, `#default`, `#value`, `#refresh`, `@refresh` |
 | `LkBubbleChart` | Pure-SVG bubble & quadrant chart | Click/Enter/Space ONLY opens/toggles detail (`@focus`); explicit `仅看` / `排除` / `恢复` buttons emit `@filter` (`include` / `exclude` / `clear`) keeping remaining bubbles visible; `#detail`, `#tooltip`, `#legend`, `#empty`, `#loading`, `#error` |
 | `LkStackedBarChart` | Pure-SVG stacked bar + overlay trend lines | Responsive `viewBox`, left/right overlay axes, legend hover highlight & click mute/`恢复全部`, floating tooltip (`computePopoverPosition`, internal scroll ignored, Esc isolated) |
 | `LkAvailabilityBars` | Compact availability status bar strip | Equal-width bars with pending dashed state, summary preserving explicit `ok/total` counts, hover/focus tooltip, keyboard navigation |

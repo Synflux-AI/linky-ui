@@ -4,6 +4,7 @@ export interface LkActiveFilterItem {
     key: string;
     label: string;
     value: string | readonly string[];
+    code?: string;
     negated?: boolean;
     note?: string;
     tone?: LkActiveFilterTone;
@@ -62,4 +63,15 @@ export declare const LkActiveFilterBar: import("vue").DefineComponent<import("vu
     showClear: boolean | undefined;
 }, SlotsType<{
     default?: () => VNodeChild;
+    chip?: (props: {
+        item: LkActiveFilterItem;
+        displayLabel: string;
+        valueText: string;
+        tone: LkActiveFilterTone;
+        remove: () => void;
+    }) => VNodeChild;
+    value?: (props: {
+        item: LkActiveFilterItem;
+        text: string;
+    }) => VNodeChild;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

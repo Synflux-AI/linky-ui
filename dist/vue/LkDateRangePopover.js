@@ -49,7 +49,11 @@ export const LkDateRangePopover = defineComponent({
         const triggerRef = ref(null);
         const panelRef = ref(null);
         const setTriggerRef = (el) => { triggerRef.value = resolveElement(el); };
-        const setPanelRef = (el) => { panelRef.value = resolveElement(el); };
+        const setPanelRef = (el) => {
+            const resolved = resolveElement(el);
+            if (resolved !== panelRef.value)
+                panelRef.value = resolved;
+        };
         const activeSlot = ref('start');
         const draft = reactive({ start: '', end: '' });
         const activePreset = ref('');

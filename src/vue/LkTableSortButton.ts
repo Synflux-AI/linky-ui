@@ -1,13 +1,14 @@
-import { defineComponent, h, mergeProps, type PropType } from 'vue'
+import { defineComponent, h, mergeProps, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import type { SortDirection } from '../core/sort.js'
 import { renderSortIcon } from './_icons.js'
 
-export type LkTableSortAlign = 'left' | 'right'
+export type LkTableSortAlign = 'left' | 'center' | 'right'
 
 export interface LkTableSortButtonProps {
   label?: string
   direction: SortDirection
   align?: LkTableSortAlign
+  pill?: boolean
   disabled?: boolean
 }
 
@@ -18,9 +19,14 @@ export const LkTableSortButton = defineComponent({
     label: { type: String, default: undefined },
     direction: { type: null as unknown as PropType<SortDirection>, default: null },
     align: { type: String as PropType<LkTableSortAlign>, default: 'left' },
+    pill: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
   },
   emits: { click: (_event: MouseEvent) => true },
+  slots: Object as SlotsType<{
+    default?: () => VNodeChild
+    icon?: (props: { direction: SortDirection }) => VNodeChild
+  }>,
   setup(props, { attrs, emit, slots }) {
     return () => {
       const stateText = props.direction === 'asc'
@@ -43,12 +49,14 @@ export const LkTableSortButton = defineComponent({
         class: [
           'lk-sort-btn',
           props.direction !== null && 'lk-sort-btn--active',
+          props.align === 'center' && 'lk-sort-btn--center',
           props.align === 'right' && 'lk-sort-btn--right',
+          props.pill && 'lk-sort-btn--pill',
         ],
         onClick: (e: MouseEvent) => { if (!props.disabled) emit('click', e) },
       }), [
         slots.default ? slots.default() : (props.label ?? null),
-        renderSortIcon(props.direction, 12),
+        slots.icon ? slots.icon({ direction: props.direction }) : renderSortIcon(props.direction, 12),
       ])
     }
   },

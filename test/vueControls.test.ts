@@ -2,7 +2,7 @@ import { cleanupDom, mountEl } from './_dom.js'
 import { afterEach, describe, expect, it } from 'bun:test'
 import { getOverlayStackDepth, pushOverlay } from '../src/core/overlayStack.js'
 
-const { createApp, createSSRApp, defineComponent, h, nextTick, ref } = await import('vue')
+const { Teleport, createApp, createSSRApp, defineComponent, h, nextTick, ref, transformVNodeArgs } = await import('vue')
 const { renderToString } = await import('vue/server-renderer')
 const {
   LkActiveFilterBar,
@@ -455,5 +455,236 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
     await nextTick()
     expect(document.body.querySelector('[data-test="info-tip-content"]')).toBeNull()
     expect(document.activeElement).toBe(tipTrigger)
+  })
+
+  it('prevents recursive updates under stubbed Teleport and uses natural height for LkInfoTip', async () => {
+    const warnings: string[] = []
+    const origWarn = console.warn
+    const origError = console.error
+    const errors: string[] = []
+    console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(' ')) }
+    console.error = (...args: unknown[]) => { errors.push(args.map(String).join(' ')) }
+    const TeleportStub = defineComponent({
+      name: 'TeleportStub',
+      props: { to: { type: String, default: 'body' } },
+      setup(_props, { slots }) {
+        return () => h('div', { 'data-teleport-stub': 'true' }, slots.default?.())
+      },
+    })
+    transformVNodeArgs((args) => {
+      if (args[0] === Teleport) return [TeleportStub, args[1], args[2]]
+      return args
+    })
+    const origH = Object.getOwnPropertyDescriptor(window, 'innerHeight')
+    const origW = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 300 })
+    try {
+      const root = mount(() => h(LkInfoTip, { label: '说明', placement: 'bottom-start', points: ['一', '二'] }))
+      const trigger = root.querySelector('[data-test="info-tip"]') as HTMLElement
+      trigger.getBoundingClientRect = () => ({
+        top: 180, left: 40, width: 18, height: 18, bottom: 198, right: 58, x: 40, y: 180, toJSON: () => ({}),
+      })
+      trigger.click()
+      await nextTick()
+      await nextTick()
+      const panel = root.querySelector('[data-teleport-stub] [data-test="info-tip-content"]') as HTMLElement
+      expect(panel).not.toBeNull()
+      expect(panel.querySelectorAll('ol li').length).toBe(2)
+
+      // Natural height 220 + 2px border (222) exceeds space below (90) and flips above anchor (space above 160).
+      panel.getBoundingClientRect = () => ({
+        top: 0, left: 0, width: 200, height: 80, bottom: 80, right: 200, x: 0, y: 0, toJSON: () => ({}),
+      })
+      for (const [k, v] of [['offsetHeight', 80], ['clientHeight', 78], ['scrollHeight', 220]] as const) {
+        Object.defineProperty(panel, k, { configurable: true, value: v })
+      }
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+      expect(panel.style.maxHeight).toBe('160px')
+      expect(panel.style.top).toBe('12px')
+
+      trigger.click()
+      await nextTick()
+      expect(root.querySelector('[data-test="info-tip-content"]')).toBeNull()
+      expect(warnings.filter((w) => w.includes('Maximum recursive updates'))).toEqual([])
+      expect(errors.filter((e) => e.includes('Maximum recursive updates'))).toEqual([])
+    } finally {
+      transformVNodeArgs()
+      if (origH) Object.defineProperty(window, 'innerHeight', origH)
+      if (origW) Object.defineProperty(window, 'innerWidth', origW)
+      console.warn = origWarn
+      console.error = origError
+    }
+  })
+
+  it('supports v0.5.2 enhancements on LkStatCard, LkRefreshButton, LkActiveFilterBar, and LkLastUpdated', async () => {
+    // LkStatCard: value-extra, value-tip, meta, inlineMeta, wrapValue, compact
+    const statRoot = mount(() => h(LkStatCard, {
+      label: '延迟',
+      value: '128ms',
+      compact: true,
+      wrapValue: true,
+      inlineMeta: true,
+    }, {
+      'value-extra': () => h('span', { class: 'extra-unit' }, 'P95'),
+      'value-tip': () => h('span', { class: 'tip-icon' }, 'i'),
+      meta: () => [h('span', 'Line 1'), h('span', 'Line 2')],
+    }))
+    const card = statRoot.querySelector('.lk-stat-card')!
+    expect(card.className).toContain('lk-stat-card--compact')
+    expect(card.querySelector('.lk-stat-card__value-row')?.className).toContain('lk-stat-card__value-row--wrap')
+    expect(card.querySelector('.lk-stat-card__value')?.className).toContain('lk-stat-card__value--wrap')
+    expect(card.querySelector('.lk-stat-card__value-extra .extra-unit')?.textContent).toBe('P95')
+    expect(card.querySelector('.lk-stat-card__value-tip .tip-icon')?.textContent).toBe('i')
+    expect(card.querySelector('.lk-stat-card__meta')?.className).toContain('lk-stat-card__meta--inline')
+    expect(card.querySelectorAll('.lk-stat-card__meta span').length).toBe(2)
+
+    // LkRefreshButton: .lk-refresh-btn__label, busy-change, exposed busy
+    const loading = ref(false)
+    const busyEvents: boolean[] = []
+    const refreshRef = ref<{ busy: boolean } | null>(null)
+    let resolveTask!: () => void
+    const refreshRoot = mount(() => h(LkRefreshButton, {
+      ref: refreshRef,
+      loading: loading.value,
+      label: '立即刷新',
+      task: () => new Promise<void>((r) => { resolveTask = r }),
+      onBusyChange: (b: boolean) => busyEvents.push(b),
+    }))
+    expect(refreshRoot.querySelector('.lk-refresh-btn__label')?.textContent).toBe('立即刷新')
+    expect(refreshRef.value?.busy).toBe(false)
+    ;(refreshRoot.querySelector('button') as HTMLButtonElement).click(); await nextTick()
+    expect(refreshRef.value?.busy).toBe(true)
+    expect(busyEvents).toEqual([true])
+    resolveTask(); await Promise.resolve(); await nextTick()
+    expect(refreshRef.value?.busy).toBe(false)
+    expect(busyEvents).toEqual([true, false])
+    loading.value = true; await nextTick()
+    expect(busyEvents).toEqual([true, false, true])
+    loading.value = false; await nextTick()
+    expect(busyEvents).toEqual([true, false, true, false])
+
+    // LkActiveFilterBar: #chip, #value, monospace code without native title
+    const filterRoot = mount(() => h(LkActiveFilterBar, {
+      items: [
+        { key: 'model', label: '模型', value: 'Claude', code: 'claude-3-7' },
+        { key: 'custom', label: '自定义', value: 'x' },
+      ],
+    }, {
+      value: ({ text }: { text: string }) => h('strong', { class: 'custom-val' }, text),
+    }))
+    const codeEl = filterRoot.querySelector('.lk-filter-bar__chip-code') as HTMLElement
+    expect(codeEl.tagName).toBe('CODE')
+    expect(codeEl.textContent).toBe('claude-3-7')
+    expect(codeEl.getAttribute('title')).toBeNull()
+    expect(filterRoot.querySelector('.custom-val')?.textContent).toBe('Claude')
+
+    const chipRoot = mount(() => h(LkActiveFilterBar, {
+      items: [{ key: 'k', label: '标签', value: 'v', tone: 'brand' as const }],
+    }, {
+      chip: ({ displayLabel, valueText, remove }: { displayLabel: string; valueText: string; remove: () => void }) =>
+        h('button', { type: 'button', class: 'custom-chip', onClick: remove }, `${displayLabel}=${valueText}`),
+    }))
+    expect(chipRoot.querySelector('.custom-chip')?.textContent).toBe('标签=v')
+
+    // Minor-4: multi-node unkeyed #chip slot wrapped in keyed Fragment handles reorder/removal cleanly
+    const multiItems = ref([
+      { key: 'a', label: 'A', value: '1' },
+      { key: 'b', label: 'B', value: '2' },
+    ])
+    const chipWarnings: string[] = []
+    const origWarn2 = console.warn
+    console.warn = (...args: unknown[]) => { chipWarnings.push(args.map(String).join(' ')) }
+    try {
+      const multiRoot = mount(() => h(LkActiveFilterBar, { items: multiItems.value }, {
+        chip: ({ displayLabel, valueText, remove }: { displayLabel: string; valueText: string; remove: () => void }) => [
+          h('span', { class: 'multi-label' }, `${displayLabel}:${valueText}`),
+          h('button', { type: 'button', class: 'multi-rm', onClick: remove }, 'x'),
+        ],
+      }))
+      expect(multiRoot.querySelectorAll('.multi-label').length).toBe(2)
+      multiItems.value = [multiItems.value[1]!, multiItems.value[0]!]; await nextTick()
+      expect(Array.from(multiRoot.querySelectorAll('.multi-label')).map((el) => el.textContent)).toEqual(['B:2', 'A:1'])
+      multiItems.value = [multiItems.value[0]!]; await nextTick()
+      expect(Array.from(multiRoot.querySelectorAll('.multi-label')).map((el) => el.textContent)).toEqual(['B:2'])
+      expect(chipWarnings).toEqual([])
+    } finally {
+      console.warn = origWarn2
+    }
+
+    // LkLastUpdated: <time datetime>, block, #default, refreshMs polling & unmount cleanup
+    const iso = '2026-05-15T03:55:00.000Z'
+    const lastRoot = mount(() => h(LkLastUpdated, {
+      value: iso,
+      nowMs: FIXED_NOW_MS,
+      relative: true,
+      block: true,
+    }, {
+      default: ({ formatted }: { formatted: string }) => h('span', { class: 'extra-slot' }, `[${formatted}]`),
+    }))
+    const lastEl = lastRoot.querySelector('.lk-last-updated')!
+    expect(lastEl.className).toContain('lk-last-updated--block')
+    const timeEl = lastEl.querySelector('time.lk-last-updated__value')!
+    expect(timeEl.getAttribute('datetime')).toBe(iso)
+    expect(timeEl.getAttribute('title')).toBe('2026-05-15 11:55')
+    expect(lastEl.querySelector('.extra-slot')?.textContent).toBe('[5 分钟前]')
+
+    const origSetInterval = globalThis.setInterval
+    const origClearInterval = globalThis.clearInterval
+    let tickFn: (() => void) | null = null
+    let clearedCount = 0
+    const recordedDelays: Array<number | undefined> = []
+    const origNow = Date.now
+    let fakeNow = FIXED_NOW_MS
+    Date.now = () => fakeNow
+    globalThis.setInterval = ((fn: TimerHandler, ms?: number) => {
+      tickFn = fn as () => void
+      recordedDelays.push(ms)
+      return 999 as unknown as ReturnType<typeof setInterval>
+    }) as unknown as typeof globalThis.setInterval
+    globalThis.clearInterval = ((id: ReturnType<typeof setInterval>) => {
+      if ((id as unknown) === 999) {
+        clearedCount += 1
+        tickFn = null
+      }
+    }) as unknown as typeof globalThis.clearInterval
+    try {
+      const pollEl = mountEl()
+      const pollApp = createApp({
+        render: () => h(LkLastUpdated, {
+          value: FIXED_NOW_MS - 30_000,
+          relative: true,
+          refreshMs: 1000,
+        }),
+      })
+      pollApp.mount(pollEl)
+      expect(pollEl.querySelector('time')?.textContent).toBe('刚刚')
+      expect(tickFn).not.toBeNull()
+      fakeNow = FIXED_NOW_MS + 90_000
+      tickFn!()
+      await nextTick()
+      expect(pollEl.querySelector('time')?.textContent).toBe('2 分钟前')
+      pollApp.unmount()
+      expect(clearedCount).toBe(1)
+
+      // Minor-5: refreshMs > 32-bit signed max is clamped to 2_147_483_647
+      const clampEl = mountEl()
+      const clampApp = createApp({
+        render: () => h(LkLastUpdated, {
+          value: FIXED_NOW_MS - 30_000,
+          relative: true,
+          refreshMs: 3_000_000_000,
+        }),
+      })
+      clampApp.mount(clampEl)
+      expect(recordedDelays).toEqual([1000, 2_147_483_647])
+      clampApp.unmount()
+      expect(clearedCount).toBe(2)
+    } finally {
+      Date.now = origNow
+      globalThis.setInterval = origSetInterval
+      globalThis.clearInterval = origClearInterval
+    }
   })
 })

@@ -43,10 +43,14 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
         type: BooleanConstructor;
         default: boolean;
     };
-}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+}>, {
+    copied: import("vue").Ref<boolean, boolean>;
+    renderView: () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     copied: (_text: string) => true;
+    'copied-change': (_copied: boolean) => true;
     error: () => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     text: {
@@ -83,6 +87,7 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
     };
 }>> & Readonly<{
     onCopied?: ((_text: string) => any) | undefined;
+    "onCopied-change"?: ((_copied: boolean) => any) | undefined;
     onError?: (() => any) | undefined;
 }>, {
     label: string;
@@ -95,4 +100,7 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
 }, SlotsType<{
     default?: () => VNodeChild;
     copied?: () => VNodeChild;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    icon?: (props: {
+        copied: boolean;
+    }) => VNodeChild;
+}>, {}, {}, "copied", import("vue").ComponentProvideOptions, true, {}, any>;

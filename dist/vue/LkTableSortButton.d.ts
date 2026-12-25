@@ -1,10 +1,11 @@
-import { type PropType } from 'vue';
+import { type PropType, type SlotsType, type VNodeChild } from 'vue';
 import type { SortDirection } from '../core/sort.js';
-export type LkTableSortAlign = 'left' | 'right';
+export type LkTableSortAlign = 'left' | 'center' | 'right';
 export interface LkTableSortButtonProps {
     label?: string;
     direction: SortDirection;
     align?: LkTableSortAlign;
+    pill?: boolean;
     disabled?: boolean;
 }
 export declare const LkTableSortButton: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -19,6 +20,10 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
     align: {
         type: PropType<LkTableSortAlign>;
         default: string;
+    };
+    pill: {
+        type: BooleanConstructor;
+        default: boolean;
     };
     disabled: {
         type: BooleanConstructor;
@@ -41,6 +46,10 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
         type: PropType<LkTableSortAlign>;
         default: string;
     };
+    pill: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     disabled: {
         type: BooleanConstructor;
         default: boolean;
@@ -51,5 +60,11 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
     label: string;
     direction: SortDirection;
     align: LkTableSortAlign;
+    pill: boolean;
     disabled: boolean;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}, SlotsType<{
+    default?: () => VNodeChild;
+    icon?: (props: {
+        direction: SortDirection;
+    }) => VNodeChild;
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

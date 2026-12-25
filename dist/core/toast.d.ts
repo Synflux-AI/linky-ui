@@ -5,15 +5,19 @@ export interface ToastItem {
     tone: ToastTone;
     durationMs: number;
     createdAt: number;
+    dedupeKey?: string;
 }
 export interface ToastPushInput {
     id?: string;
     message: string;
     tone?: ToastTone;
     durationMs?: number;
+    dedupeKey?: string;
 }
+export type ToastShorthandOptions = Omit<ToastPushInput, 'message' | 'tone'>;
 export interface ToastStoreOptions {
     defaultDurationMs?: number;
+    durations?: Partial<Record<ToastTone, number>>;
     maxItems?: number;
     now?: () => number;
     setTimer?: (fn: () => void, ms: number) => unknown;
@@ -21,10 +25,11 @@ export interface ToastStoreOptions {
 }
 export interface ToastStore {
     push(input: string | ToastPushInput): string;
-    info(message: string, durationMs?: number): string;
-    ok(message: string, durationMs?: number): string;
-    warn(message: string, durationMs?: number): string;
-    err(message: string, durationMs?: number): string;
+    show(input: string | ToastPushInput): string;
+    info(message: string, durationOrOptions?: number | ToastShorthandOptions): string;
+    ok(message: string, durationOrOptions?: number | ToastShorthandOptions): string;
+    warn(message: string, durationOrOptions?: number | ToastShorthandOptions): string;
+    err(message: string, durationOrOptions?: number | ToastShorthandOptions): string;
     dismiss(id: string): void;
     clear(): void;
     getItems(): readonly ToastItem[];

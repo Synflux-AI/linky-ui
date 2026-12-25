@@ -30,7 +30,10 @@ export const LkRowActionsMenu = defineComponent({
     const triggerRef = ref<HTMLElement | null>(null)
     const panelRef = ref<HTMLElement | null>(null)
     const setTriggerRef = (el: unknown) => { triggerRef.value = resolveElement(el) }
-    const setPanelRef = (el: unknown) => { panelRef.value = resolveElement(el) }
+    const setPanelRef = (el: unknown) => {
+      const resolved = resolveElement(el)
+      if (resolved !== panelRef.value) panelRef.value = resolved
+    }
     const close = () => { open.value = false; activeIndex.value = -1 }
 
     const { panelStyle, updatePosition, restoreFocus } = usePopover({

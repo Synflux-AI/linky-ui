@@ -17,14 +17,22 @@ export const LkCopyButton = defineComponent({
     },
     emits: {
         copied: (_text) => true,
+        'copied-change': (_copied) => true,
         error: () => true,
     },
     slots: Object,
+    expose: ['copied'],
     setup(props, { attrs, emit, slots }) {
         const copied = ref(false);
         let timer = null;
         let seq = 0;
         let unmounted = false;
+        const setCopied = (next) => {
+            if (unmounted || copied.value === next)
+                return;
+            copied.value = next;
+            emit('copied-change', next);
+        };
         const clearResetTimer = () => {
             if (timer !== null) {
                 globalThis.clearTimeout(timer);
@@ -46,7 +54,9 @@ export const LkCopyButton = defineComponent({
             if (unmounted || currentSeq !== seq)
                 return;
             if (ok) {
-                copied.value = true;
+                setCopied(true);
+                if (unmounted || currentSeq !== seq)
+                    return;
                 emit('copied', targetText);
                 if (unmounted || currentSeq !== seq)
                     return;
@@ -55,31 +65,43 @@ export const LkCopyButton = defineComponent({
                     timer = globalThis.setTimeout(() => {
                         timer = null;
                         if (!unmounted && currentSeq === seq)
-                            copied.value = false;
+                            setCopied(false);
                     }, delay);
                 }
             }
             else {
-                copied.value = false;
+                setCopied(false);
+                if (unmounted || currentSeq !== seq)
+                    return;
                 emit('error');
             }
         };
-        return () => h(LkButton, mergeProps(attrs, {
-            variant: props.variant,
-            size: props.size,
-            icon: props.icon,
-            disabled: props.disabled,
-            ...(props.icon
-                ? { 'aria-label': copied.value ? props.copiedLabel : (attrs['aria-label'] ?? props.label ?? '复制') }
-                : {}),
-            onClick: handleClick,
-        }), () => props.icon
-            ? [copied.value ? renderCheckIcon(14) : renderCopyIcon(14)]
-            : [
-                copied.value ? renderCheckIcon(14) : renderCopyIcon(14),
-                copied.value
-                    ? (slots.copied ? slots.copied() : props.copiedLabel)
-                    : (slots.default ? slots.default() : (props.label ?? '复制')),
-            ]);
+        const renderView = () => {
+            const iconNode = slots.icon
+                ? slots.icon({ copied: copied.value })
+                : (copied.value ? renderCheckIcon(14) : renderCopyIcon(14));
+            return h(LkButton, mergeProps(attrs, {
+                class: ['lk-copy-btn', copied.value && 'is-copied'],
+                variant: props.variant,
+                size: props.size,
+                icon: props.icon,
+                disabled: props.disabled,
+                ...(props.icon
+                    ? { 'aria-label': copied.value ? props.copiedLabel : (attrs['aria-label'] ?? props.label ?? '复制') }
+                    : {}),
+                onClick: handleClick,
+            }), () => props.icon
+                ? [iconNode]
+                : [
+                    iconNode,
+                    copied.value
+                        ? (slots.copied ? slots.copied() : props.copiedLabel)
+                        : (slots.default ? slots.default() : (props.label ?? '复制')),
+                ]);
+        };
+        return { copied, renderView };
+    },
+    render() {
+        return this.renderView();
     },
 });

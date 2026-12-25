@@ -7,9 +7,11 @@ export const LkTableSortButton = defineComponent({
         label: { type: String, default: undefined },
         direction: { type: null, default: null },
         align: { type: String, default: 'left' },
+        pill: { type: Boolean, default: false },
         disabled: { type: Boolean, default: false },
     },
     emits: { click: (_event) => true },
+    slots: Object,
     setup(props, { attrs, emit, slots }) {
         return () => {
             const stateText = props.direction === 'asc'
@@ -31,13 +33,15 @@ export const LkTableSortButton = defineComponent({
                 class: [
                     'lk-sort-btn',
                     props.direction !== null && 'lk-sort-btn--active',
+                    props.align === 'center' && 'lk-sort-btn--center',
                     props.align === 'right' && 'lk-sort-btn--right',
+                    props.pill && 'lk-sort-btn--pill',
                 ],
                 onClick: (e) => { if (!props.disabled)
                     emit('click', e); },
             }), [
                 slots.default ? slots.default() : (props.label ?? null),
-                renderSortIcon(props.direction, 12),
+                slots.icon ? slots.icon({ direction: props.direction }) : renderSortIcon(props.direction, 12),
             ]);
         };
     },
