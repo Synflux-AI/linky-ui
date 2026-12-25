@@ -1,4 +1,4 @@
-import { defineComponent, h, onBeforeUnmount, ref, type PropType } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, ref, watch, type PropType } from 'vue'
 import type { LkButtonSize, LkButtonVariant } from './LkButton.js'
 import { renderRefreshIcon } from './_icons.js'
 
@@ -26,17 +26,25 @@ export const LkRefreshButton = defineComponent({
   emits: {
     refresh: () => true,
     error: (_err: unknown) => true,
+    'busy-change': (_busy: boolean) => true,
   },
-  setup(props, { emit }) {
+  setup(props, { emit, expose }) {
     const running = ref(false)
+    const busy = computed(() => props.loading || running.value)
     let unmounted = false
+
+    watch(busy, (next, prev) => {
+      if (!unmounted && next !== prev) emit('busy-change', next)
+    }, { flush: 'sync' })
+
+    expose({ busy })
 
     onBeforeUnmount(() => {
       unmounted = true
     })
 
     const onClick = async () => {
-      if (props.disabled || props.loading || running.value) return
+      if (props.disabled || busy.value) return
       running.value = true
       emit('refresh')
       try {
@@ -49,12 +57,12 @@ export const LkRefreshButton = defineComponent({
     }
 
     return () => {
-      const busy = props.loading || running.value
+      const isBusy = busy.value
       const iconSize = props.size === 'sm' ? 12 : 14
       return h('button', {
         type: 'button',
-        disabled: props.disabled || busy,
-        'aria-busy': busy ? 'true' : undefined,
+        disabled: props.disabled || isBusy,
+        'aria-busy': isBusy ? 'true' : undefined,
         'aria-label': props.label,
         class: [
           'lk-btn',
@@ -65,8 +73,11 @@ export const LkRefreshButton = defineComponent({
         ],
         onClick,
       }, props.iconOnly
-        ? [renderRefreshIcon(iconSize, busy ? 'lk-icon--spin' : undefined)]
-        : [renderRefreshIcon(iconSize, busy ? 'lk-icon--spin' : undefined), props.label])
+        ? [renderRefreshIcon(iconSize, isBusy ? 'lk-icon--spin' : undefined)]
+        : [
+            renderRefreshIcon(iconSize, isBusy ? 'lk-icon--spin' : undefined),
+            h('span', { class: 'lk-refresh-btn__label' }, props.label),
+          ])
     }
   },
 })

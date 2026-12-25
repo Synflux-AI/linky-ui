@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { computePopoverPosition } from '../src/core/position.js'
+import { measureNaturalHeight as coreMeasureNaturalHeight } from '../src/core/index.js'
+import { computePopoverPosition, measureNaturalHeight } from '../src/core/position.js'
 
 const vp = { width: 1024, height: 768 }
 const panel = { width: 200, height: 180 }
@@ -32,5 +33,16 @@ describe('computePopoverPosition', () => {
       .toEqual({ top: 8, left: 50, placement: 'bottom-start', maxHeight: 584 })
     expect(computePopoverPosition({ top: 700, left: 50, width: 80, height: 32 }, panel, { width: 800, height: 600 }))
       .toEqual({ top: 412, left: 50, placement: 'top-start', maxHeight: 584 })
+  })
+})
+
+describe('measureNaturalHeight', () => {
+  it('computes unclipped height with vertical borders and falls back cleanly', () => {
+    expect(coreMeasureNaturalHeight).toBe(measureNaturalHeight)
+    expect(measureNaturalHeight(null, 120)).toBe(120)
+    expect(measureNaturalHeight({ offsetHeight: 0, clientHeight: 0, scrollHeight: 0 } as HTMLElement, 88)).toBe(88)
+    expect(measureNaturalHeight({ offsetHeight: 80, clientHeight: 78, scrollHeight: 220 } as HTMLElement, 100)).toBe(222)
+    expect(measureNaturalHeight({ offsetHeight: 160, clientHeight: 158, scrollHeight: 120 } as HTMLElement, 100)).toBe(160)
+    expect(measureNaturalHeight({ offsetHeight: 50, clientHeight: 60, scrollHeight: 90 } as HTMLElement, 100)).toBe(90)
   })
 })

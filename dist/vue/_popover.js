@@ -1,6 +1,6 @@
 import { onBeforeMount, onBeforeUnmount, ref, watch } from 'vue';
 import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js';
-import { computePopoverPosition } from '../core/position.js';
+import { computePopoverPosition, measureNaturalHeight } from '../core/position.js';
 let popoverSeq = 0;
 let activePopoverDismiss = null;
 export const nextPopoverId = (prefix) => `lk-${prefix}-${++popoverSeq}`;
@@ -64,6 +64,19 @@ function isInsideElement(el, target, path) {
         return true;
     return typeof Node !== 'undefined' && target instanceof Node && el.contains(target);
 }
+export function areStylesEqual(a, b) {
+    const recA = a;
+    const recB = b;
+    const keysA = Object.keys(recA);
+    const keysB = Object.keys(recB);
+    if (keysA.length !== keysB.length)
+        return false;
+    for (const key of keysA) {
+        if (!Object.prototype.hasOwnProperty.call(recB, key) || recA[key] !== recB[key])
+            return false;
+    }
+    return true;
+}
 export function usePopover(opts) {
     const panelStyle = ref({ position: 'fixed', top: '0px', left: '0px', zIndex: '60' });
     let active = false;
@@ -80,14 +93,15 @@ export function usePopover(opts) {
         const a = anchorEl.getBoundingClientRect();
         const p = panelEl.getBoundingClientRect();
         const panelWidth = Math.max(p.width || panelEl.offsetWidth || 0, opts.matchWidth ? a.width : 0);
-        const borderY = Math.max(0, panelEl.offsetHeight - panelEl.clientHeight);
-        const panelHeight = Math.max(p.height || panelEl.offsetHeight || 0, panelEl.scrollHeight ? panelEl.scrollHeight + borderY : 0);
+        const panelHeight = Math.max(p.height || 0, measureNaturalHeight(panelEl, 0));
         const pos = computePopoverPosition({ top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right }, { width: panelWidth, height: panelHeight }, { width: window.innerWidth, height: window.innerHeight }, { placement: opts.placement(), offset: opts.offset, padding: opts.padding });
-        panelStyle.value = {
+        const nextStyle = {
             position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${pos.maxHeight}px`,
             zIndex: String(getFloatingZIndex()),
             ...(opts.matchWidth && a.width > 0 ? { minWidth: `${a.width}px` } : {}),
         };
+        if (!areStylesEqual(panelStyle.value, nextStyle))
+            panelStyle.value = nextStyle;
     };
     const onKeydown = (e) => {
         if (!active || !opts.open.value)
@@ -124,7 +138,9 @@ export function usePopover(opts) {
         }
         active = true;
         activePopoverDismiss = dismiss;
-        panelStyle.value = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) };
+        const initialStyle = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) };
+        if (!areStylesEqual(panelStyle.value, initialStyle))
+            panelStyle.value = initialStyle;
         (typeof window !== 'undefined' ? window : document).addEventListener('keydown', onKeydown, true);
         document.addEventListener('pointerdown', onPointerdown, true);
         if (typeof window !== 'undefined') {

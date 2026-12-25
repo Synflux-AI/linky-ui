@@ -1,9 +1,9 @@
 import { defineComponent, h, mergeProps, onBeforeUnmount, ref, watch, } from 'vue';
 import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js';
-import { computePopoverPosition } from '../core/position.js';
+import { computePopoverPosition, measureNaturalHeight } from '../core/position.js';
 import { renderInfoIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
-import { focusElement, nextPopoverId, resolveElement } from './_popover.js';
+import { areStylesEqual, focusElement, nextPopoverId, resolveElement } from './_popover.js';
 function isInside(el, target, path) {
     if (!el)
         return false;
@@ -30,8 +30,17 @@ export const LkInfoTip = defineComponent({
         const open = ref(false);
         const pinned = ref(false);
         const panelStyle = ref({ position: 'fixed', top: '0px', left: '0px', zIndex: '60' });
-        const setTriggerRef = (el) => { triggerRef.value = resolveElement(el); };
-        const setPanelRef = (el) => { panelRef.value = resolveElement(el); };
+        const setTriggerRef = (el) => {
+            const resolved = resolveElement(el);
+            if (resolved !== triggerRef.value)
+                triggerRef.value = resolved;
+        };
+        const setPanelRef = (el) => {
+            const resolved = resolveElement(el);
+            if (resolved === panelRef.value)
+                return;
+            panelRef.value = resolved;
+        };
         let closeTimer = null;
         let listening = false;
         let suppressNextFocus = false;
@@ -52,15 +61,17 @@ export const LkInfoTip = defineComponent({
             const a = anchorEl.getBoundingClientRect();
             const p = panelEl.getBoundingClientRect();
             const panelWidth = p.width || panelEl.offsetWidth || Math.min(320, window.innerWidth - 24);
-            const panelHeight = p.height || panelEl.offsetHeight || 100;
+            const panelHeight = Math.max(p.height || 0, measureNaturalHeight(panelEl, 0)) || 100;
             const pos = computePopoverPosition({ top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right }, { width: panelWidth, height: panelHeight }, { width: window.innerWidth, height: window.innerHeight }, { placement: props.placement, offset: 8, padding: 12 });
-            panelStyle.value = {
+            const nextStyle = {
                 position: 'fixed',
                 top: `${pos.top}px`,
                 left: `${pos.left}px`,
                 maxHeight: `${pos.maxHeight}px`,
                 zIndex: String(getFloatingZIndex()),
             };
+            if (!areStylesEqual(panelStyle.value, nextStyle))
+                panelStyle.value = nextStyle;
         };
         const close = () => {
             clearCloseTimer();
@@ -170,7 +181,9 @@ export const LkInfoTip = defineComponent({
         };
         watch(open, (isOpen) => {
             if (isOpen) {
-                panelStyle.value = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) };
+                const initialStyle = { position: 'fixed', top: '0px', left: '0px', zIndex: String(getFloatingZIndex()) };
+                if (!areStylesEqual(panelStyle.value, initialStyle))
+                    panelStyle.value = initialStyle;
                 addListeners();
             }
             else {

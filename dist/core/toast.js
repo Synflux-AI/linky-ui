@@ -39,10 +39,46 @@ export function createToastStore(options = {}) {
         items = next.length === 0 ? EMPTY_ITEMS : Object.freeze(next);
         emit();
     };
+    const resolveDuration = (tone, override) => {
+        const toneDefault = options.durations?.[tone] !== undefined
+            ? sanitizeDuration(options.durations[tone], defaultDurationMs)
+            : defaultDurationMs;
+        return sanitizeDuration(override, toneDefault);
+    };
     const push = (input) => {
         const data = typeof input === 'string' ? { message: input } : input;
+        const rawMessage = typeof data.message === 'string' ? data.message : '';
+        if (rawMessage.trim().length === 0)
+            return '';
+        const dedupeKey = typeof data.dedupeKey === 'string' && data.dedupeKey.length > 0
+            ? data.dedupeKey
+            : undefined;
+        if (dedupeKey !== undefined) {
+            const existingIdx = items.findIndex((item) => item.dedupeKey === dedupeKey);
+            if (existingIdx !== -1) {
+                const existing = items[existingIdx];
+                const tone = data.tone ?? existing.tone;
+                const durationMs = resolveDuration(tone, data.durationMs);
+                cancelTimer(existing.id);
+                const next = items.slice();
+                next[existingIdx] = Object.freeze({
+                    id: existing.id,
+                    message: rawMessage,
+                    tone,
+                    durationMs,
+                    createdAt: now(),
+                    dedupeKey,
+                });
+                items = Object.freeze(next);
+                if (durationMs > 0)
+                    timers.set(existing.id, setTimer(() => dismiss(existing.id), durationMs));
+                emit();
+                return existing.id;
+            }
+        }
         const id = data.id ?? `lk-toast-${++seq}`;
-        const durationMs = sanitizeDuration(data.durationMs, defaultDurationMs);
+        const tone = data.tone ?? 'info';
+        const durationMs = resolveDuration(tone, data.durationMs);
         cancelTimer(id);
         const next = items.filter((item) => item.id !== id);
         while (next.length >= maxItems) {
@@ -50,19 +86,30 @@ export function createToastStore(options = {}) {
             if (evicted)
                 cancelTimer(evicted.id);
         }
-        next.push(Object.freeze({ id, message: data.message, tone: data.tone ?? 'info', durationMs, createdAt: now() }));
+        const item = dedupeKey !== undefined
+            ? { id, message: rawMessage, tone, durationMs, createdAt: now(), dedupeKey }
+            : { id, message: rawMessage, tone, durationMs, createdAt: now() };
+        next.push(Object.freeze(item));
         items = Object.freeze(next);
         if (durationMs > 0)
             timers.set(id, setTimer(() => dismiss(id), durationMs));
         emit();
         return id;
     };
+    const pushShorthand = (tone, message, durationOrOptions) => {
+        if (typeof durationOrOptions === 'number')
+            return push({ message, tone, durationMs: durationOrOptions });
+        if (durationOrOptions && typeof durationOrOptions === 'object')
+            return push({ ...durationOrOptions, message, tone });
+        return push({ message, tone });
+    };
     return {
         push,
-        info: (message, durationMs) => push({ message, tone: 'info', durationMs }),
-        ok: (message, durationMs) => push({ message, tone: 'ok', durationMs }),
-        warn: (message, durationMs) => push({ message, tone: 'warn', durationMs }),
-        err: (message, durationMs) => push({ message, tone: 'err', durationMs }),
+        show: push,
+        info: (message, durationOrOptions) => pushShorthand('info', message, durationOrOptions),
+        ok: (message, durationOrOptions) => pushShorthand('ok', message, durationOrOptions),
+        warn: (message, durationOrOptions) => pushShorthand('warn', message, durationOrOptions),
+        err: (message, durationOrOptions) => pushShorthand('err', message, durationOrOptions),
         dismiss,
         clear() {
             for (const handle of timers.values())

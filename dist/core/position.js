@@ -1,3 +1,10 @@
+/** Measures a floating panel's natural unclipped height, accounting for vertical borders. */
+export function measureNaturalHeight(el, fallback) {
+    const borderY = el ? Math.max(0, el.offsetHeight - el.clientHeight) : 0;
+    return el
+        ? Math.max(el.offsetHeight, el.scrollHeight ? el.scrollHeight + borderY : 0) || fallback
+        : fallback;
+}
 /** Computes clamped floating panel coordinates with vertical auto-flip and maxHeight. */
 export function computePopoverPosition(anchor, panel, viewport, options = {}) {
     const placement = options.placement ?? 'bottom-start';

@@ -11,7 +11,10 @@ export interface LkStatCardProps {
     subtextTone?: LkStatTone;
     size?: LkStatSize;
     dense?: boolean;
+    compact?: boolean;
     embedded?: boolean;
+    wrapValue?: boolean;
+    inlineMeta?: boolean;
 }
 export declare const LkStatCard: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
@@ -50,7 +53,19 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
         type: BooleanConstructor;
         default: boolean;
     };
+    compact: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     embedded: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    wrapValue: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    inlineMeta: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -93,7 +108,19 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
         type: BooleanConstructor;
         default: boolean;
     };
+    compact: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     embedded: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    wrapValue: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    inlineMeta: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -105,12 +132,18 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
     subtextTone: LkStatTone | undefined;
     size: LkStatSize;
     dense: boolean;
+    compact: boolean;
     embedded: boolean;
+    wrapValue: boolean;
+    inlineMeta: boolean;
 }, SlotsType<{
     label?: () => VNodeChild;
     tooltip?: () => VNodeChild;
     action?: () => VNodeChild;
     value?: () => VNodeChild;
+    'value-extra'?: () => VNodeChild;
+    'value-tip'?: () => VNodeChild;
     delta?: () => VNodeChild;
     subtext?: () => VNodeChild;
+    meta?: () => VNodeChild;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

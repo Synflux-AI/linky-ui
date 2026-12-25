@@ -43,6 +43,7 @@ export declare const LkRefreshButton: import("vue").DefineComponent<import("vue"
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     refresh: () => true;
     error: (_err: unknown) => true;
+    'busy-change': (_busy: boolean) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     loading: {
         type: BooleanConstructor;
@@ -73,6 +74,7 @@ export declare const LkRefreshButton: import("vue").DefineComponent<import("vue"
         default: boolean;
     };
 }>> & Readonly<{
+    "onBusy-change"?: ((_busy: boolean) => any) | undefined;
     onError?: ((_err: unknown) => any) | undefined;
     onRefresh?: (() => any) | undefined;
 }>, {

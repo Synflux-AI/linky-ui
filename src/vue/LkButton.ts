@@ -1,6 +1,6 @@
 import { defineComponent, h, type PropType } from 'vue'
 
-export type LkButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost'
+export type LkButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost' | 'danger-quiet'
 export type LkButtonSize = 'md' | 'sm'
 export type LkButtonType = 'button' | 'submit' | 'reset'
 export interface LkButtonProps {

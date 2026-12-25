@@ -1,4 +1,4 @@
-import { computed, defineComponent, h } from 'vue';
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatBusinessDateTime, parseBusinessDateTime } from '../core/businessTime.js';
 import { LkRefreshButton } from './LkRefreshButton.js';
 function toTimestampMs(value) {
@@ -30,6 +30,8 @@ export const LkLastUpdated = defineComponent({
         withSeconds: { type: Boolean, default: false },
         relative: { type: Boolean, default: false },
         nowMs: { type: Number, default: undefined },
+        refreshMs: { type: Number, default: undefined },
+        block: { type: Boolean, default: false },
         showRefresh: { type: Boolean, default: false },
         loading: { type: Boolean, default: false },
         refreshLabel: { type: String, default: '刷新' },
@@ -39,31 +41,61 @@ export const LkLastUpdated = defineComponent({
     },
     slots: Object,
     setup(props, { emit, slots }) {
+        const tickNowMs = ref(null);
+        let intervalId = null;
+        const stopTimer = () => {
+            if (intervalId !== null) {
+                globalThis.clearInterval(intervalId);
+                intervalId = null;
+            }
+            tickNowMs.value = null;
+        };
+        const syncTimer = () => {
+            stopTimer();
+            if (typeof window === 'undefined' ||
+                !props.relative ||
+                props.nowMs !== undefined ||
+                props.refreshMs === undefined ||
+                !Number.isFinite(props.refreshMs) ||
+                props.refreshMs <= 0) {
+                return;
+            }
+            tickNowMs.value = Date.now();
+            intervalId = globalThis.setInterval(() => {
+                tickNowMs.value = Date.now();
+            }, props.refreshMs);
+        };
+        onMounted(syncTimer);
+        watch(() => [props.relative, props.refreshMs, props.nowMs], syncTimer);
+        onBeforeUnmount(stopTimer);
         const formattedPair = computed(() => {
             const raw = props.value;
             if (raw === null || raw === undefined || raw === '') {
-                return { empty: true, full: '', display: props.emptyText };
+                return { empty: true, full: '', display: props.emptyText, iso: '' };
             }
             const ms = toTimestampMs(raw);
             if (!Number.isFinite(ms)) {
-                return { empty: true, full: '', display: props.emptyText };
+                return { empty: true, full: '', display: props.emptyText, iso: '' };
             }
+            const iso = new Date(ms).toISOString();
             const full = formatBusinessDateTime(ms, props.withSeconds);
             const display = props.relative
-                ? formatRelativeAge(ms, props.nowMs ?? Date.now(), props.withSeconds)
+                ? formatRelativeAge(ms, props.nowMs ?? tickNowMs.value ?? Date.now(), props.withSeconds)
                 : full;
-            return { empty: false, full, display };
+            return { empty: false, full, display, iso };
         });
         return () => {
             const info = formattedPair.value;
-            return h('p', { class: 'lk-last-updated' }, [
+            return h('p', { class: ['lk-last-updated', props.block && 'lk-last-updated--block'] }, [
                 props.label ? h('span', { class: 'lk-last-updated__label' }, props.label) : null,
                 info.empty
                     ? h('span', { class: 'lk-last-updated__empty' }, props.emptyText)
-                    : h('span', {
+                    : h('time', {
                         class: 'lk-last-updated__value',
+                        datetime: info.iso,
                         title: info.full,
-                    }, slots.value ? [slots.value({ formatted: info.display, full: info.full })] : info.display),
+                    }, slots.value ? [slots.value({ formatted: info.display, full: info.full, iso: info.iso })] : info.display),
+                slots.default ? slots.default({ empty: info.empty, formatted: info.display, full: info.full, iso: info.iso }) : null,
                 slots.refresh
                     ? slots.refresh()
                     : props.showRefresh

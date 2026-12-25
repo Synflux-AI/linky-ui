@@ -1,6 +1,6 @@
 import { defineComponent, h, type PropType } from 'vue'
 
-export type LkBadgeTone = 'brand' | 'neutral' | 'ok' | 'warn' | 'err'
+export type LkBadgeTone = 'brand' | 'neutral' | 'outline' | 'ok' | 'warn' | 'err'
 export interface LkBadgeProps { tone?: LkBadgeTone }
 
 export const LkBadge = defineComponent({

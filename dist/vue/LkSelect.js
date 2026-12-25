@@ -23,7 +23,11 @@ const _LkSelect = defineComponent({
         const triggerRef = ref(null);
         const panelRef = ref(null);
         const setTriggerRef = (el) => { triggerRef.value = resolveElement(el); };
-        const setPanelRef = (el) => { panelRef.value = resolveElement(el); };
+        const setPanelRef = (el) => {
+            const resolved = resolveElement(el);
+            if (resolved !== panelRef.value)
+                panelRef.value = resolved;
+        };
         const close = () => { open.value = false; activeIndex.value = -1; };
         const { panelStyle, updatePosition, restoreFocus } = usePopover({
             open, triggerRef, panelRef, placement: () => props.placement, matchWidth: true, onClose: close,

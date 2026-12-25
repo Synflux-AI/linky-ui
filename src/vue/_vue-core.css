@@ -1,28 +1,2 @@
 /* Component-structural styles for @linky/ui/vue. No global element resets. */
-@keyframes lk-spin { to { transform: rotate(360deg); } }
-.lk-spinner {
-  display: inline-block; flex-shrink: 0; box-sizing: border-box; width: 14px; height: 14px;
-  border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px;
-  animation: lk-spin 600ms linear infinite;
-}
-.lk-btn--sm .lk-spinner { width: 12px; height: 12px; }
-.lk-icon { display: block; flex-shrink: 0; }
-.lk-icon--spin { animation: lk-spin 700ms linear infinite; }
-.lk-overlay-close { flex-shrink: 0; margin-left: auto; }
-.lk-dialog__title, .lk-drawer__title { min-width: 0; line-height: 1.4; }
-.lk-confirm__message { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lk-ink-2); }
-.lk-drawer-backdrop { display: block; padding: 0; }
-.lk-toast { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.lk-toast__message { flex: 1 1 auto; min-width: 0; word-break: break-word; }
-.lk-toast__close {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  box-sizing: border-box; width: 20px; height: 20px; padding: 0; border: 0;
-  border-radius: var(--lk-radius-xs); background: transparent; color: currentColor;
-  opacity: 0.72; cursor: pointer;
-}
-.lk-toast__close:hover { opacity: 1; background: rgba(15, 23, 42, 0.08); }
-.lk-toast__close:focus-visible { opacity: 1; outline: 2px solid var(--lk-primary-300); outline-offset: 1px; }
-.lk-version-bar__action, .lk-version-bar__dismiss {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-}
 .lk-version-bar__dismiss { width: 26px; padding: 0; }

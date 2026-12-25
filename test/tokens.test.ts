@@ -160,8 +160,10 @@ describe('tokens CSS and JS sync', () => {
     expect(vueNeutralCss.trimStart().startsWith("@import '../tokens/primitives-neutral.css';")).toBe(true)
     expect(vueNeutralCss).toContain("@import './_vue-core.css';")
 
-    const withoutComments = primitivesCoreCss.replace(/\/\*[\s\S]*?\*\//g, '')
-    const selectorMatches = Array.from(withoutComments.matchAll(/([^{}]+)\{/g))
+    const withoutCommentsAndKeyframes = primitivesCoreCss
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@keyframes\s+[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    const selectorMatches = Array.from(withoutCommentsAndKeyframes.matchAll(/([^{}]+)\{/g))
     for (const match of selectorMatches) {
       const prelude = (match[1] ?? '').trim()
       if (!prelude || prelude.startsWith('@')) continue
@@ -303,6 +305,10 @@ describe('tokens CSS and JS sync', () => {
     const allHoverBody = allHoverMedia.map((m) => m[1] ?? '').join('\n')
     const outsideAllHover = allHoverMedia.reduce((acc, m) => acc.replace(m[0], ''), primitivesCoreCss)
     for (const sel of [
+      '.lk-btn--danger-quiet:hover:where(',
+      '.lk-sort-btn--pill:hover:where(',
+      '.lk-toast__close:hover:where(',
+      '.lk-info-tip__trigger:hover:where(',
       '.lk-chart-bubble__action:hover:where(',
       '.lk-chart-bubble__node:hover',
       '.lk-chart-legend__item:hover:where(',
@@ -312,6 +318,10 @@ describe('tokens CSS and JS sync', () => {
       expect(allHoverBody).toContain(sel)
     }
     expect(outsideAllHover).not.toMatch(/\.lk-chart-[a-z0-9_-]*:hover\b/)
+    expect(outsideAllHover).not.toContain('.lk-info-tip__trigger:hover')
+    expect(outsideAllHover).not.toContain('.lk-btn--danger-quiet:hover')
+    expect(outsideAllHover).not.toContain('.lk-toast__close:hover')
+    expect(outsideAllHover).not.toContain('.lk-sort-btn--pill:hover')
 
     const compareOptBlock = primitivesCoreCss.match(/\.lk-compare-switch__option\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(compareOptBlock).toContain('overflow: hidden')
@@ -387,6 +397,18 @@ describe('tokens CSS and JS sync', () => {
     const requiredClasses = [
       '.lk-table-wrap',
       '.lk-notice',
+      '.lk-notice--ok',
+      '.lk-badge--outline',
+      '.lk-btn--danger-quiet',
+      '.lk-spinner',
+      '@keyframes lk-spin',
+      '.lk-icon',
+      '.lk-icon--spin',
+      '.lk-overlay-close',
+      '.lk-confirm__message',
+      '.lk-drawer-backdrop',
+      '.lk-toast__message',
+      '.lk-toast__close',
       '.lk-empty',
       '.lk-empty__icon',
       '.lk-empty__title',
@@ -399,11 +421,19 @@ describe('tokens CSS and JS sync', () => {
       '.lk-pagination',
       '.lk-pagination__info',
       '.lk-pagination__actions',
+      '.lk-pagination__page-size',
+      '.lk-pagination__size-select',
+      '.lk-pagination__jump',
+      '.lk-pagination__jump-input',
       '.lk-sort-btn',
       '.lk-sort-btn--active',
+      '.lk-sort-btn--center',
       '.lk-sort-btn--right',
+      '.lk-sort-btn--pill',
       '.lk-switch',
       '.lk-refresh-btn',
+      '.lk-refresh-btn__label',
+      '.lk-copy-btn',
       '.lk-segmented__divider',
       '.lk-segmented--mobile-fill',
       '.lk-time-range',
@@ -412,9 +442,16 @@ describe('tokens CSS and JS sync', () => {
       '.lk-date-range__panel',
       '.lk-range-header',
       '.lk-filter-bar',
+      '.lk-filter-bar__chip-code',
       '.lk-stat-card',
+      '.lk-stat-card--compact',
+      '.lk-stat-card__value-extra',
+      '.lk-stat-card__value-tip',
+      '.lk-stat-card__meta',
+      '.lk-stat-card__meta--inline',
       '.lk-info-tip',
       '.lk-last-updated',
+      '.lk-last-updated--block',
       '.lk-version-bar',
       '.lk-backdrop',
       '.lk-dialog',
@@ -522,8 +559,34 @@ describe('tokens CSS and JS sync', () => {
     }
     expect(vueCss.trimStart().startsWith("@import '../tokens/primitives.css';")).toBe(true)
     expect(vueNeutralCss.trimStart().startsWith("@import '../tokens/primitives-neutral.css';")).toBe(true)
-    expect(vueCoreCss).toContain('.lk-spinner')
-    expect(vueCoreCss).toContain('.lk-icon--spin')
+    for (const promoted of [
+      '@keyframes lk-spin',
+      '.lk-spinner',
+      '.lk-icon',
+      '.lk-icon--spin',
+      '.lk-overlay-close',
+      '.lk-confirm__message',
+      '.lk-drawer-backdrop',
+      '.lk-toast__message',
+      '.lk-toast__close',
+    ]) {
+      expect(primitivesCoreCss).toContain(promoted)
+      expect(vueCoreCss).not.toContain(promoted)
+    }
+
+    const resolvedVueCss = resolveCssImports(join(process.cwd(), 'dist', 'vue', 'vue.css')).css
+    const resolvedVueNeutralCss = resolveCssImports(join(process.cwd(), 'dist', 'vue', 'vue-neutral.css')).css
+    for (const resolved of [resolvedVueCss, resolvedVueNeutralCss]) {
+      expect(resolved).toContain('.lk-spinner')
+      expect(resolved).toContain('.lk-toast__close')
+      expect(resolved).toContain('.lk-overlay-close')
+    }
+    expect(primitivesCoreCss.match(/\.lk-info-tip__list\s*\{([^}]*)\}/)?.[1] ?? '').toContain('list-style: decimal')
+    expect(primitivesCoreCss.match(/\.lk-last-updated\s*\{([^}]*)\}/)?.[1] ?? '').toContain('color: var(--lk-ink-3)')
+    expect(primitivesCoreCss.match(/\.lk-stat-card__value\s*\{([^}]*)\}/)?.[1] ?? '').toContain('font-size: var(--lk-stat-value-size, 22px)')
+    expect(primitivesCoreCss).toMatch(/\.lk-pagination__jump-input[\s\S]*@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-pagination__jump-input,[\s\S]*?\.lk-pagination__size-select[\s\S]*?font-size:\s*16px/)
+    expect(primitivesCoreCss.match(/\.lk-sort-btn--center\s*\{([^}]*)\}/)?.[1] ?? '').not.toContain('width: 100%')
+    expect(primitivesCoreCss.match(/\.lk-sort-btn--pill\s*\{([^}]*)\}/)?.[1] ?? '').not.toContain('width: 100%')
 
     const withoutCommentsAndKeyframes = vueCoreCss
       .replace(/\/\*[\s\S]*?\*\//g, '')

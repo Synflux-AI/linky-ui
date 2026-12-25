@@ -1,8 +1,16 @@
+import { type PropType } from 'vue';
 export interface LkPaginationProps {
     page: number;
     pageSize: number;
-    total: number;
+    total?: number;
+    hasNext?: boolean;
     showTotal?: boolean;
+    showPageSize?: boolean;
+    pageSizeOptions?: readonly number[];
+    showJump?: boolean;
+    prevLabel?: string;
+    nextLabel?: string;
+    testIdPrefix?: string;
 }
 export declare const LkPagination: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     page: {
@@ -14,17 +22,46 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         required: true;
     };
     total: {
-        type: NumberConstructor;
-        required: true;
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
+    hasNext: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
     };
     showTotal: {
         type: BooleanConstructor;
         default: boolean;
     };
+    showPageSize: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    pageSizeOptions: {
+        type: PropType<readonly number[] | undefined>;
+        default: undefined;
+    };
+    showJump: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    prevLabel: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    nextLabel: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    testIdPrefix: {
+        type: StringConstructor;
+        default: undefined;
+    };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:page': (_page: number) => true;
+    'update:pageSize': (_pageSize: number) => true;
 }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     page: {
         type: NumberConstructor;
@@ -35,15 +72,52 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         required: true;
     };
     total: {
-        type: NumberConstructor;
-        required: true;
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
+    hasNext: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
     };
     showTotal: {
         type: BooleanConstructor;
         default: boolean;
     };
+    showPageSize: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    pageSizeOptions: {
+        type: PropType<readonly number[] | undefined>;
+        default: undefined;
+    };
+    showJump: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    prevLabel: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    nextLabel: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    testIdPrefix: {
+        type: StringConstructor;
+        default: undefined;
+    };
 }>> & Readonly<{
     "onUpdate:page"?: ((_page: number) => any) | undefined;
+    "onUpdate:pageSize"?: ((_pageSize: number) => any) | undefined;
 }>, {
+    total: number | undefined;
+    hasNext: boolean | undefined;
     showTotal: boolean;
+    showPageSize: boolean;
+    pageSizeOptions: readonly number[] | undefined;
+    showJump: boolean;
+    prevLabel: string;
+    nextLabel: string;
+    testIdPrefix: string;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
