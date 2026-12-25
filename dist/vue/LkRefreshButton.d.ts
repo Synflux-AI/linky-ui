@@ -38,9 +38,12 @@ export declare const LkRefreshButton: import("vue").DefineComponent<import("vue"
         type: BooleanConstructor;
         default: boolean;
     };
-}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+}>, {
+    busy: import("vue").ComputedRef<boolean>;
+    renderView: () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     refresh: () => true;
     error: (_err: unknown) => true;
     'busy-change': (_busy: boolean) => true;
@@ -85,4 +88,4 @@ export declare const LkRefreshButton: import("vue").DefineComponent<import("vue"
     size: LkButtonSize;
     variant: LkButtonVariant;
     disabled: boolean;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}, {}, {}, {}, "busy", import("vue").ComponentProvideOptions, true, {}, any>;

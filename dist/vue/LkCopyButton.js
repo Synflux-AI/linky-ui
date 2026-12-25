@@ -21,7 +21,8 @@ export const LkCopyButton = defineComponent({
         error: () => true,
     },
     slots: Object,
-    setup(props, { attrs, emit, slots, expose }) {
+    expose: ['copied'],
+    setup(props, { attrs, emit, slots }) {
         const copied = ref(false);
         let timer = null;
         let seq = 0;
@@ -32,7 +33,6 @@ export const LkCopyButton = defineComponent({
             copied.value = next;
             emit('copied-change', next);
         };
-        expose({ copied });
         const clearResetTimer = () => {
             if (timer !== null) {
                 globalThis.clearTimeout(timer);
@@ -76,7 +76,7 @@ export const LkCopyButton = defineComponent({
                 emit('error');
             }
         };
-        return () => {
+        const renderView = () => {
             const iconNode = slots.icon
                 ? slots.icon({ copied: copied.value })
                 : (copied.value ? renderCheckIcon(14) : renderCopyIcon(14));
@@ -99,5 +99,9 @@ export const LkCopyButton = defineComponent({
                         : (slots.default ? slots.default() : (props.label ?? '复制')),
                 ]);
         };
+        return { copied, renderView };
+    },
+    render() {
+        return this.renderView();
     },
 });

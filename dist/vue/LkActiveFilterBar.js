@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue';
+import { Fragment, defineComponent, h } from 'vue';
 import { renderCloseIcon } from './_icons.js';
 function formatValue(value) {
     return typeof value === 'string' ? value : value.join('、');
@@ -31,7 +31,7 @@ export const LkActiveFilterBar = defineComponent({
                     const valueText = formatValue(item.value);
                     const remove = () => emit('remove', item.key);
                     if (slots.chip) {
-                        return slots.chip({ item, displayLabel, valueText, tone: effectiveTone, remove });
+                        return h(Fragment, { key: item.key }, [slots.chip({ item, displayLabel, valueText, tone: effectiveTone, remove })]);
                     }
                     return h('span', {
                         key: item.key,

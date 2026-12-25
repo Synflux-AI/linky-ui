@@ -5,6 +5,8 @@ import type { Component } from 'vue'
 const { createApp, h, nextTick, ref } = await import('vue')
 const {
   LkComparisonSwitch,
+  LkCopyButton,
+  LkRefreshButton,
   LkSegmented,
   LkSelect,
   LkTabs,
@@ -178,6 +180,18 @@ function _genericTypeChecks() {
       tr.value = next
     },
   })
+
+  const _refreshInstance = {} as InstanceType<typeof LkRefreshButton>
+  const _refreshBusy: boolean = _refreshInstance.busy
+  // @ts-expect-error internal render helper must not leak onto public instance
+  void _refreshInstance.renderView
+  void _refreshBusy
+
+  const _copyInstance = {} as InstanceType<typeof LkCopyButton>
+  const _copyCopied: boolean = _copyInstance.copied
+  // @ts-expect-error internal render helper must not leak onto public instance
+  void _copyInstance.renderView
+  void _copyCopied
 }
 void _genericTypeChecks
 

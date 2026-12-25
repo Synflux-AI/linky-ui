@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType, type SlotsType, type VNodeChild } from 'vue'
+import { Fragment, defineComponent, h, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { renderCloseIcon } from './_icons.js'
 
 export type LkActiveFilterTone = 'neutral' | 'brand' | 'danger'
@@ -62,7 +62,7 @@ export const LkActiveFilterBar = defineComponent({
           const valueText = formatValue(item.value)
           const remove = () => emit('remove', item.key)
           if (slots.chip) {
-            return slots.chip({ item, displayLabel, valueText, tone: effectiveTone, remove })
+            return h(Fragment, { key: item.key }, [slots.chip({ item, displayLabel, valueText, tone: effectiveTone, remove })])
           }
           return h('span', {
             key: item.key,

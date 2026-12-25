@@ -16,6 +16,8 @@ export interface LkLastUpdatedProps {
   refreshLabel?: string
 }
 
+const MAX_TIMER_DELAY_MS = 2_147_483_647
+
 function toTimestampMs(value: DateInput): number {
   if (value instanceof Date) return value.getTime()
   if (typeof value === 'string') return parseBusinessDateTime(value).getTime()
@@ -83,7 +85,7 @@ export const LkLastUpdated = defineComponent({
       tickNowMs.value = Date.now()
       intervalId = globalThis.setInterval(() => {
         tickNowMs.value = Date.now()
-      }, props.refreshMs)
+      }, Math.min(props.refreshMs, MAX_TIMER_DELAY_MS))
     }
 
     onMounted(syncTimer)

@@ -43,9 +43,12 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
         type: BooleanConstructor;
         default: boolean;
     };
-}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+}>, {
+    copied: import("vue").Ref<boolean, boolean>;
+    renderView: () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     copied: (_text: string) => true;
     'copied-change': (_copied: boolean) => true;
     error: () => true;
@@ -100,4 +103,4 @@ export declare const LkCopyButton: import("vue").DefineComponent<import("vue").E
     icon?: (props: {
         copied: boolean;
     }) => VNodeChild;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}>, {}, {}, "copied", import("vue").ComponentProvideOptions, true, {}, any>;

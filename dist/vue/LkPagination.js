@@ -45,7 +45,7 @@ export const LkPagination = defineComponent({
             const canPrev = currentPage > 1;
             const canNext = hasTotal ? currentPage < totalPages : (props.hasNext ?? true);
             const sizeOptions = props.showPageSize ? normalizePageSizeOptions(props.pageSizeOptions, safePageSize) : [];
-            const jumpDisabled = hasTotal && totalPages <= 1;
+            const jumpDisabled = hasTotal ? totalPages <= 1 : (!canPrev && !canNext);
             const testId = (suffix) => props.testIdPrefix
                 ? (suffix ? `${props.testIdPrefix}-${suffix}` : props.testIdPrefix)
                 : undefined;
@@ -56,7 +56,7 @@ export const LkPagination = defineComponent({
                 if (!/^\d+$/.test(raw))
                     return;
                 const parsed = Number.parseInt(raw, 10);
-                if (!Number.isFinite(parsed))
+                if (!Number.isSafeInteger(parsed))
                     return;
                 const target = hasTotal ? Math.min(Math.max(1, parsed), totalPages) : Math.max(1, parsed);
                 jumpInput.value = '';
@@ -86,7 +86,7 @@ export const LkPagination = defineComponent({
                                     if (Number.isFinite(next) && next > 0 && next !== safePageSize)
                                         emit('update:pageSize', next);
                                 },
-                            }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt) }, `${opt} 条/页`)))
+                            }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt), selected: opt === safePageSize }, `${opt} 条/页`)))
                             : h('span', { class: 'lk-pagination__page-size', 'data-test': testId('page-size') }, `每页 ${safePageSize} 条`))
                         : null,
                     h('span', { 'data-test': testId('page') }, hasTotal ? `第 ${currentPage} / ${totalPages} 页` : `第 ${currentPage} 页`),

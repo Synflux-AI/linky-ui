@@ -62,7 +62,7 @@ export const LkPagination = defineComponent({
       const canPrev = currentPage > 1
       const canNext = hasTotal ? currentPage < totalPages! : (props.hasNext ?? true)
       const sizeOptions = props.showPageSize ? normalizePageSizeOptions(props.pageSizeOptions, safePageSize) : []
-      const jumpDisabled = hasTotal && totalPages! <= 1
+      const jumpDisabled = hasTotal ? totalPages! <= 1 : (!canPrev && !canNext)
       const testId = (suffix?: string) => props.testIdPrefix
         ? (suffix ? `${props.testIdPrefix}-${suffix}` : props.testIdPrefix)
         : undefined
@@ -72,7 +72,7 @@ export const LkPagination = defineComponent({
         const raw = jumpInput.value.trim()
         if (!/^\d+$/.test(raw)) return
         const parsed = Number.parseInt(raw, 10)
-        if (!Number.isFinite(parsed)) return
+        if (!Number.isSafeInteger(parsed)) return
         const target = hasTotal ? Math.min(Math.max(1, parsed), totalPages!) : Math.max(1, parsed)
         jumpInput.value = ''
         if (target !== currentPage) emit('update:page', target)
@@ -101,7 +101,7 @@ export const LkPagination = defineComponent({
                       const next = Number.parseInt((e.target as HTMLSelectElement).value, 10)
                       if (Number.isFinite(next) && next > 0 && next !== safePageSize) emit('update:pageSize', next)
                     },
-                  }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt) }, `${opt} 条/页`)))
+                  }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt), selected: opt === safePageSize }, `${opt} 条/页`)))
                 : h('span', { class: 'lk-pagination__page-size', 'data-test': testId('page-size') }, `每页 ${safePageSize} 条`))
             : null,
           h('span', { 'data-test': testId('page') }, hasTotal ? `第 ${currentPage} / ${totalPages} 页` : `第 ${currentPage} 页`),

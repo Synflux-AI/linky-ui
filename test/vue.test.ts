@@ -602,5 +602,29 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
 
     const sizeLabelRoot = mount(() => h(LkPagination, { page: 1, pageSize: 25, total: 10, showPageSize: true }))
     expect(sizeLabelRoot.querySelector('.lk-pagination__page-size')?.textContent).toBe('每页 25 条')
+
+    // Minor-1: SSR renders selected attribute on active page-size option
+    const ssrPagerHtml = await renderToString(createSSRApp(defineComponent({
+      render: () => h(LkPagination, { page: 1, pageSize: 20, total: 100, showPageSize: true, pageSizeOptions: [10, 20, 50] }),
+    })))
+    expect(ssrPagerHtml).toContain('<option value="20" selected>20 条/页</option>')
+    expect(ssrPagerHtml).toContain('<option value="10">10 条/页</option>')
+
+    // Minor-2: unknown-total single page disables jump; unsafe integer input is ignored
+    const singleUnknownRoot = mount(() => h(LkPagination, { page: 1, pageSize: 20, hasNext: false, showJump: true, testIdPrefix: 'u1' }))
+    expect((singleUnknownRoot.querySelector('[data-test="u1-jump-input"]') as HTMLInputElement).disabled).toBe(true)
+    expect((singleUnknownRoot.querySelector('[data-test="u1-jump-btn"]') as HTMLButtonElement).disabled).toBe(true)
+
+    const unsafeEvents: number[] = []
+    const unsafeRoot = mount(() => h(LkPagination, {
+      page: 1, pageSize: 20, hasNext: true, showJump: true, testIdPrefix: 'u2',
+      'onUpdate:page': (p: number) => unsafeEvents.push(p),
+    }))
+    const unsafeInput = unsafeRoot.querySelector('[data-test="u2-jump-input"]') as HTMLInputElement
+    const unsafeBtn = unsafeRoot.querySelector('[data-test="u2-jump-btn"]') as HTMLButtonElement
+    unsafeInput.value = '99999999999999999999'
+    unsafeInput.dispatchEvent(new Event('input')); await nextTick()
+    unsafeBtn.click(); await nextTick()
+    expect(unsafeEvents).toEqual([])
   })
 })

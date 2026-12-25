@@ -16,7 +16,8 @@ export const LkRefreshButton = defineComponent({
         error: (_err) => true,
         'busy-change': (_busy) => true,
     },
-    setup(props, { emit, expose }) {
+    expose: ['busy'],
+    setup(props, { emit }) {
         const running = ref(false);
         const busy = computed(() => props.loading || running.value);
         let unmounted = false;
@@ -24,7 +25,6 @@ export const LkRefreshButton = defineComponent({
             if (!unmounted && next !== prev)
                 emit('busy-change', next);
         }, { flush: 'sync' });
-        expose({ busy });
         onBeforeUnmount(() => {
             unmounted = true;
         });
@@ -46,7 +46,7 @@ export const LkRefreshButton = defineComponent({
                     running.value = false;
             }
         };
-        return () => {
+        const renderView = () => {
             const isBusy = busy.value;
             const iconSize = props.size === 'sm' ? 12 : 14;
             return h('button', {
@@ -69,5 +69,9 @@ export const LkRefreshButton = defineComponent({
                     h('span', { class: 'lk-refresh-btn__label' }, props.label),
                 ]);
         };
+        return { busy, renderView };
+    },
+    render() {
+        return this.renderView();
     },
 });

@@ -1,6 +1,7 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatBusinessDateTime, parseBusinessDateTime } from '../core/businessTime.js';
 import { LkRefreshButton } from './LkRefreshButton.js';
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 function toTimestampMs(value) {
     if (value instanceof Date)
         return value.getTime();
@@ -63,7 +64,7 @@ export const LkLastUpdated = defineComponent({
             tickNowMs.value = Date.now();
             intervalId = globalThis.setInterval(() => {
                 tickNowMs.value = Date.now();
-            }, props.refreshMs);
+            }, Math.min(props.refreshMs, MAX_TIMER_DELAY_MS));
         };
         onMounted(syncTimer);
         watch(() => [props.relative, props.refreshMs, props.nowMs], syncTimer);

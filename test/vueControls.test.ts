@@ -588,6 +588,31 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
     }))
     expect(chipRoot.querySelector('.custom-chip')?.textContent).toBe('标签=v')
 
+    // Minor-4: multi-node unkeyed #chip slot wrapped in keyed Fragment handles reorder/removal cleanly
+    const multiItems = ref([
+      { key: 'a', label: 'A', value: '1' },
+      { key: 'b', label: 'B', value: '2' },
+    ])
+    const chipWarnings: string[] = []
+    const origWarn2 = console.warn
+    console.warn = (...args: unknown[]) => { chipWarnings.push(args.map(String).join(' ')) }
+    try {
+      const multiRoot = mount(() => h(LkActiveFilterBar, { items: multiItems.value }, {
+        chip: ({ displayLabel, valueText, remove }: { displayLabel: string; valueText: string; remove: () => void }) => [
+          h('span', { class: 'multi-label' }, `${displayLabel}:${valueText}`),
+          h('button', { type: 'button', class: 'multi-rm', onClick: remove }, 'x'),
+        ],
+      }))
+      expect(multiRoot.querySelectorAll('.multi-label').length).toBe(2)
+      multiItems.value = [multiItems.value[1]!, multiItems.value[0]!]; await nextTick()
+      expect(Array.from(multiRoot.querySelectorAll('.multi-label')).map((el) => el.textContent)).toEqual(['B:2', 'A:1'])
+      multiItems.value = [multiItems.value[0]!]; await nextTick()
+      expect(Array.from(multiRoot.querySelectorAll('.multi-label')).map((el) => el.textContent)).toEqual(['B:2'])
+      expect(chipWarnings).toEqual([])
+    } finally {
+      console.warn = origWarn2
+    }
+
     // LkLastUpdated: <time datetime>, block, #default, refreshMs polling & unmount cleanup
     const iso = '2026-05-15T03:55:00.000Z'
     const lastRoot = mount(() => h(LkLastUpdated, {
@@ -609,11 +634,13 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
     const origClearInterval = globalThis.clearInterval
     let tickFn: (() => void) | null = null
     let clearedCount = 0
+    const recordedDelays: Array<number | undefined> = []
     const origNow = Date.now
     let fakeNow = FIXED_NOW_MS
     Date.now = () => fakeNow
-    globalThis.setInterval = ((fn: TimerHandler) => {
+    globalThis.setInterval = ((fn: TimerHandler, ms?: number) => {
       tickFn = fn as () => void
+      recordedDelays.push(ms)
       return 999 as unknown as ReturnType<typeof setInterval>
     }) as unknown as typeof globalThis.setInterval
     globalThis.clearInterval = ((id: ReturnType<typeof setInterval>) => {
@@ -640,6 +667,20 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
       expect(pollEl.querySelector('time')?.textContent).toBe('2 分钟前')
       pollApp.unmount()
       expect(clearedCount).toBe(1)
+
+      // Minor-5: refreshMs > 32-bit signed max is clamped to 2_147_483_647
+      const clampEl = mountEl()
+      const clampApp = createApp({
+        render: () => h(LkLastUpdated, {
+          value: FIXED_NOW_MS - 30_000,
+          relative: true,
+          refreshMs: 3_000_000_000,
+        }),
+      })
+      clampApp.mount(clampEl)
+      expect(recordedDelays).toEqual([1000, 2_147_483_647])
+      clampApp.unmount()
+      expect(clearedCount).toBe(2)
     } finally {
       Date.now = origNow
       globalThis.setInterval = origSetInterval
