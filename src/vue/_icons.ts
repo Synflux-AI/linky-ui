@@ -1,9 +1,9 @@
 import { h, type VNode } from 'vue'
 import type { SortDirection } from '../core/sort.js'
 
-function iconSvg(size: number, children: VNode[]): VNode {
+function iconSvg(size: number, children: VNode[], extraClass?: string): VNode {
   return h('svg', {
-    class: 'lk-icon',
+    class: extraClass ? ['lk-icon', extraClass] : 'lk-icon',
     viewBox: '0 0 16 16',
     width: size,
     height: size,
@@ -20,8 +20,12 @@ export function renderCloseIcon(size = 14): VNode {
   return iconSvg(size, [h('path', { d: 'M4 4l8 8M12 4l-8 8' })])
 }
 
-export function renderRefreshIcon(size = 12): VNode {
-  return iconSvg(size, [h('path', { d: 'M13.5 8a5.5 5.5 0 1 1-1.61-3.89' }), h('path', { d: 'M13.5 2.5v3h-3' })])
+export function renderRefreshIcon(size = 12, extraClass?: string): VNode {
+  return iconSvg(
+    size,
+    [h('path', { d: 'M13.5 8a5.5 5.5 0 1 1-1.61-3.89' }), h('path', { d: 'M13.5 2.5v3h-3' })],
+    extraClass,
+  )
 }
 
 export function renderCopyIcon(size = 14): VNode {
@@ -63,4 +67,19 @@ export function renderSortIcon(direction: SortDirection, size = 12): VNode {
     return iconSvg(size, [h('path', { d: 'M8 3.5v9' }), h('path', { d: 'M4.5 9L8 12.5 11.5 9' })])
   }
   return iconSvg(size, [h('path', { d: 'M5 6.25L8 3.25l3 3' }), h('path', { d: 'M5 9.75L8 12.75l3-3' })])
+}
+
+export function renderInfoIcon(size = 14): VNode {
+  return iconSvg(size, [
+    h('circle', { cx: 8, cy: 8, r: 6 }),
+    h('path', { d: 'M8 7.5v4' }),
+    h('circle', { cx: 8, cy: 4.8, r: 0.4, fill: 'currentColor' }),
+  ])
+}
+
+export function renderCalendarIcon(size = 14): VNode {
+  return iconSvg(size, [
+    h('rect', { x: 2, y: 3, width: 12, height: 11, rx: 1.5 }),
+    h('path', { d: 'M5 1.5v3M11 1.5v3M2 6.5h12' }),
+  ])
 }

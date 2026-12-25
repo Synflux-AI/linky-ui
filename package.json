@@ -17,6 +17,7 @@
     "./theme-neutral.css": "./dist/tokens/theme-neutral.css",
     "./theme.css": "./dist/tokens/theme.css",
     "./primitives.css": "./dist/tokens/primitives.css",
+    "./primitives-neutral.css": "./dist/tokens/primitives-neutral.css",
     "./css": {
       "types": "./dist/tokens/css.d.ts",
       "default": "./dist/tokens/css.js"
@@ -77,11 +78,20 @@
       "types": "./dist/core/clipboard.d.ts",
       "default": "./dist/core/clipboard.js"
     },
+    "./core/compare-switch": {
+      "types": "./dist/core/compareSwitch.d.ts",
+      "default": "./dist/core/compareSwitch.js"
+    },
+    "./core/time-range": {
+      "types": "./dist/core/timeRange.d.ts",
+      "default": "./dist/core/timeRange.js"
+    },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "default": "./dist/vue/index.js"
     },
-    "./vue.css": "./dist/vue/vue.css"
+    "./vue.css": "./dist/vue/vue.css",
+    "./vue-neutral.css": "./dist/vue/vue-neutral.css"
   },
   "peerDependencies": {
     "vue": ">=3.5.0"
@@ -92,7 +102,7 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/tokens/*.css dist/tokens/ && mkdir -p dist/vue && cp src/vue/vue.css dist/vue/vue.css && bun scripts/build-css-strings.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/tokens/*.css dist/tokens/ && mkdir -p dist/vue && cp src/vue/*.css dist/vue/ && bun scripts/build-css-strings.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "check": "bun run build && bun run typecheck && bun test"

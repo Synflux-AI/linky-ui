@@ -1,12 +1,11 @@
 import { cleanupDom, mountEl } from './_dom.js'
 import { afterEach, describe, expect, it } from 'bun:test'
-import { createApp } from 'vue'
 import { createToastStore } from '../src/core/toast.js'
 import { createVersionWatcher } from '../src/core/versionUpgrade.js'
-
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 import type { SortDirection } from '../src/core/sort.js'
+
+const { createApp, createSSRApp, defineComponent, h, nextTick, ref } = await import('vue')
+const { renderToString } = await import('vue/server-renderer')
 const {
   LkBadge, LkButton, LkCopyButton, LkEmpty, LkInput, LkNotice,
   LkPagination, LkSegmented, LkSwitch, LkTableSortButton, LkTabs, LkToastHost, LkVersionBanner,

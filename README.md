@@ -116,10 +116,12 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/tokens.css` | Pure `:root` CSS custom properties (imports `tokens-neutral.css` + `--lk-primary-*`) |
 | `@linky/ui/theme-neutral.css` | Brand-free Tailwind CSS v4 `@theme` bridge (zero `--color-primary-*`) |
 | `@linky/ui/theme.css` | Full Tailwind CSS v4 `@theme` bridge |
-| `@linky/ui/primitives.css` | Optional `.lk-card`, `.lk-btn` (incl. `danger-ghost`), `.lk-segmented` (horizontal scroll), `.lk-badge`, `.lk-input`, `.lk-select`, `.lk-popover`, `.lk-option`, `.lk-menu`, `.lk-table`, `.lk-notice`, `.lk-empty`, `.lk-tabs`, `.lk-pagination`, `.lk-sort-btn`, `.lk-switch`, `.lk-version-bar`, `.lk-dialog`, `.lk-drawer`, and `.lk-toast` classes (`:where()` low-specificity hover guards) |
-| `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `THEME_NEUTRAL_CSS`, and `THEME_CSS` string exports for Workers (zero `@import`) |
-| `@linky/ui/vue` | Pre-compiled Vue 3 components (18 total: `LkButton` with `danger-ghost`, `LkBadge`, `LkInput`, `LkSwitch`, `LkSegmented`, `LkNotice`, `LkTabs`, `LkEmpty`, `LkPagination`, `LkCopyButton`, `LkTableSortButton`, `LkSelect`, `LkRowActionsMenu`, `LkDialog`/`LkDrawer` with `busy` close-lock, `LkConfirmDialog`, `LkToastHost`, `LkVersionBanner`) |
-| `@linky/ui/vue.css` | Standalone Vue component styles (imports `primitives.css`, no global resets) |
+| `@linky/ui/primitives.css` | Optional `.lk-*` classes, imports `tokens.css` + `_primitives-core.css` (`:where()` low-specificity hover guards, zero hardcoded brand hexes in core) |
+| `@linky/ui/primitives-neutral.css` | Brand-free `.lk-*` primitives importing `tokens-neutral.css` + `_primitives-core.css` (zero `#3e4ebc` leakage) |
+| `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `PRIMITIVES_NEUTRAL_CSS`, `THEME_NEUTRAL_CSS`, and `THEME_CSS` string exports for Workers (zero `@import`) |
+| `@linky/ui/vue` | Pre-compiled Vue 3 components (27 total, incl. Batch 1A range/header/filter/stat/tip/refresh controls) |
+| `@linky/ui/vue.css` | Standalone Vue component styles (imports `primitives.css` + `_vue-core.css`, no global resets) |
+| `@linky/ui/vue-neutral.css` | Brand-free standalone Vue component styles (imports `primitives-neutral.css` + `_vue-core.css`, zero `#3e4ebc` leakage) |
 | `@linky/ui/tokens` | `LINKY_TOKENS` JS mirror for Canvas / SVG / chart runtimes |
 | `@linky/ui/core` | Barrel re-export of all core utilities |
 | `@linky/ui/core/overlay` | Drawer/dialog stack, body scroll lock, backdrop click guard |
@@ -134,6 +136,8 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
 | `@linky/ui/core/sort` | Three-state sort cycle (`desc -> asc -> none`) and direction helper |
 | `@linky/ui/core/clipboard` | SSR-safe clipboard copy helper with `execCommand('copy')` fallback |
+| `@linky/ui/core/compare-switch` | Sliding comparison switch width/shift geometry, cyclic stepping, and click-vs-hover resolver |
+| `@linky/ui/core/time-range` | UTC+8 preset resolution, range validation/clamping, comparison periods, and linked query parsing |
 
 ## Quick Reference
 
@@ -144,10 +148,12 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/tokens.css` | Neutral tokens + `--lk-primary-*` (`#3e4ebc`) | Default Linky brand products (no Tailwind) |
 | `@linky/ui/tokens-neutral.css` | Neutral `:root` tokens only (zero brand blue) | Non-Linky or custom-brand surfaces |
 | `@linky/ui/primitives.css` | Opt-in `.lk-*` classes, imports `tokens.css` (zero global resets) | Framework-less HTML or Vue without Tailwind |
+| `@linky/ui/primitives-neutral.css` | Opt-in `.lk-*` classes, imports `tokens-neutral.css` (zero brand blue) | Custom-brand products supplying their own `--lk-primary-*` |
 | `@linky/ui/theme.css` | Full Tailwind CSS v4 `@theme` bridge | Tailwind v4 apps using Linky brand |
 | `@linky/ui/theme-neutral.css` | Brand-free Tailwind CSS v4 `@theme` bridge | Tailwind v4 apps supplying their own primary palette |
-| `@linky/ui/vue.css` | Structural styles for `@linky/ui/vue`, imports `primitives.css` | Any app using `@linky/ui/vue` |
-| `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `THEME_NEUTRAL_CSS`, `THEME_CSS` | Cloudflare Workers `<style nonce="...">` (zero `@import`) |
+| `@linky/ui/vue.css` | Structural styles for `@linky/ui/vue`, imports `primitives.css` | Any app using `@linky/ui/vue` with Linky brand |
+| `@linky/ui/vue-neutral.css` | Structural styles for `@linky/ui/vue`, imports `primitives-neutral.css` | Any app using `@linky/ui/vue` with custom brand tokens |
+| `@linky/ui/css` | Inlinable `TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_CSS`, `PRIMITIVES_NEUTRAL_CSS`, `THEME_NEUTRAL_CSS`, `THEME_CSS` | Cloudflare Workers `<style nonce="...">` (zero `@import`) |
 
 ### `@linky/ui/core/*` Modules
 
@@ -166,8 +172,10 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `@linky/ui/core/position` | `computePopoverPosition` |
 | `@linky/ui/core/sort` | `cycleSortState`, `getSortDirection` |
 | `@linky/ui/core/clipboard` | `copyText` |
+| `@linky/ui/core/compare-switch` | `estimateComparisonOptionWidthRem`, `computeComparisonGeometry`, `nextComparisonValue`, `resolveComparisonClick`, `isElementHoverExpanded` |
+| `@linky/ui/core/time-range` | `TIME_RANGE_PRESET_LABELS`, `getTimeRangePresetOptions`, `addBusinessMonths`, `countDateRangeDays`, `resolveTimeRange`, `validateDateRange`, `clampDateRange`, `computeComparisonPeriod`, `parseLinkedTimeRange` |
 
-### `@linky/ui/vue` Components (18)
+### `@linky/ui/vue` Components (27)
 
 | Component | Purpose | Notable props / slots / typing |
 | --- | --- | --- |
@@ -175,9 +183,9 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `LkBadge` | Flat status/category label | `tone` (`brand`, `neutral`, `ok`, `warn`, `err`); zero status dots |
 | `LkInput` | Text/number input with anti-autofill | `v-model`, `type`, `placeholder`, `invalid`, `disabled`, `autocomplete` |
 | `LkSwitch` | Boolean toggle switch | `v-model`, `label`, `disabled` |
-| `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `ariaLabel` |
+| `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `asTabs`, `mobileFill`, item `dividerBefore`/`testId`/`attrs`, `#option` |
 | `LkNotice` | Inline alert/status banner | `tone` (`info`, `warn`, `alert`, `err`), `title`, `#default` |
-| `LkTabs` | Underline tablist with roving focus | Generic `modelValue`/`items` (`T extends string \| number`), `ariaLabel`, item `count` |
+| `LkTabs` | Underline tablist with roving focus | Generic `modelValue`/`items` (`T extends string \| number`), `ariaLabel`, item `count`/`dividerBefore`/`testId`, `#option`, `#after`, mobile `overflow-y: hidden` |
 | `LkEmpty` | Centered empty state | `title`, `description`, `dashed`, `#icon`, `#default`, `#action` |
 | `LkPagination` | Compact pager | `v-model:page`, `pageSize`, `total`, `showTotal` |
 | `LkCopyButton` | Clipboard copy button with auto-reset | `text`, `label`, `copiedLabel`, `resetMs`, `icon`, `#default`, `#copied`, `@copied`, `@error` |
@@ -189,6 +197,15 @@ const series = pickSeriesColor(0) // "#3e4ebc"
 | `LkDrawer` | Side drawer / mobile bottom sheet | `v-model:open`, `title`, `size` (`form`, `detail`, `wide`), `mobileFullScreen`, `busy` (close-lock), `#header`, `#default`, `#footer` |
 | `LkToastHost` | Teleported toast stack renderer | `store`, `teleportTo` |
 | `LkVersionBanner` | Sticky upgrade notification bar | `watcher` or controlled `hasUpdate`/`latestVersion`, `isAdmin`, `refreshLabel`, `dismissible`, `@refresh`, `@dismiss` |
+| `LkComparisonSwitch` | Sliding comparison period switch | Generic `modelValue`/`options`, peek+fade collapse, expand-left on hover/focus, cyclic click on touch/keyboard |
+| `LkTimeRangeSegmented` | Compact responsive range bar | Wraps `LkSegmented` with compact padding, `mobileFill`, `asTabs`, `plain`, `#option` |
+| `LkDateRangePopover` | Custom UTC+8 date range popover | Calendar grid, optional quick `presets`, `maxDays`/`minDate`/`maxDate`/`allowFuture`, Esc/outside isolation, `#trigger`, `@apply`, `@cancel` |
+| `LkRangePageHeader` | Page header with aligned controls | `title`, `subtitle`, `timezone`, `headingTag`, `#title`, `#subtitle`, `#controls`, `#default` |
+| `LkActiveFilterBar` | Removable active filter chips | `items` (flat neutral/brand/danger chips, zero dot-pills), `prefixLabel`, `clearLabel`, `@remove`, `@clear`, `#default` |
+| `LkStatCard` | Flat compact KPI stat card | `label`, `value` (`tabular-nums`), `delta`, `subtext`, `tone`/`deltaTone`/`subtextTone`, `size`, `dense`, `embedded`, slots |
+| `LkInfoTip` | Accessible hover/focus/click info popover | `label`, `text`, `points`, `placement`, `teleportTo`, `span[role="button"]` trigger safe inside `<label>`, Esc isolation |
+| `LkRefreshButton` | Rectangular refresh button | `loading`, `task`, `label`, `iconOnly`, `size`, `variant`, spinning inline SVG, never `rounded-full` |
+| `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value`, `label`, `emptyText`, `withSeconds`, `relative`, `showRefresh`, `loading`, `#value`, `#refresh`, `@refresh` |
 
 ### Visual & Interaction Red-Lines
 

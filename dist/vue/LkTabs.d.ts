@@ -4,6 +4,8 @@ export type LkTabItem<T = string | number> = {
     label: string;
     count?: number | string;
     disabled?: boolean;
+    dividerBefore?: boolean;
+    testId?: string;
 };
 export interface LkTabsProps<T = string | number> {
     modelValue: T;
@@ -17,12 +19,26 @@ type LkTabsCallProps<T extends string | number> = LkTabsProps<T> & {
 };
 export type LkTabsComponent = <T extends string | number = string | number>(props: LkTabsCallProps<T>, ctx?: {
     attrs: Record<string, any>;
-    slots: Record<string, any>;
+    slots: {
+        option?: (props: {
+            item: LkTabItem<T>;
+            option: LkTabItem<T>;
+            active: boolean;
+        }) => any;
+        after?: () => any;
+    };
     emit: (event: 'update:modelValue', value: T) => void;
 }) => VNode & {
     __ctx?: {
         props: LkTabsCallProps<T>;
-        slots: Record<string, never>;
+        slots: {
+            option?: (props: {
+                item: LkTabItem<T>;
+                option: LkTabItem<T>;
+                active: boolean;
+            }) => any;
+            after?: () => any;
+        };
         emit: (event: 'update:modelValue', value: T) => void;
     };
 };
