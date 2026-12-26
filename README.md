@@ -137,6 +137,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core` | Barrel re-export of all core utilities |
 | `@linky/ui/core/overlay` | Drawer/dialog stack, body scroll lock, backdrop click guard |
 | `@linky/ui/core/time` | `Asia/Shanghai` (+08:00) parsing, formatting, presets, range validation |
+| `@linky/ui/dom/log-range` | Framework-free grouped log range picker, mobile menu and UTC+8 calendar with second-precision time inputs |
 | `@linky/ui/core/calendar` | Monday-first 6x7 month grid and two-click range picker state helper |
 | `@linky/ui/core/palette-neutral` | Brand-free `ERROR_PALETTE`, `OTHER_COLOR`, `pickPaletteColor`, and `mapRankColors` |
 | `@linky/ui/core/palette` | Chart series palette, warm error ramp, semantic color map |

@@ -1185,6 +1185,23 @@
   border-top: 1px solid var(--lk-border);
 }
 
+/* Log range control */
+.lk-log-range__scrim { display: none; background: rgba(15, 23, 42, 0.2); }
+.lk-log-range { display: flex; max-width: 100%; }
+.lk-log-range__mobile.lk-select { display: none; min-width: 0; }
+.lk-log-range__groups { width: min(240px, calc(100vw - 16px)); padding: 6px; gap: 6px; overflow-y: auto; }
+.lk-log-range__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.lk-log-range__row + .lk-log-range__row { border-top: 1px solid var(--lk-border); padding-top: 6px; }
+.lk-log-range__row .lk-date-range__preset { height: 36px; border: 0; font-size: 14px; }
+.lk-log-range__row .lk-date-range__preset.is-active { color: var(--lk-surface); background: var(--lk-primary-600); }
+.lk-log-range__custom .lk-input { min-width: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .lk-log-range__scrim { display: block; }
+  .lk-log-range .lk-time-range { display: none; }
+  .lk-log-range__mobile.lk-select { display: inline-flex; }
+  .lk-log-range__custom .lk-date-range__preset { height: 32px; }
+}
+
 /* Range page header */
 .lk-range-header {
   display: flex;
