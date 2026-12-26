@@ -21,6 +21,7 @@ const EXPECTED_CONTROLS: UiContractId[] = [
   'last-updated',
   'async-overlay-dialog-drawer',
   'select',
+  'filter-select',
   'row-actions-menu',
 ]
 
@@ -57,7 +58,7 @@ function extractCssClassSelectors(css: string): Set<string> {
 }
 
 describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
-  it('covers all 14 control patterns and 6 chart patterns with unique IDs and getUiContract lookup', () => {
+  it('covers all control and chart patterns with unique IDs and getUiContract lookup', () => {
     const ids = LINKY_UI_CONTRACTS.map((c) => c.id)
     expect(new Set(ids).size).toBe(LINKY_UI_CONTRACTS.length)
     expect(LINKY_UI_CONTRACTS.filter((c) => c.category === 'control').map((c) => c.id)).toEqual(EXPECTED_CONTROLS)
@@ -90,7 +91,7 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
     expect(getUiContract('stacked-bar').cssPrimitives).not.toContain('.lk-chart__scroll')
   })
 
-  it('matches every coreModules specifier against package.json exports and real dist/ files', async () => {
+  it('matches core and DOM specifiers against package.json exports and real dist/ files', async () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
       exports: Record<string, string | Record<string, string>>
     }
@@ -98,7 +99,9 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
     const checked = new Set<string>()
 
     for (const contract of LINKY_UI_CONTRACTS) {
-      for (const spec of contract.coreModules) {
+      const modules = [...contract.coreModules]
+      if (contract.dom) modules.push(contract.dom.module)
+      for (const spec of modules) {
         if (!spec.startsWith('@linky/ui/')) {
           missing.push(`${contract.id}: invalid prefix ${spec}`)
           continue
@@ -117,7 +120,10 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
           missing.push(`${contract.id}: missing dist types ${target.types}`)
           continue
         }
-        if (!checked.has(target.default)) {
+        if (contract.dom?.module === spec) {
+          const mod = await import(join(ROOT, target.default))
+          expect(typeof mod[contract.dom.mount]).toBe('function')
+        } else if (!checked.has(target.default)) {
           checked.add(target.default)
           const mod = await import(join(ROOT, target.default))
           expect(Object.keys(mod).length).toBeGreaterThan(0)
@@ -185,7 +191,7 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
     }
     const distContracts = await import(join(ROOT, 'dist', 'contracts', 'index.js'))
     const distLint = await import(join(ROOT, 'dist', 'core', 'lint.js'))
-    expect(distContracts.LINKY_UI_CONTRACTS).toHaveLength(20)
+    expect(distContracts.LINKY_UI_CONTRACTS).toHaveLength(EXPECTED_CONTROLS.length + EXPECTED_CHARTS.length)
     expect(typeof distContracts.getUiContract).toBe('function')
     expect(typeof distLint.lintUiSource).toBe('function')
     expect(typeof distLint.lintUiFiles).toBe('function')

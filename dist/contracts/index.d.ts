@@ -1,6 +1,6 @@
 import type { UiLintRuleId } from '../core/lint.js';
 export type UiContractCategory = 'control' | 'chart';
-export type UiContractId = 'tabs' | 'segmented' | 'time-range-segmented' | 'comparison-switch' | 'date-range-popover' | 'range-page-header' | 'active-filter-bar' | 'stat-card' | 'info-tip' | 'refresh-button' | 'last-updated' | 'async-overlay-dialog-drawer' | 'select' | 'row-actions-menu' | 'bubble-quadrant' | 'stacked-bar' | 'availability-bars' | 'latency-waterfall' | 'timeline-strip' | 'sparkline';
+export type UiContractId = 'tabs' | 'segmented' | 'time-range-segmented' | 'comparison-switch' | 'date-range-popover' | 'range-page-header' | 'active-filter-bar' | 'stat-card' | 'info-tip' | 'refresh-button' | 'last-updated' | 'async-overlay-dialog-drawer' | 'select' | 'filter-select' | 'row-actions-menu' | 'bubble-quadrant' | 'stacked-bar' | 'availability-bars' | 'latency-waterfall' | 'timeline-strip' | 'sparkline';
 export interface UiContract {
     readonly id: UiContractId;
     readonly category: UiContractCategory;
@@ -8,6 +8,10 @@ export interface UiContract {
     readonly cssPrimitives: readonly string[];
     readonly coreModules: readonly string[];
     readonly vueComponent: string | readonly string[];
+    readonly dom?: {
+        module: string;
+        mount: string;
+    };
     readonly invariants: readonly string[];
     readonly redlineRules: readonly UiLintRuleId[];
     readonly docPath: string;

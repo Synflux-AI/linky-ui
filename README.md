@@ -154,6 +154,8 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/form` | Non-credential `autocomplete` detection and password-manager suppression attributes |
 | `@linky/ui/core/clock` | Reference-counted shared relative clock (`30_000ms` SSR-safe singleton) and dual-timezone display model |
 | `@linky/ui/core/select` | Pure TS select core: filtering, keyboard active-index cycling, multi-select toggle/selectAll/invert, summary, clamped panel positioning |
+| `@linky/ui/core/filters` | Include/exclude drafts and checked sets for filters |
+| `@linky/ui/dom/filters` | Native `mountFilterSelect` and `mountActiveFilterBar` with [assembly contracts](contracts/controls.md#filter-select). Load the primitives stylesheet and invoke each disposer before remounting. |
 | `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, monitor mini-chart geometry, and floating tooltip positioning/touch auto-dismiss |
 | `@linky/ui/contracts` | Typed Agent-Native contract registry (`LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` |
 | `@linky/ui/contracts/*` | High-density Markdown assembly contracts (`contracts/README.md`, `contracts/controls.md`, `contracts/charts.md`) |
@@ -198,6 +200,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/form` | `isCredentialAutocomplete`, `getNonCredentialInputAttrs` |
 | `@linky/ui/core/clock` | `DEFAULT_RELATIVE_CLOCK_INTERVAL_MS`, `createSharedClock`, `subscribeRelativeClock`, `getRelativeClockNow`, `formatTimeDisplayModel` |
 | `@linky/ui/core/select` | `filterSelectOptions`, `moveActiveOptionIndex`, `toggleMultiSelectValue`, `selectAllOptionValues`, `invertOptionValues`, `formatMultiSelectSummary`, `computeSelectPanelPosition` |
+| `@linky/ui/core/filters` | `applyFilterAction`, `checkedFilterValues`, `resolveFilterValue`, `equalFilterValues` |
 | `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath`, `DEFAULT_TOUCH_AUTO_DISMISS_MS`, `computeFloatingTooltipPosition`, `createTouchAutoDismiss` |
 | `@linky/ui/contracts` | `LINKY_UI_CONTRACTS`, `getUiContract`, `UiContract`, `UiContractId`, `UiContractCategory` |
 | `@linky/ui/contracts/*` | `README.md`, `controls.md`, `charts.md` |

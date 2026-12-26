@@ -1,6 +1,6 @@
 # Control Assembly Contracts
 
-Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each heading matches an `id` in `LINKY_UI_CONTRACTS` (`@linky/ui/contracts`).
+Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading matches an `id` in `LINKY_UI_CONTRACTS` (`@linky/ui/contracts`).
 
 ## tabs
 
@@ -84,6 +84,7 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 - **CSS primitives**: `.lk-filter-bar`, `.lk-filter-bar__prefix`, `.lk-filter-bar__chip`, `.lk-filter-bar__chip--brand`, `.lk-filter-bar__chip--danger`, `.lk-filter-bar__chip-label`, `.lk-filter-bar__chip-value`, `.lk-filter-bar__chip-code`, `.lk-filter-bar__chip-remove`, `.lk-filter-bar__clear`, `.lk-filter-bar__footnote`
 - **Core modules**: `@linky/ui/core/lint`
 - **Optional Vue wrapper**: `LkActiveFilterBar` (`#chip`, `#value`, `item.code`)
+- **Native DOM** — `mountActiveFilterBar(host, { items, onRemove, onClear })` from `@linky/ui/dom/filters`. Each item supplies a unique `key`, a `label`, display strings in `value: string[]`, and `negated`. The caller owns the state and remounts after changes.
 - **Invariants**:
   - Renders nothing when `items` is empty.
   - Chips are flat rectangular controls (`--lk-radius-control`, uniform 1px border) with zero status dot circles.
@@ -176,6 +177,18 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
   - In-place `options` mutation clamps active index and clears stale `aria-activedescendant` when no options remain enabled; reactive `disabled` closes an open panel.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: Attr splitting between host and trigger; disabled option click ignored; keyboard nav wraps skipping disabled; internal scroll ignored; Escape isolated inside `LkDialog`; in-place option mutation & unmount cleanup.
+
+## filter-select
+
+- **CSS primitives** — `.lk-select`, `.lk-filter-select`, `.lk-filter-select--control`, `.lk-filter-select--ghost`, `.lk-popover`, `.lk-filter-panel`, `.lk-filter-panel__actions`, `.lk-filter-panel__list`, `.lk-filter-panel__marker`, `.lk-filter-scrim`, `.lk-filter-icon`, `.lk-input`, `.lk-option`, `.lk-option--active`.
+- **Core modules** — `@linky/ui/core/filters`, `@linky/ui/core/select`, `@linky/ui/core/form`, `@linky/ui/core/position`, `@linky/ui/core/overlay`.
+- **Native DOM** — `mountFilterSelect(host, { label, options, value, variant?, searchable?, partialOptions?, onChange })` from `@linky/ui/dom/filters`. Pass a dimension name as `label`. The control shows 全部 plus the name. The ghost table header uses the name and a funnel.
+- **Required behavior and tests**
+  - `{ values: [], negated: false }` checks all candidates. Empty option keys are placeholders. Clearing or inverting all enters a temporary unchecked draft. Closing resolves it to all.
+  - Rows or Enter pick one and close. Checkboxes or Space in the list edit the draft. Inversion flips `negated`. Search matches labels and hidden keywords. Bulk actions cover the full set. Set `partialOptions: true` to preserve explicit sets when candidates are incomplete.
+  - Arrows, Home and End move the active option. Tab traverses panel controls and exits. Escape ignores IME composition and restores trigger focus. The body-mounted panel tracks scrolling, flips and clamps within the viewport. On mobile, the scrim consumes the dismissing click.
+  - Emit a single changed value on close, with listeners already detached for synchronous remounts. Both native mounts return a disposer. Destroying a filter discards pending edits.
+- **Redline rules** — `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`.
 
 ## row-actions-menu
 
