@@ -1,4 +1,30 @@
 export const BACKDROP_DRAG_THRESHOLD_PX = 10;
+export const DEFAULT_DRAWER_BASE_WIDTH = 640;
+export const DEFAULT_DRAWER_STACK_INSET = 80;
+export const DEFAULT_DRAWER_MIN_WIDTH = 360;
+/** Returns true when a keyboard event occurred during active IME composition. */
+export function isImeComposing(event) {
+    return Boolean(event && (event.isComposing || event.keyCode === 229));
+}
+/**
+ * Computes the width of a stacked drawer above `belowWidth`, capped by `baseWidth`
+ * and clamped to at least `minWidth` with finite-number guards.
+ */
+export function computeStackedDrawerWidth(belowWidth, options = {}) {
+    const minWidth = typeof options.minWidth === 'number' && Number.isFinite(options.minWidth)
+        ? Math.max(0, options.minWidth)
+        : DEFAULT_DRAWER_MIN_WIDTH;
+    const baseWidth = typeof options.baseWidth === 'number' && Number.isFinite(options.baseWidth)
+        ? Math.max(0, options.baseWidth)
+        : DEFAULT_DRAWER_BASE_WIDTH;
+    const stackInset = typeof options.stackInset === 'number' && Number.isFinite(options.stackInset)
+        ? Math.max(0, options.stackInset)
+        : DEFAULT_DRAWER_STACK_INSET;
+    if (belowWidth === null || typeof belowWidth !== 'number' || !Number.isFinite(belowWidth)) {
+        return Math.max(minWidth, baseWidth);
+    }
+    return Math.max(minWidth, Math.min(baseWidth, belowWidth - stackInset));
+}
 let stack = [];
 const openListeners = new Set();
 let lockCount = 0;

@@ -10,6 +10,10 @@ import {
   type VNode,
   type VNodeProps,
 } from 'vue'
+import { isImeComposing } from '../core/overlayStack.js'
+
+export type LkSegmentedSize = 'md' | 'lg'
+export type LkSegmentedOptionTone = 'default' | 'danger'
 
 export type LkSegmentedOption<T = string | number> = {
   value: T
@@ -17,6 +21,7 @@ export type LkSegmentedOption<T = string | number> = {
   disabled?: boolean
   dividerBefore?: boolean
   testId?: string
+  tone?: LkSegmentedOptionTone
   attrs?: Record<string, string>
 }
 
@@ -24,6 +29,7 @@ export interface LkSegmentedProps<T = string | number> {
   modelValue: T
   options: readonly LkSegmentedOption<T>[]
   plain?: boolean
+  size?: LkSegmentedSize
   ariaLabel?: string
   asTabs?: boolean
   mobileFill?: boolean
@@ -70,6 +76,7 @@ const _LkSegmented = defineComponent({
     modelValue: { type: [String, Number] as PropType<string | number>, required: true },
     options: { type: Array as PropType<readonly LkSegmentedOption[]>, required: true },
     plain: { type: Boolean, default: false },
+    size: { type: String as PropType<LkSegmentedSize>, default: 'md' },
     ariaLabel: { type: String, default: undefined },
     asTabs: { type: Boolean, default: false },
     mobileFill: { type: Boolean, default: false },
@@ -79,7 +86,7 @@ const _LkSegmented = defineComponent({
     const groupRef = ref<HTMLElement | null>(null)
 
     const onKeydown = (e: KeyboardEvent, index: number) => {
-      if (!props.asTabs) return
+      if (!props.asTabs || isImeComposing(e)) return
       const enabledIndices: number[] = []
       for (let i = 0; i < props.options.length; i += 1) {
         if (!props.options[i]?.disabled) enabledIndices.push(i)
@@ -135,7 +142,11 @@ const _LkSegmented = defineComponent({
           'aria-selected': props.asTabs ? String(active) : undefined,
           'aria-pressed': props.asTabs ? undefined : String(active),
           tabindex: props.asTabs ? (idx === tabbableIdx ? 0 : -1) : undefined,
-          class: ['lk-segmented__item', active && 'is-active'],
+          class: [
+            'lk-segmented__item',
+            active && 'is-active',
+            opt.tone === 'danger' && 'lk-segmented__item--danger',
+          ],
           onClick: () => { if (!opt.disabled && !active) emit('update:modelValue', opt.value) },
           onKeydown: props.asTabs ? (e: KeyboardEvent) => onKeydown(e, idx) : undefined,
         }), slots.option ? slots.option({ option: opt, active }) : opt.label))
@@ -148,6 +159,7 @@ const _LkSegmented = defineComponent({
         class: [
           'lk-segmented',
           props.plain && 'lk-segmented--plain',
+          props.size === 'lg' && 'lk-segmented--lg',
           props.mobileFill && 'lk-segmented--mobile-fill',
         ],
       }, nodes)

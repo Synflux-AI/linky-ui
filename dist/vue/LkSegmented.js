@@ -1,4 +1,5 @@
 import { defineComponent, h, mergeProps, ref, } from 'vue';
+import { isImeComposing } from '../core/overlayStack.js';
 function sanitizeOptionAttrs(attrs) {
     if (!attrs)
         return {};
@@ -16,6 +17,7 @@ const _LkSegmented = defineComponent({
         modelValue: { type: [String, Number], required: true },
         options: { type: Array, required: true },
         plain: { type: Boolean, default: false },
+        size: { type: String, default: 'md' },
         ariaLabel: { type: String, default: undefined },
         asTabs: { type: Boolean, default: false },
         mobileFill: { type: Boolean, default: false },
@@ -24,7 +26,7 @@ const _LkSegmented = defineComponent({
     setup(props, { emit, slots }) {
         const groupRef = ref(null);
         const onKeydown = (e, index) => {
-            if (!props.asTabs)
+            if (!props.asTabs || isImeComposing(e))
                 return;
             const enabledIndices = [];
             for (let i = 0; i < props.options.length; i += 1) {
@@ -84,7 +86,11 @@ const _LkSegmented = defineComponent({
                     'aria-selected': props.asTabs ? String(active) : undefined,
                     'aria-pressed': props.asTabs ? undefined : String(active),
                     tabindex: props.asTabs ? (idx === tabbableIdx ? 0 : -1) : undefined,
-                    class: ['lk-segmented__item', active && 'is-active'],
+                    class: [
+                        'lk-segmented__item',
+                        active && 'is-active',
+                        opt.tone === 'danger' && 'lk-segmented__item--danger',
+                    ],
                     onClick: () => { if (!opt.disabled && !active)
                         emit('update:modelValue', opt.value); },
                     onKeydown: props.asTabs ? (e) => onKeydown(e, idx) : undefined,
@@ -97,6 +103,7 @@ const _LkSegmented = defineComponent({
                 class: [
                     'lk-segmented',
                     props.plain && 'lk-segmented--plain',
+                    props.size === 'lg' && 'lk-segmented--lg',
                     props.mobileFill && 'lk-segmented--mobile-fill',
                 ],
             }, nodes);

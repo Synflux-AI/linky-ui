@@ -36,6 +36,7 @@ export const LkLastUpdated = defineComponent({
         showRefresh: { type: Boolean, default: false },
         loading: { type: Boolean, default: false },
         refreshLabel: { type: String, default: '刷新' },
+        nativeTitle: { type: Boolean, default: true },
     },
     emits: {
         refresh: () => true,
@@ -94,7 +95,7 @@ export const LkLastUpdated = defineComponent({
                     : h('time', {
                         class: 'lk-last-updated__value',
                         datetime: info.iso,
-                        title: info.full,
+                        title: props.nativeTitle ? info.full : undefined,
                     }, slots.value ? [slots.value({ formatted: info.display, full: info.full, iso: info.iso })] : info.display),
                 slots.default ? slots.default({ empty: info.empty, formatted: info.display, full: info.full, iso: info.iso }) : null,
                 slots.refresh

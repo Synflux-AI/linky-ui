@@ -1,5 +1,5 @@
 import { Teleport, h, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue';
-import { isTopOverlay, popOverlay, pushOverlay, shouldIgnoreBackdropClick, } from '../core/overlayStack.js';
+import { isImeComposing, isTopOverlay, popOverlay, pushOverlay, shouldIgnoreBackdropClick, } from '../core/overlayStack.js';
 import { renderCloseIcon } from './_icons.js';
 let titleSeq = 0;
 export const nextOverlayTitleId = (prefix) => `lk-${prefix}-title-${++titleSeq}`;
@@ -23,7 +23,7 @@ export function useOverlayLifecycle(opts) {
     const resetPointer = () => { downTarget = null; downPoint = null; };
     const onKeydown = (e) => {
         const ke = e;
-        if (ke.isComposing || ke.keyCode === 229)
+        if (isImeComposing(ke))
             return;
         if (ke.defaultPrevented)
             return;

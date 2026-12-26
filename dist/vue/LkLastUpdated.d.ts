@@ -12,6 +12,7 @@ export interface LkLastUpdatedProps {
     showRefresh?: boolean;
     loading?: boolean;
     refreshLabel?: string;
+    nativeTitle?: boolean;
 }
 export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     value: {
@@ -57,6 +58,10 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
     refreshLabel: {
         type: StringConstructor;
         default: string;
+    };
+    nativeTitle: {
+        type: BooleanConstructor;
+        default: boolean;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -107,6 +112,10 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
         type: StringConstructor;
         default: string;
     };
+    nativeTitle: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>> & Readonly<{
     onRefresh?: (() => any) | undefined;
 }>, {
@@ -121,6 +130,7 @@ export declare const LkLastUpdated: import("vue").DefineComponent<import("vue").
     showRefresh: boolean;
     loading: boolean;
     refreshLabel: string;
+    nativeTitle: boolean;
 }, SlotsType<{
     default?: (props: {
         empty: boolean;

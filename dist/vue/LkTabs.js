@@ -1,4 +1,5 @@
 import { defineComponent, h, ref, } from 'vue';
+import { isImeComposing } from '../core/overlayStack.js';
 const _LkTabs = defineComponent({
     name: 'LkTabs',
     props: {
@@ -10,6 +11,8 @@ const _LkTabs = defineComponent({
     setup(props, { emit, slots }) {
         const listRef = ref(null);
         const onKeydown = (e, index) => {
+            if (isImeComposing(e))
+                return;
             const enabledIndices = [];
             for (let i = 0; i < props.items.length; i += 1) {
                 if (!props.items[i]?.disabled)

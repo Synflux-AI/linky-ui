@@ -28,8 +28,8 @@ function mount(render: () => ReturnType<typeof h>) {
   return root
 }
 
-const dispatchKey = (t: EventTarget, key: string) =>
-  t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+const dispatchKey = (t: EventTarget, key: string, extra: KeyboardEventInit = {}) =>
+  t.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }))
 const dispatchPointerDown = (t: EventTarget) =>
   t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
 
@@ -138,23 +138,36 @@ describe('LkComparisonSwitch and LkTimeRangeSegmented', () => {
 
   it('wraps LkSegmented in LkTimeRangeSegmented with compact class and #option slot', async () => {
     const range = ref<'today' | '7d'>('today')
-    const root = mount(() => h(LkTimeRangeSegmented<'today' | '7d'>, {
-      modelValue: range.value,
-      mobileFill: true,
-      options: [
-        { value: 'today', label: '今天' },
-        { value: '7d', label: '7天' },
-      ],
-      'onUpdate:modelValue': (v: 'today' | '7d') => { range.value = v },
-    }, {
-      option: ({ option }: { option: { label: string } }) => h('span', `[${option.label}]`),
-    }))
-    const seg = root.querySelector('.lk-segmented.lk-time-range.lk-segmented--mobile-fill')!
+    const root = mount(() => h('div', [
+      h(LkTimeRangeSegmented<'today' | '7d'>, {
+        modelValue: range.value,
+        mobileFill: true,
+        options: [
+          { value: 'today', label: '今天' },
+          { value: '7d', label: '7天' },
+        ],
+        'onUpdate:modelValue': (v: 'today' | '7d') => { range.value = v },
+      }, {
+        option: ({ option }: { option: { label: string } }) => h('span', `[${option.label}]`),
+      }),
+      h(LkTimeRangeSegmented<'today' | '7d'>, {
+        modelValue: range.value,
+        size: 'lg',
+        options: [
+          { value: 'today', label: '今天' },
+          { value: '7d', label: '7天' },
+        ],
+      }),
+    ]))
+    const segs = root.querySelectorAll('.lk-segmented.lk-time-range')
+    const seg = segs[0]!
+    expect(seg.className).toContain('lk-segmented--mobile-fill')
     expect(seg.getAttribute('aria-label')).toBe('时间范围')
     const btns = Array.from(seg.querySelectorAll('button'))
     expect(btns[0]?.textContent).toBe('[今天]')
     btns[1]?.click(); await nextTick()
     expect(range.value).toBe('7d')
+    expect(segs[1]?.className).toContain('lk-segmented--lg')
   })
 })
 
@@ -686,5 +699,65 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
       globalThis.setInterval = origSetInterval
       globalThis.clearInterval = origClearInterval
     }
+  })
+
+  it('supports v0.5.3 enhancements on LkStatCard, LkLastUpdated, and LkInfoTip IME guard', async () => {
+    // LkStatCard: dot, reserveMeta (empty & with slot), surface='danger-active'
+    const statRoot = mount(() => h('div', [
+      h(LkStatCard, {
+        label: '错误数',
+        value: 12,
+        dot: '#b91c1c',
+        reserveMeta: true,
+        surface: 'danger-active',
+      }),
+      h(LkStatCard, {
+        label: '成功数',
+        value: 99,
+        reserveMeta: true,
+      }, {
+        meta: () => h('span', '占比 99%'),
+      }),
+    ]))
+    const cards = statRoot.querySelectorAll('.lk-stat-card')
+    const dangerCard = cards[0]!
+    expect(dangerCard.className).toContain('lk-stat-card--danger-active')
+    const dot = dangerCard.querySelector('.lk-stat-card__dot') as HTMLElement
+    expect(dot).not.toBeNull()
+    expect(dot.getAttribute('aria-hidden')).toBe('true')
+    expect(dot.style.background).toBe('#b91c1c')
+    expect(dot.nextElementSibling?.className).toContain('lk-stat-card__value')
+    const emptyMeta = dangerCard.querySelector('.lk-stat-card__meta')!
+    expect(emptyMeta.className).toContain('lk-stat-card__meta--reserve')
+    expect(emptyMeta.getAttribute('aria-hidden')).toBe('true')
+
+    const populatedMeta = cards[1]!.querySelector('.lk-stat-card__meta')!
+    expect(populatedMeta.className).toContain('lk-stat-card__meta--reserve')
+    expect(populatedMeta.getAttribute('aria-hidden')).toBeNull()
+    expect(populatedMeta.textContent).toBe('占比 99%')
+
+    // LkLastUpdated: nativeTitle default true vs false
+    const lastRoot = mount(() => h('div', [
+      h(LkLastUpdated, { value: '2026-05-15T03:55:00.000Z' }),
+      h(LkLastUpdated, { value: '2026-05-15T03:55:00.000Z', nativeTitle: false }),
+    ]))
+    const times = lastRoot.querySelectorAll('time.lk-last-updated__value')
+    expect(times[0]?.getAttribute('title')).toBe('2026-05-15 11:55')
+    expect(times[1]?.getAttribute('title')).toBeNull()
+
+    // LkInfoTip: IME composition Escape does not dismiss open tip
+    const tipRoot = mount(() => h(LkInfoTip, { label: 'IME', text: '内容' }))
+    const trigger = tipRoot.querySelector('[data-test="info-tip"]') as HTMLElement
+    trigger.click(); await nextTick()
+    expect(document.body.querySelector('[data-test="info-tip-content"]')).not.toBeNull()
+
+    dispatchKey(document.body, 'Escape', { isComposing: true })
+    dispatchKey(document.body, 'Escape', { keyCode: 229 })
+    await nextTick()
+    expect(document.body.querySelector('[data-test="info-tip-content"]')).not.toBeNull()
+
+    dispatchKey(document.body, 'Escape')
+    await nextTick()
+    expect(document.body.querySelector('[data-test="info-tip-content"]')).toBeNull()
   })
 })

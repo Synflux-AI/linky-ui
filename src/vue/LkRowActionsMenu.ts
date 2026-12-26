@@ -1,4 +1,5 @@
 import { defineComponent, h, mergeProps, nextTick, ref, watch, type PropType, type VNode } from 'vue'
+import { isImeComposing } from '../core/overlayStack.js'
 import type { PopoverPlacement } from '../core/position.js'
 import { LkButton, type LkButtonSize } from './LkButton.js'
 import { renderMoreHorizontalIcon } from './_icons.js'
@@ -77,7 +78,7 @@ export const LkRowActionsMenu = defineComponent({
     }, { flush: 'post' })
 
     const onKeydown = (e: KeyboardEvent) => {
-      if (props.disabled || e.isComposing || e.keyCode === 229) return
+      if (props.disabled || isImeComposing(e)) return
       if (e.key === 'ArrowDown') {
         e.preventDefault()
         if (!open.value) openWithFocus('first')

@@ -1,13 +1,21 @@
-import { type PropType } from 'vue';
+import { type PropType, type SlotsType, type VNodeChild } from 'vue';
+export interface LkPaginationSummarySlotProps {
+    page: number;
+    totalPages: number | undefined;
+    pageSize: number;
+    total: number | undefined;
+}
 export interface LkPaginationProps {
     page: number;
     pageSize: number;
     total?: number;
+    totalPages?: number;
     hasNext?: boolean;
     showTotal?: boolean;
     showPageSize?: boolean;
     pageSizeOptions?: readonly number[];
     showJump?: boolean;
+    jumpOnBlur?: boolean;
     prevLabel?: string;
     nextLabel?: string;
     testIdPrefix?: string;
@@ -22,6 +30,10 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         required: true;
     };
     total: {
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
+    totalPages: {
         type: PropType<number | undefined>;
         default: undefined;
     };
@@ -42,6 +54,10 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         default: undefined;
     };
     showJump: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    jumpOnBlur: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -75,6 +91,10 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         type: PropType<number | undefined>;
         default: undefined;
     };
+    totalPages: {
+        type: PropType<number | undefined>;
+        default: undefined;
+    };
     hasNext: {
         type: PropType<boolean | undefined>;
         default: undefined;
@@ -95,6 +115,10 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
         type: BooleanConstructor;
         default: boolean;
     };
+    jumpOnBlur: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
     prevLabel: {
         type: StringConstructor;
         default: undefined;
@@ -112,12 +136,16 @@ export declare const LkPagination: import("vue").DefineComponent<import("vue").E
     "onUpdate:pageSize"?: ((_pageSize: number) => any) | undefined;
 }>, {
     total: number | undefined;
+    totalPages: number | undefined;
     hasNext: boolean | undefined;
     showTotal: boolean;
     showPageSize: boolean;
     pageSizeOptions: readonly number[] | undefined;
     showJump: boolean;
+    jumpOnBlur: boolean;
     prevLabel: string;
     nextLabel: string;
     testIdPrefix: string;
-}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+}, SlotsType<{
+    summary?: (props: LkPaginationSummarySlotProps) => VNodeChild;
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

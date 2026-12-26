@@ -1,16 +1,26 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType, type SlotsType, type VNodeChild } from 'vue'
+import { isImeComposing } from '../core/overlayStack.js'
 import { LkButton } from './LkButton.js'
 import { renderChevronLeftIcon, renderChevronRightIcon } from './_icons.js'
+
+export interface LkPaginationSummarySlotProps {
+  page: number
+  totalPages: number | undefined
+  pageSize: number
+  total: number | undefined
+}
 
 export interface LkPaginationProps {
   page: number
   pageSize: number
   total?: number
+  totalPages?: number
   hasNext?: boolean
   showTotal?: boolean
   showPageSize?: boolean
   pageSizeOptions?: readonly number[]
   showJump?: boolean
+  jumpOnBlur?: boolean
   prevLabel?: string
   nextLabel?: string
   testIdPrefix?: string
@@ -36,11 +46,13 @@ export const LkPagination = defineComponent({
     page: { type: Number, required: true },
     pageSize: { type: Number, required: true },
     total: { type: Number as PropType<number | undefined>, default: undefined },
+    totalPages: { type: Number as PropType<number | undefined>, default: undefined },
     hasNext: { type: Boolean as PropType<boolean | undefined>, default: undefined },
     showTotal: { type: Boolean, default: true },
     showPageSize: { type: Boolean, default: false },
     pageSizeOptions: { type: Array as PropType<readonly number[] | undefined>, default: undefined },
     showJump: { type: Boolean, default: false },
+    jumpOnBlur: { type: Boolean, default: false },
     prevLabel: { type: String, default: undefined },
     nextLabel: { type: String, default: undefined },
     testIdPrefix: { type: String, default: undefined },
@@ -49,20 +61,29 @@ export const LkPagination = defineComponent({
     'update:page': (_page: number) => true,
     'update:pageSize': (_pageSize: number) => true,
   },
-  setup(props, { emit }) {
+  slots: Object as SlotsType<{
+    summary?: (props: LkPaginationSummarySlotProps) => VNodeChild
+  }>,
+  setup(props, { emit, slots }) {
     const jumpInput = ref('')
 
     return () => {
       const hasTotal = props.total !== undefined
+      const hasTotalPagesProp = !hasTotal && props.totalPages !== undefined
       const safeTotal = hasTotal && Number.isFinite(props.total!) && props.total! > 0 ? Math.floor(props.total!) : 0
       const safePageSize = Number.isFinite(props.pageSize) ? Math.max(1, Math.floor(props.pageSize)) : 1
-      const totalPages = hasTotal ? Math.max(1, Math.ceil(safeTotal / safePageSize)) : undefined
+      const totalPages = hasTotal
+        ? Math.max(1, Math.ceil(safeTotal / safePageSize))
+        : hasTotalPagesProp
+          ? (Number.isFinite(props.totalPages!) ? Math.max(1, Math.floor(props.totalPages!)) : 1)
+          : undefined
+      const hasKnownPages = totalPages !== undefined
       const rawPage = Number.isFinite(props.page) ? Math.floor(props.page) : 1
-      const currentPage = hasTotal ? Math.min(Math.max(1, rawPage), totalPages!) : Math.max(1, rawPage)
+      const currentPage = hasKnownPages ? Math.min(Math.max(1, rawPage), totalPages!) : Math.max(1, rawPage)
       const canPrev = currentPage > 1
-      const canNext = hasTotal ? currentPage < totalPages! : (props.hasNext ?? true)
+      const canNext = hasKnownPages ? currentPage < totalPages! : (props.hasNext ?? true)
       const sizeOptions = props.showPageSize ? normalizePageSizeOptions(props.pageSizeOptions, safePageSize) : []
-      const jumpDisabled = hasTotal ? totalPages! <= 1 : (!canPrev && !canNext)
+      const jumpDisabled = hasKnownPages ? totalPages! <= 1 : (!canPrev && !canNext)
       const testId = (suffix?: string) => props.testIdPrefix
         ? (suffix ? `${props.testIdPrefix}-${suffix}` : props.testIdPrefix)
         : undefined
@@ -73,39 +94,50 @@ export const LkPagination = defineComponent({
         if (!/^\d+$/.test(raw)) return
         const parsed = Number.parseInt(raw, 10)
         if (!Number.isSafeInteger(parsed)) return
-        const target = hasTotal ? Math.min(Math.max(1, parsed), totalPages!) : Math.max(1, parsed)
+        const target = hasKnownPages ? Math.min(Math.max(1, parsed), totalPages!) : Math.max(1, parsed)
         jumpInput.value = ''
         if (target !== currentPage) emit('update:page', target)
       }
 
       const prevText = props.prevLabel || undefined
       const nextText = props.nextLabel || undefined
+      const pageSizeNode = props.showPageSize
+        ? (sizeOptions.length > 0
+            ? h('select', {
+                class: 'lk-pagination__size-select',
+                'aria-label': '每页条数',
+                'data-test': testId('page-size'),
+                value: String(safePageSize),
+                onChange: (e: Event) => {
+                  const next = Number.parseInt((e.target as HTMLSelectElement).value, 10)
+                  if (Number.isFinite(next) && next > 0 && next !== safePageSize) emit('update:pageSize', next)
+                },
+              }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt), selected: opt === safePageSize }, `${opt} 条/页`)))
+            : h('span', { class: 'lk-pagination__page-size', 'data-test': testId('page-size') }, `每页 ${safePageSize} 条`))
+        : null
 
       return h('nav', {
         class: 'lk-pagination',
         'aria-label': '分页',
         'data-test': testId(),
       }, [
-        h('div', { class: 'lk-pagination__info', 'data-test': testId('info') }, [
-          hasTotal && props.showTotal
-            ? h('span', { 'data-test': testId('total') }, `共 ${safeTotal} 条`)
-            : null,
-          props.showPageSize
-            ? (sizeOptions.length > 0
-                ? h('select', {
-                    class: 'lk-pagination__size-select',
-                    'aria-label': '每页条数',
-                    'data-test': testId('page-size'),
-                    value: String(safePageSize),
-                    onChange: (e: Event) => {
-                      const next = Number.parseInt((e.target as HTMLSelectElement).value, 10)
-                      if (Number.isFinite(next) && next > 0 && next !== safePageSize) emit('update:pageSize', next)
-                    },
-                  }, sizeOptions.map((opt) => h('option', { key: opt, value: String(opt), selected: opt === safePageSize }, `${opt} 条/页`)))
-                : h('span', { class: 'lk-pagination__page-size', 'data-test': testId('page-size') }, `每页 ${safePageSize} 条`))
-            : null,
-          h('span', { 'data-test': testId('page') }, hasTotal ? `第 ${currentPage} / ${totalPages} 页` : `第 ${currentPage} 页`),
-        ]),
+        h('div', { class: 'lk-pagination__info', 'data-test': testId('info') }, slots.summary
+          ? [
+              slots.summary({
+                page: currentPage,
+                totalPages,
+                pageSize: safePageSize,
+                total: hasTotal ? safeTotal : undefined,
+              }),
+              pageSizeNode,
+            ]
+          : [
+              hasTotal && props.showTotal
+                ? h('span', { 'data-test': testId('total') }, `共 ${safeTotal} 条`)
+                : null,
+              pageSizeNode,
+              h('span', { 'data-test': testId('page') }, hasKnownPages ? `第 ${currentPage} / ${totalPages} 页` : `第 ${currentPage} 页`),
+            ]),
         h('div', { class: 'lk-pagination__actions' }, [
           h(LkButton, {
             variant: 'secondary',
@@ -137,8 +169,9 @@ export const LkPagination = defineComponent({
                   disabled: jumpDisabled,
                   value: jumpInput.value,
                   onInput: (e: Event) => { jumpInput.value = (e.target as HTMLInputElement).value },
+                  onBlur: () => { if (props.jumpOnBlur) submitJump() },
                   onKeydown: (e: KeyboardEvent) => {
-                    if (e.isComposing || e.keyCode === 229) return
+                    if (isImeComposing(e)) return
                     if (e.key === 'Enter') {
                       e.preventDefault()
                       submitJump()

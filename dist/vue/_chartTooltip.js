@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
-import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js';
+import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js';
 import { computePopoverPosition } from '../core/position.js';
 function isInsideNode(el, target, path) {
     if (!el)
@@ -59,7 +59,7 @@ export function useChartTooltip(opts) {
         if (!open.value)
             return;
         const ke = e;
-        if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape')
+        if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape')
             return;
         ke.preventDefault();
         ke.stopPropagation();

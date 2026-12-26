@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, onMounted, ref, watch, } from 'vue';
 import { computeStackedBarLayout, } from '../core/charts/stackedBar.js';
+import { isImeComposing } from '../core/overlayStack.js';
 import { useChartTooltip } from './_chartTooltip.js';
 import { renderCloseIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
@@ -191,7 +192,7 @@ export const LkStackedBarChart = defineComponent({
             }
         };
         const onColumnKeydown = (index, e) => {
-            if (e.isComposing || e.keyCode === 229)
+            if (isImeComposing(e))
                 return;
             const cols = layout.value.columns;
             if (e.key === 'Enter' || e.key === ' ') {

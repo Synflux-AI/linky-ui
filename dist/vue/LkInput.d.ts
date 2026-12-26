@@ -6,6 +6,7 @@ export interface LkInputProps {
     disabled?: boolean;
     invalid?: boolean;
     autocomplete?: string;
+    disablePasswordManagers?: boolean;
 }
 export declare const LkInput: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     modelValue: {
@@ -31,6 +32,10 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
     autocomplete: {
         type: StringConstructor;
         default: string;
+    };
+    disablePasswordManagers: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -61,6 +66,10 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
         type: StringConstructor;
         default: string;
     };
+    disablePasswordManagers: {
+        type: PropType<boolean | undefined>;
+        default: undefined;
+    };
 }>> & Readonly<{
     "onUpdate:modelValue"?: ((_value: string) => any) | undefined;
 }>, {
@@ -70,4 +79,5 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
     disabled: boolean;
     invalid: boolean;
     autocomplete: string;
+    disablePasswordManagers: boolean | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

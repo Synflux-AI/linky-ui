@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, watch, type CSSProperties, type Ref } from 'vue'
-import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js'
+import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js'
 import { computePopoverPosition, type PopoverPlacement, type PopoverRect } from '../core/position.js'
 
 function isInsideNode(el: HTMLElement | null, target: EventTarget | null, path: EventTarget[]): boolean {
@@ -87,7 +87,7 @@ export function useChartTooltip(opts: ChartTooltipOptions): ChartTooltipHandle {
   const onKeydown = (e: Event) => {
     if (!open.value) return
     const ke = e as KeyboardEvent
-    if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape') return
+    if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape') return
     ke.preventDefault()
     ke.stopPropagation()
     close()

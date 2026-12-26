@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import {
   BACKDROP_DRAG_THRESHOLD_PX,
+  computeStackedDrawerWidth,
+  DEFAULT_DRAWER_BASE_WIDTH,
+  DEFAULT_DRAWER_MIN_WIDTH,
+  DEFAULT_DRAWER_STACK_INSET,
   getFloatingZIndex,
   getOverlayStackDepth,
   getTopOverlayZ,
+  isImeComposing,
   isTopOverlay,
   lockBodyScroll,
   popOverlay,
@@ -146,5 +151,47 @@ describe('overlayStack', () => {
     expect(shouldIgnoreBackdropClick(inner, backdrop)).toBe(true)
     expect(shouldIgnoreBackdropClick(null, backdrop)).toBe(true)
     expect(shouldIgnoreBackdropClick(backdrop, null)).toBe(true)
+  })
+
+  it('detects IME composition across isComposing and keyCode 229', () => {
+    expect(isImeComposing(null)).toBe(false)
+    expect(isImeComposing(undefined)).toBe(false)
+    expect(isImeComposing({})).toBe(false)
+    expect(isImeComposing({ isComposing: false, keyCode: 27 })).toBe(false)
+    expect(isImeComposing({ isComposing: true })).toBe(true)
+    expect(isImeComposing({ keyCode: 229 })).toBe(true)
+    expect(isImeComposing({ isComposing: true, keyCode: 229 })).toBe(true)
+  })
+
+  it('computes stacked drawer widths capped by baseWidth and floored by minWidth', () => {
+    expect(DEFAULT_DRAWER_BASE_WIDTH).toBe(640)
+    expect(DEFAULT_DRAWER_STACK_INSET).toBe(80)
+    expect(DEFAULT_DRAWER_MIN_WIDTH).toBe(360)
+
+    expect(computeStackedDrawerWidth(null)).toBe(640)
+    expect(computeStackedDrawerWidth(Number.NaN)).toBe(640)
+    expect(computeStackedDrawerWidth(Number.POSITIVE_INFINITY)).toBe(640)
+    expect(computeStackedDrawerWidth(Number.NEGATIVE_INFINITY)).toBe(640)
+
+    // Normal cascade down to minWidth floor
+    expect(computeStackedDrawerWidth(640)).toBe(560)
+    expect(computeStackedDrawerWidth(560)).toBe(480)
+    expect(computeStackedDrawerWidth(480)).toBe(400)
+    expect(computeStackedDrawerWidth(400)).toBe(360)
+    expect(computeStackedDrawerWidth(360)).toBe(360)
+
+    // Capped by baseWidth when belowWidth is wider
+    expect(computeStackedDrawerWidth(800)).toBe(640)
+    expect(computeStackedDrawerWidth(800, { baseWidth: 880 })).toBe(720)
+
+    // Floored by minWidth
+    expect(computeStackedDrawerWidth(0)).toBe(360)
+    expect(computeStackedDrawerWidth(-50)).toBe(360)
+    expect(computeStackedDrawerWidth(300)).toBe(360)
+    expect(computeStackedDrawerWidth(null, { baseWidth: 300, minWidth: 360 })).toBe(360)
+
+    // Guards against invalid/negative option values
+    expect(computeStackedDrawerWidth(640, { baseWidth: Number.NaN, stackInset: Number.NaN, minWidth: Number.NaN })).toBe(560)
+    expect(computeStackedDrawerWidth(600, { stackInset: -40 })).toBe(600)
   })
 })

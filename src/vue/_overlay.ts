@@ -1,6 +1,6 @@
 import { Teleport, h, onBeforeMount, onBeforeUnmount, ref, watch, type Slots, type VNode } from 'vue'
 import {
-  isTopOverlay, popOverlay, pushOverlay, shouldIgnoreBackdropClick,
+  isImeComposing, isTopOverlay, popOverlay, pushOverlay, shouldIgnoreBackdropClick,
   type OverlayEntry, type OverlayKind, type PointerPoint,
 } from '../core/overlayStack.js'
 import { renderCloseIcon } from './_icons.js'
@@ -42,7 +42,7 @@ export function useOverlayLifecycle(opts: OverlayLifecycleOptions) {
 
   const onKeydown = (e: Event) => {
     const ke = e as KeyboardEvent
-    if (ke.isComposing || ke.keyCode === 229) return
+    if (isImeComposing(ke)) return
     if (ke.defaultPrevented) return
     if (ke.key === 'Escape' && opts.closeOnEsc() && isTopOverlay(id)) {
       ke.preventDefault()

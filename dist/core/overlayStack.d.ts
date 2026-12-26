@@ -11,7 +11,26 @@ export interface PointerPoint {
     x: number;
     y: number;
 }
+export interface ImeEventLike {
+    isComposing?: boolean;
+    keyCode?: number;
+}
+export interface StackedDrawerWidthOptions {
+    baseWidth?: number;
+    stackInset?: number;
+    minWidth?: number;
+}
 export declare const BACKDROP_DRAG_THRESHOLD_PX = 10;
+export declare const DEFAULT_DRAWER_BASE_WIDTH = 640;
+export declare const DEFAULT_DRAWER_STACK_INSET = 80;
+export declare const DEFAULT_DRAWER_MIN_WIDTH = 360;
+/** Returns true when a keyboard event occurred during active IME composition. */
+export declare function isImeComposing(event: ImeEventLike | null | undefined): boolean;
+/**
+ * Computes the width of a stacked drawer above `belowWidth`, capped by `baseWidth`
+ * and clamped to at least `minWidth` with finite-number guards.
+ */
+export declare function computeStackedDrawerWidth(belowWidth: number | null, options?: StackedDrawerWidthOptions): number;
 /** Reference-counted body scroll lock (SSR-safe no-op outside a browser). */
 export declare function lockBodyScroll(): void;
 /** Releases one body scroll lock and restores the original overflow value at zero. */

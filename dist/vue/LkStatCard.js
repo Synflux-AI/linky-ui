@@ -15,6 +15,9 @@ export const LkStatCard = defineComponent({
         embedded: { type: Boolean, default: false },
         wrapValue: { type: Boolean, default: false },
         inlineMeta: { type: Boolean, default: false },
+        dot: { type: String, default: undefined },
+        reserveMeta: { type: Boolean, default: false },
+        surface: { type: String, default: 'default' },
     },
     slots: Object,
     setup(props, { slots }) {
@@ -24,6 +27,7 @@ export const LkStatCard = defineComponent({
                 props.dense && 'lk-stat-card--dense',
                 props.compact && 'lk-stat-card--compact',
                 props.embedded && 'lk-stat-card--embedded',
+                props.surface === 'danger-active' && 'lk-stat-card--danger-active',
             ],
         }, [
             h('div', { class: 'lk-stat-card__header' }, [
@@ -39,6 +43,9 @@ export const LkStatCard = defineComponent({
                     props.wrapValue && 'lk-stat-card__value-row--wrap',
                 ],
             }, [
+                props.dot
+                    ? h('span', { class: 'lk-stat-card__dot', style: { background: props.dot }, 'aria-hidden': 'true' })
+                    : null,
                 h('span', {
                     class: [
                         'lk-stat-card__value',
@@ -67,13 +74,15 @@ export const LkStatCard = defineComponent({
                     ],
                 }, slots.subtext ? [slots.subtext()] : props.subtext)
                 : null,
-            slots.meta
+            slots.meta || props.reserveMeta
                 ? h('div', {
                     class: [
                         'lk-stat-card__meta',
                         props.inlineMeta && 'lk-stat-card__meta--inline',
+                        props.reserveMeta && 'lk-stat-card__meta--reserve',
                     ],
-                }, [slots.meta()])
+                    'aria-hidden': !slots.meta ? 'true' : undefined,
+                }, slots.meta ? [slots.meta()] : undefined)
                 : null,
         ]);
     },

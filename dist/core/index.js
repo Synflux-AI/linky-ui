@@ -12,4 +12,6 @@ export * from './sort.js';
 export * from './clipboard.js';
 export * from './compareSwitch.js';
 export * from './timeRange.js';
+export * from './requestGate.js';
+export * from './form.js';
 export * from './charts/index.js';

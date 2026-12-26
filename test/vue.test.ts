@@ -627,4 +627,182 @@ describe('v0.4.0 PR1 lightweight Vue components', () => {
     unsafeBtn.click(); await nextTick()
     expect(unsafeEvents).toEqual([])
   })
+
+  it('supports v0.5.3 enhancements on LkPagination, LkTableSortButton, LkSegmented, and LkInput', async () => {
+    // LkPagination: totalPages without total, jumpOnBlur, #summary slot, IME Enter guard
+    const page = ref(2)
+    const totalPages = ref(4)
+    const jumpOnBlur = ref(true)
+    const pageEvents: number[] = []
+    const pagerRoot = mount(() => h(LkPagination, {
+      page: page.value,
+      pageSize: 20,
+      totalPages: totalPages.value,
+      showJump: true,
+      jumpOnBlur: jumpOnBlur.value,
+      testIdPrefix: 'tp',
+      'onUpdate:page': (p: number) => { pageEvents.push(p); page.value = p },
+    }))
+    expect(pagerRoot.querySelector('[data-test="tp-total"]')).toBeNull()
+    expect(pagerRoot.querySelector('[data-test="tp-page"]')?.textContent).toBe('第 2 / 4 页')
+    const nextBtn = pagerRoot.querySelector('[data-test="tp-next"]') as HTMLButtonElement
+    expect(nextBtn.disabled).toBe(false)
+
+    const jumpInput = pagerRoot.querySelector('[data-test="tp-jump-input"]') as HTMLInputElement
+    jumpInput.value = '99'
+    jumpInput.dispatchEvent(new Event('input')); await nextTick()
+    jumpInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))
+    jumpInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(pageEvents).toEqual([])
+
+    jumpInput.dispatchEvent(new Event('blur')); await nextTick()
+    expect(pageEvents).toEqual([4])
+    expect(nextBtn.disabled).toBe(true)
+
+    jumpOnBlur.value = false; await nextTick()
+    jumpInput.value = '1'
+    jumpInput.dispatchEvent(new Event('input')); await nextTick()
+    jumpInput.dispatchEvent(new Event('blur')); await nextTick()
+    expect(pageEvents).toEqual([4])
+
+    totalPages.value = 0; page.value = 3; await nextTick()
+    expect(pagerRoot.querySelector('[data-test="tp-page"]')?.textContent).toBe('第 1 / 1 页')
+    expect((pagerRoot.querySelector('[data-test="tp-next"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((pagerRoot.querySelector('[data-test="tp-jump-btn"]') as HTMLButtonElement).disabled).toBe(true)
+
+    // B1 regression: fractional totalPages in (0, 1) clamps to 1 (never 0 / 0)
+    totalPages.value = 0.5; page.value = 2; await nextTick()
+    expect(pagerRoot.querySelector('[data-test="tp-page"]')?.textContent).toBe('第 1 / 1 页')
+    expect((pagerRoot.querySelector('[data-test="tp-prev"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((pagerRoot.querySelector('[data-test="tp-next"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((pagerRoot.querySelector('[data-test="tp-jump-btn"]') as HTMLButtonElement).disabled).toBe(true)
+
+    let fracSummaryPayload: unknown = null
+    const fracSummaryRoot = mount(() => h(LkPagination, {
+      page: 2, pageSize: 20, totalPages: 0.5,
+    }, {
+      summary: (slotProps: { page: number; totalPages: number | undefined; pageSize: number; total: number | undefined }) => {
+        fracSummaryPayload = slotProps
+        return h('span', { class: 'frac-summary' }, `${slotProps.page}/${slotProps.totalPages}`)
+      },
+    }))
+    expect(fracSummaryRoot.querySelector('.frac-summary')?.textContent).toBe('1/1')
+    expect(fracSummaryPayload).toEqual({ page: 1, totalPages: 1, pageSize: 20, total: undefined })
+
+    // B1 regression: total takes precedence over totalPages when both are provided
+    let bothSummaryPayload: unknown = null
+    const bothRoot = mount(() => h(LkPagination, {
+      page: 2, pageSize: 15, total: 50, totalPages: 99, testIdPrefix: 'both',
+    }, {
+      summary: (slotProps: { page: number; totalPages: number | undefined; pageSize: number; total: number | undefined }) => {
+        bothSummaryPayload = slotProps
+        return h('span', { class: 'both-summary' }, `共 ${slotProps.total} 条 第 ${slotProps.page} / ${slotProps.totalPages} 页`)
+      },
+    }))
+    expect(bothRoot.querySelector('.both-summary')?.textContent).toBe('共 50 条 第 2 / 4 页')
+    expect(bothSummaryPayload).toEqual({ page: 2, totalPages: 4, pageSize: 15, total: 50 })
+
+    const bothDefaultRoot = mount(() => h(LkPagination, {
+      page: 2, pageSize: 15, total: 50, totalPages: 99, testIdPrefix: 'bothd',
+    }))
+    expect(bothDefaultRoot.querySelector('[data-test="bothd-total"]')?.textContent).toBe('共 50 条')
+    expect(bothDefaultRoot.querySelector('[data-test="bothd-page"]')?.textContent).toBe('第 2 / 4 页')
+
+    let summaryPayload: unknown = null
+    const summaryRoot = mount(() => h(LkPagination, {
+      page: 2, pageSize: 15, total: 50,
+    }, {
+      summary: (slotProps: { page: number; totalPages: number | undefined; pageSize: number; total: number | undefined }) => {
+        summaryPayload = slotProps
+        return h('span', { class: 'custom-summary' }, `Page ${slotProps.page} of ${slotProps.totalPages} (${slotProps.total})`)
+      },
+    }))
+    expect(summaryRoot.querySelector('.custom-summary')?.textContent).toBe('Page 2 of 4 (50)')
+    expect(summaryRoot.querySelector('.lk-pagination__info')?.textContent).toBe('Page 2 of 4 (50)')
+    expect(summaryPayload).toEqual({ page: 2, totalPages: 4, pageSize: 15, total: 50 })
+
+    // LkTableSortButton: iconPosition ('end' | 'start' | 'auto') and block
+    const sortRoot = mount(() => h('div', [
+      h(LkTableSortButton, { label: 'End', direction: null, align: 'right' }),
+      h(LkTableSortButton, { label: 'Start', direction: 'desc', align: 'left', iconPosition: 'start' }),
+      h(LkTableSortButton, { label: 'AutoRight', direction: 'asc', align: 'right', iconPosition: 'auto', block: true }),
+      h(LkTableSortButton, { label: 'AutoLeft', direction: null, align: 'left', iconPosition: 'auto' }),
+      h(LkTableSortButton, { label: 'AutoCenter', direction: null, align: 'center', iconPosition: 'auto' }),
+    ]))
+    const sortBtns = Array.from(sortRoot.querySelectorAll('button')) as HTMLButtonElement[]
+    const isIconFirst = (btn: HTMLButtonElement) => btn.firstChild?.nodeName.toLowerCase() === 'svg'
+    expect(isIconFirst(sortBtns[0]!)).toBe(false)
+    expect(isIconFirst(sortBtns[1]!)).toBe(true)
+    expect(isIconFirst(sortBtns[2]!)).toBe(true)
+    expect(sortBtns[2]!.className).toContain('lk-sort-btn--block')
+    expect(isIconFirst(sortBtns[3]!)).toBe(false)
+    expect(isIconFirst(sortBtns[4]!)).toBe(false)
+
+    // LkSegmented: size='lg' and option tone='danger' in default & plain modes
+    const segRoot = mount(() => h('div', [
+      h(LkSegmented, {
+        modelValue: 'err',
+        size: 'lg',
+        options: [
+          { value: 'all', label: 'All' },
+          { value: 'err', label: 'Errors', tone: 'danger' },
+        ],
+      }),
+      h(LkSegmented, {
+        modelValue: 'err',
+        plain: true,
+        options: [
+          { value: 'all', label: 'All' },
+          { value: 'err', label: 'Errors', tone: 'danger' },
+        ],
+      }),
+    ]))
+    const segWraps = segRoot.querySelectorAll('.lk-segmented')
+    expect(segWraps[0]?.className).toContain('lk-segmented--lg')
+    expect(segWraps[0]?.querySelectorAll('.lk-segmented__item')[1]?.className).toContain('lk-segmented__item--danger')
+    expect(segWraps[1]?.className).toContain('lk-segmented--plain')
+    expect(segWraps[1]?.querySelectorAll('.lk-segmented__item')[1]?.className).toContain('lk-segmented__item--danger')
+
+    // LkInput: disablePasswordManagers 3-way behavior (undefined compat / false opt-out / true helper)
+    const ac = ref('off')
+    const pm = ref<boolean | undefined>(undefined)
+    const inputRoot = mount(() => h(LkInput, {
+      modelValue: '',
+      autocomplete: ac.value,
+      disablePasswordManagers: pm.value,
+    }))
+    const input = inputRoot.querySelector('input')!
+    expect(input.getAttribute('data-1p-ignore')).toBe('true')
+    expect(input.getAttribute('data-lpignore')).toBe('true')
+    expect(input.getAttribute('data-bwignore')).toBe('true')
+    expect(input.getAttribute('data-form-type')).toBe('other')
+
+    ac.value = 'email'; await nextTick()
+    for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-form-type']) {
+      expect(input.hasAttribute(attr)).toBe(false)
+    }
+
+    ac.value = 'off'; pm.value = false; await nextTick()
+    for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-form-type']) {
+      expect(input.hasAttribute(attr)).toBe(false)
+    }
+
+    pm.value = true; await nextTick()
+    expect(input.getAttribute('data-1p-ignore')).toBe('')
+    expect(input.getAttribute('data-lpignore')).toBe('true')
+    expect(input.getAttribute('data-bwignore')).toBe('')
+    expect(input.getAttribute('data-form-type')).toBe('other')
+
+    for (const nonCred of ['', 'OFF']) {
+      ac.value = nonCred; await nextTick()
+      expect(input.hasAttribute('data-1p-ignore')).toBe(true)
+    }
+    for (const cred of ['current-password', 'email', 'username']) {
+      ac.value = cred; await nextTick()
+      for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-form-type']) {
+        expect(input.hasAttribute(attr)).toBe(false)
+      }
+    }
+  })
 })

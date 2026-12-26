@@ -1,6 +1,6 @@
 {
   "name": "@linky/ui",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products",
   "type": "module",
   "license": "MIT",
@@ -90,6 +90,16 @@
     "./core/time-range": {
       "types": "./dist/core/timeRange.d.ts",
       "default": "./dist/core/timeRange.js"
+    },
+    "./core/request-gate": {
+      "types": "./dist/core/requestGate.d.ts",
+      "import": "./dist/core/requestGate.js",
+      "default": "./dist/core/requestGate.js"
+    },
+    "./core/form": {
+      "types": "./dist/core/form.d.ts",
+      "import": "./dist/core/form.js",
+      "default": "./dist/core/form.js"
     },
     "./core/charts": {
       "types": "./dist/core/charts/index.d.ts",

@@ -1,4 +1,5 @@
 import { defineComponent, h, type PropType } from 'vue'
+import { getNonCredentialInputAttrs } from '../core/form.js'
 
 export interface LkInputProps {
   modelValue?: string | number | null
@@ -7,6 +8,7 @@ export interface LkInputProps {
   disabled?: boolean
   invalid?: boolean
   autocomplete?: string
+  disablePasswordManagers?: boolean
 }
 
 const ANTI_AUTOFILL_ATTRS = {
@@ -22,19 +24,28 @@ export const LkInput = defineComponent({
     disabled: { type: Boolean, default: false },
     invalid: { type: Boolean, default: false },
     autocomplete: { type: String, default: 'off' },
+    disablePasswordManagers: { type: Boolean as PropType<boolean | undefined>, default: undefined },
   },
   emits: { 'update:modelValue': (_value: string) => true },
   setup(props, { emit }) {
-    return () => h('input', {
-      type: props.type,
-      value: props.modelValue == null ? '' : String(props.modelValue),
-      placeholder: props.placeholder,
-      disabled: props.disabled,
-      autocomplete: props.autocomplete,
-      class: ['lk-input', props.invalid && 'lk-input--invalid'],
-      'aria-invalid': props.invalid ? 'true' : undefined,
-      ...(props.autocomplete === 'off' ? ANTI_AUTOFILL_ATTRS : {}),
-      onInput: (e: Event) => emit('update:modelValue', (e.target as HTMLInputElement).value),
-    })
+    return () => {
+      const antiAutofillAttrs = props.disablePasswordManagers === false
+        ? {}
+        : props.disablePasswordManagers === true
+          ? getNonCredentialInputAttrs(props.autocomplete)
+          : (props.autocomplete === 'off' ? ANTI_AUTOFILL_ATTRS : {})
+
+      return h('input', {
+        type: props.type,
+        value: props.modelValue == null ? '' : String(props.modelValue),
+        placeholder: props.placeholder,
+        disabled: props.disabled,
+        autocomplete: props.autocomplete,
+        class: ['lk-input', props.invalid && 'lk-input--invalid'],
+        'aria-invalid': props.invalid ? 'true' : undefined,
+        ...antiAutofillAttrs,
+        onInput: (e: Event) => emit('update:modelValue', (e.target as HTMLInputElement).value),
+      })
+    }
   },
 })

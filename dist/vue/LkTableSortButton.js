@@ -9,6 +9,8 @@ export const LkTableSortButton = defineComponent({
         align: { type: String, default: 'left' },
         pill: { type: Boolean, default: false },
         disabled: { type: Boolean, default: false },
+        iconPosition: { type: String, default: 'end' },
+        block: { type: Boolean, default: false },
     },
     emits: { click: (_event) => true },
     slots: Object,
@@ -26,6 +28,9 @@ export const LkTableSortButton = defineComponent({
                     : !slots.default
                         ? `排序，${stateText}`
                         : undefined;
+            const iconFirst = props.iconPosition === 'start' || (props.iconPosition === 'auto' && props.align === 'right');
+            const labelNode = slots.default ? slots.default() : (props.label ?? null);
+            const iconNode = slots.icon ? slots.icon({ direction: props.direction }) : renderSortIcon(props.direction, 12);
             return h('button', mergeProps(attrs, {
                 type: 'button',
                 disabled: props.disabled,
@@ -35,14 +40,12 @@ export const LkTableSortButton = defineComponent({
                     props.direction !== null && 'lk-sort-btn--active',
                     props.align === 'center' && 'lk-sort-btn--center',
                     props.align === 'right' && 'lk-sort-btn--right',
+                    props.block && 'lk-sort-btn--block',
                     props.pill && 'lk-sort-btn--pill',
                 ],
                 onClick: (e) => { if (!props.disabled)
                     emit('click', e); },
-            }), [
-                slots.default ? slots.default() : (props.label ?? null),
-                slots.icon ? slots.icon({ direction: props.direction }) : renderSortIcon(props.direction, 12),
-            ]);
+            }), iconFirst ? [iconNode, labelNode] : [labelNode, iconNode]);
         };
     },
 });

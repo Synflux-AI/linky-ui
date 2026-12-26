@@ -30,6 +30,7 @@ import {
   type BubbleTone,
   type ChartPlotRect,
 } from '../core/charts/bubble.js'
+import { isImeComposing } from '../core/overlayStack.js'
 import { useChartTooltip } from './_chartTooltip.js'
 import { maybeTeleport } from './_overlay.js'
 import { resolveElement } from './_popover.js'
@@ -396,7 +397,7 @@ export const LkBubbleChart = defineComponent({
     }
 
     const onNodeKeydown = (key: string, e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return
+      if (isImeComposing(e)) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()
@@ -410,7 +411,7 @@ export const LkBubbleChart = defineComponent({
 
     const onGlobalEscape = (e: Event) => {
       const ke = e as KeyboardEvent
-      if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape') return
+      if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape') return
       if (hoveredItem.value) {
         ke.preventDefault()
         ke.stopPropagation()

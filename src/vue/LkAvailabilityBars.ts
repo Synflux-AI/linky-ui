@@ -15,6 +15,7 @@ import {
   type AvailabilitySegmentLayout,
   type AvailabilitySummary,
 } from '../core/charts/mini.js'
+import { isImeComposing } from '../core/overlayStack.js'
 import { useChartTooltip } from './_chartTooltip.js'
 import { maybeTeleport } from './_overlay.js'
 import { resolveElement } from './_popover.js'
@@ -142,7 +143,7 @@ export const LkAvailabilityBars = defineComponent({
     }
 
     const onBarKeydown = (seg: AvailabilitySegmentLayout, e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return
+      if (isImeComposing(e)) return
       const segs = layout.value.segments
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
