@@ -1,6 +1,7 @@
 import { type PropType, type SlotsType, type VNodeChild } from 'vue';
 export type LkStatTone = 'neutral' | 'ok' | 'warn' | 'err';
 export type LkStatSize = 'md' | 'lg';
+export type LkStatSurface = 'default' | 'danger-active';
 export interface LkStatCardProps {
     label: string;
     value: string | number;
@@ -15,6 +16,9 @@ export interface LkStatCardProps {
     embedded?: boolean;
     wrapValue?: boolean;
     inlineMeta?: boolean;
+    dot?: string;
+    reserveMeta?: boolean;
+    surface?: LkStatSurface;
 }
 export declare const LkStatCard: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
@@ -68,6 +72,18 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
     inlineMeta: {
         type: BooleanConstructor;
         default: boolean;
+    };
+    dot: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    reserveMeta: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    surface: {
+        type: PropType<LkStatSurface>;
+        default: string;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -124,6 +140,18 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
         type: BooleanConstructor;
         default: boolean;
     };
+    dot: {
+        type: StringConstructor;
+        default: undefined;
+    };
+    reserveMeta: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    surface: {
+        type: PropType<LkStatSurface>;
+        default: string;
+    };
 }>> & Readonly<{}>, {
     delta: string;
     subtext: string;
@@ -136,6 +164,9 @@ export declare const LkStatCard: import("vue").DefineComponent<import("vue").Ext
     embedded: boolean;
     wrapValue: boolean;
     inlineMeta: boolean;
+    dot: string;
+    reserveMeta: boolean;
+    surface: LkStatSurface;
 }, SlotsType<{
     label?: () => VNodeChild;
     tooltip?: () => VNodeChild;

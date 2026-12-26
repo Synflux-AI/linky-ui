@@ -1,16 +1,20 @@
 import { type AllowedComponentProps, type ComponentCustomProps, type HTMLAttributes, type VNode, type VNodeProps } from 'vue';
+export type LkSegmentedSize = 'md' | 'lg';
+export type LkSegmentedOptionTone = 'default' | 'danger';
 export type LkSegmentedOption<T = string | number> = {
     value: T;
     label: string;
     disabled?: boolean;
     dividerBefore?: boolean;
     testId?: string;
+    tone?: LkSegmentedOptionTone;
     attrs?: Record<string, string>;
 };
 export interface LkSegmentedProps<T = string | number> {
     modelValue: T;
     options: readonly LkSegmentedOption<T>[];
     plain?: boolean;
+    size?: LkSegmentedSize;
     ariaLabel?: string;
     asTabs?: boolean;
     mobileFill?: boolean;

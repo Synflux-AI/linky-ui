@@ -1,5 +1,5 @@
 import { defineComponent, h, mergeProps, onBeforeUnmount, ref, watch, } from 'vue';
-import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js';
+import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js';
 import { computePopoverPosition, measureNaturalHeight } from '../core/position.js';
 import { renderInfoIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
@@ -104,7 +104,7 @@ export const LkInfoTip = defineComponent({
                 show(true);
         };
         const onTriggerKeydown = (e) => {
-            if (e.isComposing || e.keyCode === 229)
+            if (isImeComposing(e))
                 return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -119,7 +119,7 @@ export const LkInfoTip = defineComponent({
             if (!open.value)
                 return;
             const ke = e;
-            if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape')
+            if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape')
                 return;
             ke.preventDefault();
             ke.stopPropagation();

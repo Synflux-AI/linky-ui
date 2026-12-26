@@ -10,7 +10,7 @@ Agent-Native, framework-agnostic design tokens, CSS primitives, pure TypeScript 
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.2
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.3
 ```
 
 ## Usage
@@ -150,6 +150,8 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/clipboard` | SSR-safe clipboard copy helper with `execCommand('copy')` fallback |
 | `@linky/ui/core/compare-switch` | Sliding comparison switch width/shift geometry, cyclic stepping, and click-vs-hover resolver |
 | `@linky/ui/core/time-range` | UTC+8 preset resolution, range validation/clamping, comparison periods, and linked query parsing |
+| `@linky/ui/core/request-gate` | FIFO concurrency limiter with synchronous slot handoff and `AbortSignal` support |
+| `@linky/ui/core/form` | Non-credential `autocomplete` detection and password-manager suppression attributes |
 | `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, and monitor mini-chart geometry |
 | `@linky/ui/contracts` | Typed Agent-Native contract registry (`LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` |
 | `@linky/ui/contracts/*` | High-density Markdown assembly contracts (`contracts/README.md`, `contracts/controls.md`, `contracts/charts.md`) |
@@ -176,7 +178,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | --- | --- |
 | `@linky/ui/core` | Barrel re-export of all core utilities below |
 | `@linky/ui/core/version` | `normalizeVersion`, `isDevVersion`, `formatVersionBannerText`, `readMetaVersion`, `createVersionWatcher` (`ignoreDev`), `installChunkRecovery` (`canReload` before `cooldown`) |
-| `@linky/ui/core/overlay` | `pushOverlay`, `popOverlay`, `isTopOverlay`, `subscribeOverlayOpen`, `getTopOverlayZ`, `getFloatingZIndex`, `lockBodyScroll`, `unlockBodyScroll`, `shouldIgnoreBackdropClick`, `BACKDROP_DRAG_THRESHOLD_PX` |
+| `@linky/ui/core/overlay` | `pushOverlay`, `popOverlay`, `isTopOverlay`, `subscribeOverlayOpen`, `getTopOverlayZ`, `getFloatingZIndex`, `lockBodyScroll`, `unlockBodyScroll`, `shouldIgnoreBackdropClick`, `BACKDROP_DRAG_THRESHOLD_PX`, `isImeComposing`, `computeStackedDrawerWidth`, `DEFAULT_DRAWER_BASE_WIDTH`, `DEFAULT_DRAWER_STACK_INSET`, `DEFAULT_DRAWER_MIN_WIDTH` |
 | `@linky/ui/core/time` | `BUSINESS_TIME_ZONE`, `parseBusinessDateTime`, `getBusinessDateParts`, `formatBusinessDate`, `formatBusinessDateTime`, `getBrowserIsBusinessTz`, `addBusinessDays`, `resolvePresetRange`, `typeClockInput`, `validateCustomRange` |
 | `@linky/ui/core/calendar` | `WEEKDAY_LABELS`, `buildMonthGrid`, `pickRangeDate` |
 | `@linky/ui/core/palette-neutral` | `ERROR_PALETTE`, `OTHER_COLOR`, `pickPaletteColor`, `mapRankColors` |
@@ -190,6 +192,8 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/clipboard` | `copyText` |
 | `@linky/ui/core/compare-switch` | `estimateComparisonOptionWidthRem`, `computeComparisonGeometry`, `nextComparisonValue`, `resolveComparisonClick`, `isElementHoverExpanded` |
 | `@linky/ui/core/time-range` | `TIME_RANGE_PRESET_LABELS`, `getTimeRangePresetOptions`, `addBusinessMonths`, `countDateRangeDays`, `resolveTimeRange`, `validateDateRange`, `clampDateRange`, `computeComparisonPeriod`, `parseLinkedTimeRange` |
+| `@linky/ui/core/request-gate` | `createRequestGate`, `RequestGate` |
+| `@linky/ui/core/form` | `isCredentialAutocomplete`, `getNonCredentialInputAttrs` |
 | `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath` |
 | `@linky/ui/contracts` | `LINKY_UI_CONTRACTS`, `getUiContract`, `UiContract`, `UiContractId`, `UiContractCategory` |
 | `@linky/ui/contracts/*` | `README.md`, `controls.md`, `charts.md` |
@@ -200,15 +204,15 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | --- | --- | --- |
 | `LkButton` | Compact action button | `variant` (`primary`, `secondary`, `ghost`, `danger`, `danger-ghost`, `danger-quiet`), `size`, `icon`, `loading`, `disabled`, `type` |
 | `LkBadge` | Flat status/category label | `tone` (`brand`, `neutral`, `outline`, `ok`, `warn`, `err`); zero status dots |
-| `LkInput` | Text/number input with anti-autofill | `v-model`, `type`, `placeholder`, `invalid`, `disabled`, `autocomplete` |
+| `LkInput` | Text/number input with anti-autofill | `v-model`, `type`, `placeholder`, `invalid`, `disabled`, `autocomplete`, `disablePasswordManagers` |
 | `LkSwitch` | Boolean toggle switch | `v-model`, `label`, `disabled` |
-| `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `asTabs`, `mobileFill`, item `dividerBefore`/`testId`/`attrs`, `#option` |
+| `LkSegmented` | Horizontal segmented control | Generic `modelValue`/`options` (`T extends string \| number`), `plain`, `size` (`md`, `lg`), `asTabs`, `mobileFill`, item `tone` (`default`, `danger`), `dividerBefore`/`testId`/`attrs`, `#option` |
 | `LkNotice` | Inline alert/status banner | `tone` (`info`, `ok`, `warn`, `alert`, `err`), `title`, `#default` |
 | `LkTabs` | Underline tablist with roving focus | Generic `modelValue`/`items` (`T extends string \| number`), `ariaLabel`, item `count`/`dividerBefore`/`testId`, `#option`, `#after`, mobile `overflow-y: hidden` |
 | `LkEmpty` | Centered empty state | `title`, `description`, `dashed`, `#icon`, `#default`, `#action` |
-| `LkPagination` | Compact pager | `v-model:page`, `pageSize`, optional `total`/`hasNext`, `showTotal`, `showPageSize`, `pageSizeOptions`, `showJump`, `prevLabel`/`nextLabel`, `testIdPrefix`, `@update:pageSize` |
+| `LkPagination` | Compact pager | `v-model:page`, `pageSize`, optional `total`/`totalPages`/`hasNext`, `showTotal`, `showPageSize`, `pageSizeOptions`, `showJump`, `jumpOnBlur`, `prevLabel`/`nextLabel`, `testIdPrefix`, `#summary`, `@update:pageSize` |
 | `LkCopyButton` | Clipboard copy button with auto-reset | `text`, `label`, `copiedLabel`, `resetMs`, `icon`, `.is-copied` state, `#default`, `#copied`, `#icon`, `@copied`, `@copied-change`, `@error`, exposed `{ copied }` |
-| `LkTableSortButton` | Sortable table column header button | `label`, `direction`, `align` (`left`, `center`, `right`), `pill`, `disabled`, `#icon` |
+| `LkTableSortButton` | Sortable table column header button | `label`, `direction`, `align` (`left`, `center`, `right`), `iconPosition` (`end`, `start`, `auto`), `block`, `pill`, `disabled`, `#icon` |
 | `LkSelect` | Teleported combobox dropdown | Generic `modelValue`/`options` (`T extends string`), `block`, `size`, `placement`, `teleportTo`; single-root `.lk-select-host` (`class`/`style` on root, other attrs on `<button>`) |
 | `LkRowActionsMenu` | Row overflow action menu | `items` (`danger`, `disabled`, `dividerBefore`), `label`, `size`, `placement`, `teleportTo`, `#trigger`, `@select`; single-root `.lk-row-actions-host` |
 | `LkDialog` | Modal dialog with overlay stack | `v-model:open`, `title`, `width`, `busy` (close-lock), `closeOnBackdrop`, `closeOnEsc`, `showClose`, `#header`, `#default`, `#footer` |
@@ -221,10 +225,10 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `LkDateRangePopover` | Custom UTC+8 date range popover | Calendar grid, optional quick `presets`, `maxDays`/`minDate`/`maxDate`/`allowFuture`, Esc/outside isolation, `#trigger`, `@apply`, `@cancel` |
 | `LkRangePageHeader` | Page header with aligned controls | `title`, `subtitle`, `timezone`, `headingTag`, `#title`, `#subtitle`, `#controls`, `#default` |
 | `LkActiveFilterBar` | Removable active filter chips | `items` (flat neutral/brand/danger chips, optional monospace `code`, zero dot-pills), `prefixLabel`, `clearLabel`, `@remove`, `@clear`, `#chip`, `#value`, `#default` |
-| `LkStatCard` | Flat compact KPI stat card | `label`, `value` (`tabular-nums`, `--lk-stat-value-size`), `delta`, `subtext`, `tone`/`deltaTone`/`subtextTone`, `size`, `dense`, `compact`, `embedded`, `wrapValue`, `inlineMeta`, `#value-extra`, `#value-tip`, `#meta` |
+| `LkStatCard` | Flat compact KPI stat card | `label`, `value` (`tabular-nums`, `--lk-stat-value-size`), `delta`, `subtext`, `tone`/`deltaTone`/`subtextTone`, `surface` (`default`, `danger-active`), `dot`, `reserveMeta`, `size`, `dense`, `compact`, `embedded`, `wrapValue`, `inlineMeta`, `#value-extra`, `#value-tip`, `#meta` |
 | `LkInfoTip` | Accessible hover/focus/click info popover | `label`, `text`, `points`, `placement`, `teleportTo`, `span[role="button"]` trigger safe inside `<label>`, Esc isolation, ordered list numbering, stubbed-Teleport guard |
 | `LkRefreshButton` | Rectangular refresh button | `loading`, `task`, `label` (wrapped in `.lk-refresh-btn__label`), `iconOnly`, `size`, `variant`, spinning inline SVG, `@busy-change`, exposed `{ busy }`, never `rounded-full` |
-| `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value` (semantic `<time datetime>`), `label`, `emptyText`, `withSeconds`, `relative`, `refreshMs`, `block`, `showRefresh`, `loading`, `#default`, `#value`, `#refresh`, `@refresh` |
+| `LkLastUpdated` | Subtle `tabular-nums` timestamp | `value` (semantic `<time datetime>`), `label`, `emptyText`, `withSeconds`, `relative`, `refreshMs`, `nativeTitle`, `block`, `showRefresh`, `loading`, `#default`, `#value`, `#refresh`, `@refresh` |
 | `LkBubbleChart` | Pure-SVG bubble & quadrant chart | Click/Enter/Space ONLY opens/toggles detail (`@focus`); explicit `仅看` / `排除` / `恢复` buttons emit `@filter` (`include` / `exclude` / `clear`) keeping remaining bubbles visible; `#detail`, `#tooltip`, `#legend`, `#empty`, `#loading`, `#error` |
 | `LkStackedBarChart` | Pure-SVG stacked bar + overlay trend lines | Responsive `viewBox`, left/right overlay axes, legend hover highlight & click mute/`恢复全部`, floating tooltip (`computePopoverPosition`, internal scroll ignored, Esc isolated) |
 | `LkAvailabilityBars` | Compact availability status bar strip | Equal-width bars with pending dashed state, summary preserving explicit `ok/total` counts, hover/focus tooltip, keyboard navigation |

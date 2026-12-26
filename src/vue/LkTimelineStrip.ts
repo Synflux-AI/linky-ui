@@ -12,6 +12,7 @@ import {
   type TimelineSegmentInput,
   type TimelineSegmentLayout,
 } from '../core/charts/mini.js'
+import { isImeComposing } from '../core/overlayStack.js'
 import { resolveElement } from './_popover.js'
 
 export interface LkTimelineStripProps {
@@ -86,7 +87,7 @@ export const LkTimelineStrip = defineComponent({
     }
 
     const onKeydown = (renderIdx: number, seg: TimelineSegmentLayout, e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return
+      if (isImeComposing(e)) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()

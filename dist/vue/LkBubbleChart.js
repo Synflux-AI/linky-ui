@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, ref, watch, } from 'vue';
 import { applyBubbleFilterAction, buildBubbleScales, buildQuadrantScales, clearBubbleFocus, createBubbleFocusState, getBubbleFilterActions, getBubbleVisualState, placeBubbleLabels, placeQuadrantLabels, reconcileBubbleFocus, toggleBubbleFocus, } from '../core/charts/bubble.js';
+import { isImeComposing } from '../core/overlayStack.js';
 import { useChartTooltip } from './_chartTooltip.js';
 import { maybeTeleport } from './_overlay.js';
 import { resolveElement } from './_popover.js';
@@ -262,7 +263,7 @@ export const LkBubbleChart = defineComponent({
             emit('update:selectionMode', nextMode);
         };
         const onNodeKeydown = (key, e) => {
-            if (e.isComposing || e.keyCode === 229)
+            if (isImeComposing(e))
                 return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -277,7 +278,7 @@ export const LkBubbleChart = defineComponent({
         };
         const onGlobalEscape = (e) => {
             const ke = e;
-            if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape')
+            if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape')
                 return;
             if (hoveredItem.value) {
                 ke.preventDefault();

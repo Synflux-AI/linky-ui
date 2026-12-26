@@ -429,12 +429,15 @@ describe('tokens CSS and JS sync', () => {
       '.lk-sort-btn--active',
       '.lk-sort-btn--center',
       '.lk-sort-btn--right',
+      '.lk-sort-btn--block',
       '.lk-sort-btn--pill',
       '.lk-switch',
       '.lk-refresh-btn',
       '.lk-refresh-btn__label',
       '.lk-copy-btn',
       '.lk-segmented__divider',
+      '.lk-segmented--lg',
+      '.lk-segmented__item--danger',
       '.lk-segmented--mobile-fill',
       '.lk-time-range',
       '.lk-compare-switch',
@@ -445,10 +448,16 @@ describe('tokens CSS and JS sync', () => {
       '.lk-filter-bar__chip-code',
       '.lk-stat-card',
       '.lk-stat-card--compact',
+      '.lk-stat-card--danger-active',
+      '.lk-stat-card__dot',
       '.lk-stat-card__value-extra',
       '.lk-stat-card__value-tip',
       '.lk-stat-card__meta',
       '.lk-stat-card__meta--inline',
+      '.lk-stat-card__meta--reserve',
+      '.lk-input--full',
+      '.lk-notice--soft',
+      '.lk-toast--card',
       '.lk-info-tip',
       '.lk-last-updated',
       '.lk-last-updated--block',
@@ -503,6 +512,40 @@ describe('tokens CSS and JS sync', () => {
     const noticeBlock = primitivesCoreCss.match(/\.lk-notice\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(noticeBlock).toMatch(/border:\s*1px\s+solid/)
     expect(noticeBlock).not.toMatch(/border-left/)
+
+    const noticeErrIdx = primitivesCoreCss.search(/\.lk-notice--err\s*\{/)
+    const noticeSoftIdx = primitivesCoreCss.search(/\.lk-notice--soft\s*\{/)
+    expect(noticeSoftIdx).toBeGreaterThan(noticeErrIdx)
+    const noticeSoftBlock = primitivesCoreCss.match(/\.lk-notice--soft\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(noticeSoftBlock).toContain('border-color: transparent')
+    expect(noticeSoftBlock).toContain('font-size: 12px')
+    expect(noticeSoftBlock).toContain('padding: 8px 12px')
+
+    const toastErrIdx = primitivesCoreCss.search(/\.lk-toast--err\s*\{/)
+    const toastCardIdx = primitivesCoreCss.search(/\.lk-toast--card\s*\{/)
+    expect(toastCardIdx).toBeGreaterThan(toastErrIdx)
+    const toastCardBlock = primitivesCoreCss.match(/\.lk-toast--card\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(toastCardBlock).toContain('background: var(--lk-surface)')
+    expect(toastCardBlock).toContain('color: var(--lk-ink)')
+
+    const inputFocusIdx = primitivesCoreCss.search(/\.lk-input:focus\s*\{/)
+    const inputInvalidFocusIdx = primitivesCoreCss.indexOf('.lk-input--invalid:focus')
+    expect(inputInvalidFocusIdx).toBeGreaterThan(inputFocusIdx)
+    const inputInvalidBlock = primitivesCoreCss.match(/\.lk-input--invalid,\s*\.lk-input\[aria-invalid='true'\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(inputInvalidBlock).toContain('box-shadow: 0 0 0 2px var(--lk-err-soft)')
+    const inputInvalidFocusBlock = primitivesCoreCss.match(/\.lk-input--invalid:focus,\s*\.lk-input\[aria-invalid='true'\]:focus\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(inputInvalidFocusBlock).toContain('border-color: var(--lk-err)')
+
+    const segLgBlock = primitivesCoreCss.match(/\.lk-segmented--lg\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(segLgBlock).toContain('height: 36px')
+    const segLgItemBlock = primitivesCoreCss.match(/\.lk-segmented--lg\s+\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(segLgItemBlock).toContain('height: 32px')
+    expect(segLgItemBlock).toContain('padding: 0 12px')
+    expect(segLgItemBlock).toContain('font-size: 13px')
+    expect(primitivesCoreCss).toContain(".lk-segmented__item--danger:hover:where(:not(:disabled):not([aria-disabled='true']))")
+    const plainActiveIdx = primitivesCoreCss.indexOf('.lk-segmented--plain .lk-segmented__item.is-active')
+    const plainDangerIdx = primitivesCoreCss.indexOf('.lk-segmented--plain .lk-segmented__item--danger.is-active')
+    expect(plainDangerIdx).toBeGreaterThan(plainActiveIdx)
 
     const versionActionBlock = primitivesCoreCss.match(/\.lk-version-bar__action\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(versionActionBlock).toContain('border-radius: var(--lk-radius-control)')
@@ -586,6 +629,9 @@ describe('tokens CSS and JS sync', () => {
     expect(primitivesCoreCss.match(/\.lk-stat-card__value\s*\{([^}]*)\}/)?.[1] ?? '').toContain('font-size: var(--lk-stat-value-size, 22px)')
     expect(primitivesCoreCss).toMatch(/\.lk-pagination__jump-input[\s\S]*@media\s*\(max-width:\s*639px\)\s*\{[\s\S]*?\.lk-pagination__jump-input,[\s\S]*?\.lk-pagination__size-select[\s\S]*?font-size:\s*16px/)
     expect(primitivesCoreCss.match(/\.lk-sort-btn--center\s*\{([^}]*)\}/)?.[1] ?? '').not.toContain('width: 100%')
+    expect(primitivesCoreCss.match(/\.lk-sort-btn--right\s*\{([^}]*)\}/)?.[1] ?? '').toContain('justify-content: flex-end')
+    expect(primitivesCoreCss.match(/\.lk-sort-btn--right\s*\{([^}]*)\}/)?.[1] ?? '').not.toContain('width: 100%')
+    expect(primitivesCoreCss.match(/\.lk-sort-btn--block\s*\{([^}]*)\}/)?.[1] ?? '').toContain('width: 100%')
     expect(primitivesCoreCss.match(/\.lk-sort-btn--pill\s*\{([^}]*)\}/)?.[1] ?? '').not.toContain('width: 100%')
 
     const withoutCommentsAndKeyframes = vueCoreCss

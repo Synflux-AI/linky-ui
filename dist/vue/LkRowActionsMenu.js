@@ -1,4 +1,5 @@
 import { defineComponent, h, mergeProps, nextTick, ref, watch } from 'vue';
+import { isImeComposing } from '../core/overlayStack.js';
 import { LkButton } from './LkButton.js';
 import { renderMoreHorizontalIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
@@ -82,7 +83,7 @@ export const LkRowActionsMenu = defineComponent({
             updatePosition();
         }, { flush: 'post' });
         const onKeydown = (e) => {
-            if (props.disabled || e.isComposing || e.keyCode === 229)
+            if (props.disabled || isImeComposing(e))
                 return;
             if (e.key === 'ArrowDown') {
                 e.preventDefault();

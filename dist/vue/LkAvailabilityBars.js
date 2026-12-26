@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, mergeProps, ref, watch, } from 'vue';
 import { computeAvailabilityLayout, } from '../core/charts/mini.js';
+import { isImeComposing } from '../core/overlayStack.js';
 import { useChartTooltip } from './_chartTooltip.js';
 import { maybeTeleport } from './_overlay.js';
 import { resolveElement } from './_popover.js';
@@ -90,7 +91,7 @@ export const LkAvailabilityBars = defineComponent({
             tooltip.close();
         };
         const onBarKeydown = (seg, e) => {
-            if (e.isComposing || e.keyCode === 229)
+            if (isImeComposing(e))
                 return;
             const segs = layout.value.segments;
             if (e.key === 'Enter' || e.key === ' ') {

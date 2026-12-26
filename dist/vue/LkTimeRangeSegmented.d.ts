@@ -1,10 +1,11 @@
 import { type AllowedComponentProps, type ComponentCustomProps, type HTMLAttributes, type VNode, type VNodeProps } from 'vue';
-import { type LkSegmentedOption } from './LkSegmented.js';
+import { type LkSegmentedOption, type LkSegmentedSize } from './LkSegmented.js';
 export interface LkTimeRangeSegmentedProps<T = string | number> {
     modelValue: T;
     options: readonly LkSegmentedOption<T>[];
     mobileFill?: boolean;
     plain?: boolean;
+    size?: LkSegmentedSize;
     asTabs?: boolean;
     ariaLabel?: string;
 }

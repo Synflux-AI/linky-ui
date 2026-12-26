@@ -1,4 +1,5 @@
 import { defineComponent, h, mergeProps, ref, watch, } from 'vue';
+import { isImeComposing } from '../core/overlayStack.js';
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
 import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js';
@@ -72,7 +73,7 @@ const _LkSelect = defineComponent({
             updatePosition();
         }, { flush: 'post' });
         const onKeydown = (e) => {
-            if (props.disabled || e.isComposing || e.keyCode === 229)
+            if (props.disabled || isImeComposing(e))
                 return;
             if (e.key === 'ArrowDown') {
                 e.preventDefault();

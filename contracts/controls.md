@@ -17,16 +17,17 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 
 ## segmented
 
-- **CSS primitives**: `.lk-segmented`, `.lk-segmented__divider`, `.lk-segmented__item`, `.lk-segmented--plain`, `.lk-segmented--mobile-fill`
+- **CSS primitives**: `.lk-segmented`, `.lk-segmented__divider`, `.lk-segmented__item`, `.lk-segmented__item--danger`, `.lk-segmented--plain`, `.lk-segmented--lg`, `.lk-segmented--mobile-fill`
 - **Core modules**: `@linky/ui/core/lint`
-- **Optional Vue wrapper**: `LkSegmented` (generic `modelValue`/`options`, `plain`, `asTabs`, `mobileFill`, `#option`)
+- **Optional Vue wrapper**: `LkSegmented` (generic `modelValue`/`options`, `plain`, `size`, `asTabs`, `mobileFill`, item `tone`, `#option`)
 - **Invariants**:
-  - Default mode renders `role="group"` with `aria-pressed`; `asTabs` mode renders `role="tablist"` with `role="tab"`, `aria-selected`, roving `tabindex`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled options.
-  - Height `32px` track (`--lk-control-h`), `2px` padding, `28px` item (`--lk-control-h-sm`), white active surface with subtle `--lk-shadow-segment`.
+  - Default mode renders `role="group"` with `aria-pressed`; `asTabs` mode renders `role="tablist"` with `role="tab"`, `aria-selected`, roving `tabindex`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled options (guarded by `isImeComposing`).
+  - Height `32px` track (`--lk-control-h`), `2px` padding, `28px` item (`--lk-control-h-sm`), white active surface with subtle `--lk-shadow-segment`; `size="lg"` uses `36px` track, `32px` items, `13px` font size.
+  - Option-level `tone="danger"` renders active state with `--lk-err-soft` / `--lk-err` in both default and `plain` modes.
   - Sanitize `on*` event handler keys out of item `attrs` before spreading to prevent injection/double-binding.
   - `mobileFill` switches to full-width flex fill on `<640px` with ellipsis truncation.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
-- **Required test assertions**: `asTabs` switches ARIA roles/attributes and drops `aria-pressed`; `dividerBefore` skips index 0; `onClick`/`onclick` in `attrs` are stripped; `mobileFill` applies `.lk-segmented--mobile-fill`.
+- **Required test assertions**: `asTabs` switches ARIA roles/attributes and drops `aria-pressed`; `size="lg"` and item `tone="danger"` classes apply; `dividerBefore` skips index 0; `onClick`/`onclick` in `attrs` are stripped; `mobileFill` applies `.lk-segmented--mobile-fill`.
 
 ## time-range-segmented
 
@@ -94,15 +95,15 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 
 ## stat-card
 
-- **CSS primitives**: `.lk-stat-card`, `.lk-stat-card--dense`, `.lk-stat-card--compact`, `.lk-stat-card--embedded`, `.lk-stat-card__header`, `.lk-stat-card__label`, `.lk-stat-card__value-row`, `.lk-stat-card__value-row--wrap`, `.lk-stat-card__value`, `.lk-stat-card__value--md`, `.lk-stat-card__value--wrap`, `.lk-stat-card__value-extra`, `.lk-stat-card__value-tip`, `.lk-stat-card__delta`, `.lk-stat-card__subtext`, `.lk-stat-card__meta`, `.lk-stat-card__meta--inline`, `.lk-stat-card__tone--neutral`, `.lk-stat-card__tone--ok`, `.lk-stat-card__tone--warn`, `.lk-stat-card__tone--err`
+- **CSS primitives**: `.lk-stat-card`, `.lk-stat-card--dense`, `.lk-stat-card--compact`, `.lk-stat-card--embedded`, `.lk-stat-card--danger-active`, `.lk-stat-card__header`, `.lk-stat-card__label`, `.lk-stat-card__value-row`, `.lk-stat-card__value-row--wrap`, `.lk-stat-card__dot`, `.lk-stat-card__value`, `.lk-stat-card__value--md`, `.lk-stat-card__value--wrap`, `.lk-stat-card__value-extra`, `.lk-stat-card__value-tip`, `.lk-stat-card__delta`, `.lk-stat-card__subtext`, `.lk-stat-card__meta`, `.lk-stat-card__meta--inline`, `.lk-stat-card__meta--reserve`, `.lk-stat-card__tone--neutral`, `.lk-stat-card__tone--ok`, `.lk-stat-card__tone--warn`, `.lk-stat-card__tone--err`
 - **Core modules**: `@linky/ui/core/fmt`
 - **Optional Vue wrapper**: `LkStatCard`
 - **Invariants**:
   - Numeric values and deltas render with `font-variant-numeric: tabular-nums` and configurable `--lk-stat-value-size` (`22px` default, `18px` compact).
-  - Uniform 1px 4-side border on standalone cards (zero left-side thick accent borders); `embedded` removes card border/shadow/background.
-  - Supports `dense`, `compact`, `wrapValue`, `inlineMeta`, and `#tooltip`, `#action`, `#label`, `#value`, `#value-extra`, `#value-tip`, `#delta`, `#subtext`, `#meta` slots.
+  - Uniform 1px 4-side border on standalone cards (zero left-side thick accent borders); `embedded` removes card border/shadow/background; `surface="danger-active"` applies `--lk-err-border` and `--lk-err-soft`.
+  - Supports `dense`, `compact`, `dot` (8px decorative indicator before value with `aria-hidden="true"`), `reserveMeta` (`min-height: 16px`), `wrapValue`, `inlineMeta`, and `#tooltip`, `#action`, `#label`, `#value`, `#value-extra`, `#value-tip`, `#delta`, `#subtext`, `#meta` slots.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
-- **Required test assertions**: Renders `dense`/`compact`/`embedded`/`wrapValue`/`inlineMeta` modifiers, tone classes, delta, and tooltip/value-extra/value-tip/meta slots; SSR outputs `.lk-stat-card`.
+- **Required test assertions**: Renders `dense`/`compact`/`embedded`/`surface="danger-active"`/`dot`/`reserveMeta`/`wrapValue`/`inlineMeta` modifiers, tone classes, delta, and tooltip/value-extra/value-tip/meta slots; SSR outputs `.lk-stat-card`.
 
 ## info-tip
 
@@ -115,7 +116,7 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
   - Shallow style equality and identical ref guards prevent recursive updates under stubbed `Teleport`.
   - Opens on click, hover (hover-capable pointers), Enter, or Space; positions via `computePopoverPosition` above active overlays (`getFloatingZIndex`).
   - Internal scroll events inside `.lk-info-tip__panel` MUST NOT trigger anchor repositioning.
-  - `Escape` closes the tip, stops propagation so enclosing `LkDialog`/`LkDrawer` stays open, and restores focus to the trigger; `subscribeOverlayOpen` auto-dismisses when a new overlay opens.
+  - `Escape` (guarded by `isImeComposing`) closes the tip, stops propagation so enclosing `LkDialog`/`LkDrawer` stays open, and restores focus to the trigger; `subscribeOverlayOpen` auto-dismisses when a new overlay opens.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: Trigger is `SPAN[role="button"]` inside `<label>`; `points` renders `<ol><li>`; Escape isolates from `LkDialog` and restores focus; internal scroll does not call `getBoundingClientRect`; stubbed Teleport produces zero recursive update warnings; natural height avoids clamping; new overlay dismisses tip.
 
@@ -138,7 +139,7 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 - **Core modules**: `@linky/ui/core/time`
 - **Optional Vue wrapper**: `LkLastUpdated`
 - **Invariants**:
-  - Timestamps format in `Asia/Shanghai` (`+08:00`) using semantic `<time datetime="...">` with `tabular-nums`, `--lk-ink-3` readable contrast, and full formatted timestamp in `title` when `relative` mode is enabled.
+  - Timestamps format in `Asia/Shanghai` (`+08:00`) using semantic `<time datetime="...">` with `tabular-nums`, `--lk-ink-3` readable contrast, and full formatted timestamp in `title` when `nativeTitle` is `true` (default; `nativeTitle: false` omits native `title`).
   - Supports `block` modifier (`.lk-last-updated--block`), optional `#default` slot, and SSR-safe `refreshMs` relative-age interval cleaned up on unmount.
   - Empty, null, or invalid values render explicit `emptyText` (default `尚未采集`) instead of `NaN` or blank space.
   - Built-in optional refresh action delegates to `LkRefreshButton` (`iconOnly`, `size="sm"`, `variant="ghost"`).
@@ -152,7 +153,8 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 - **Optional Vue wrapper**: `LkDialog`, `LkConfirmDialog`, `LkDrawer`
 - **Invariants**:
   - Registers on global overlay stack (`pushOverlay`/`popOverlay`/`isTopOverlay`), reference-counting `document.body.style.overflow = 'hidden'`.
-  - Only the topmost overlay reacts to `Escape`; IME composition events (`isComposing` or `keyCode === 229`) and `defaultPrevented` events are ignored.
+  - Only the topmost overlay reacts to `Escape`; IME composition events (`isImeComposing`, i.e., `isComposing` or `keyCode === 229`) and `defaultPrevented` events are ignored.
+  - Stacked drawer width narrowing uses `computeStackedDrawerWidth(belowWidth, { baseWidth = 640, stackInset = 80, minWidth = 360 })`, capped by `baseWidth` and floored by `minWidth`.
   - Backdrop click closes only when pointerdown and click share the backdrop target within `BACKDROP_DRAG_THRESHOLD_PX` (`10px`).
   - `busy` (or `loading` on `LkConfirmDialog`) locks backdrop click, Escape, and hides the close button to prevent interrupting in-flight mutations.
   - Closing or unmounting releases stack entry, restores body scroll at depth `0`, and restores focus to the opener. Preserves consumer `aria-labelledby` when `#header` slot is used.

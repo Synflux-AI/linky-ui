@@ -1,12 +1,15 @@
 import { type PropType, type SlotsType, type VNodeChild } from 'vue';
 import type { SortDirection } from '../core/sort.js';
 export type LkTableSortAlign = 'left' | 'center' | 'right';
+export type LkTableSortIconPosition = 'end' | 'start' | 'auto';
 export interface LkTableSortButtonProps {
     label?: string;
     direction: SortDirection;
     align?: LkTableSortAlign;
     pill?: boolean;
     disabled?: boolean;
+    iconPosition?: LkTableSortIconPosition;
+    block?: boolean;
 }
 export declare const LkTableSortButton: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
@@ -26,6 +29,14 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
         default: boolean;
     };
     disabled: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
+    iconPosition: {
+        type: PropType<LkTableSortIconPosition>;
+        default: string;
+    };
+    block: {
         type: BooleanConstructor;
         default: boolean;
     };
@@ -54,6 +65,14 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
         type: BooleanConstructor;
         default: boolean;
     };
+    iconPosition: {
+        type: PropType<LkTableSortIconPosition>;
+        default: string;
+    };
+    block: {
+        type: BooleanConstructor;
+        default: boolean;
+    };
 }>> & Readonly<{
     onClick?: ((_event: MouseEvent) => any) | undefined;
 }>, {
@@ -62,6 +81,8 @@ export declare const LkTableSortButton: import("vue").DefineComponent<import("vu
     align: LkTableSortAlign;
     pill: boolean;
     disabled: boolean;
+    iconPosition: LkTableSortIconPosition;
+    block: boolean;
 }, SlotsType<{
     default?: () => VNodeChild;
     icon?: (props: {

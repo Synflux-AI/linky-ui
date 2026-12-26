@@ -10,7 +10,7 @@ import {
   type SlotsType,
   type VNodeChild,
 } from 'vue'
-import { getFloatingZIndex, subscribeOverlayOpen } from '../core/overlayStack.js'
+import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js'
 import { computePopoverPosition, measureNaturalHeight, type PopoverPlacement } from '../core/position.js'
 import { renderInfoIcon } from './_icons.js'
 import { maybeTeleport } from './_overlay.js'
@@ -130,7 +130,7 @@ export const LkInfoTip = defineComponent({
     }
 
     const onTriggerKeydown = (e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return
+      if (isImeComposing(e)) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()
@@ -142,7 +142,7 @@ export const LkInfoTip = defineComponent({
     const onGlobalKeydown = (e: Event) => {
       if (!open.value) return
       const ke = e as KeyboardEvent
-      if (ke.isComposing || ke.keyCode === 229 || ke.defaultPrevented || ke.key !== 'Escape') return
+      if (isImeComposing(ke) || ke.defaultPrevented || ke.key !== 'Escape') return
       ke.preventDefault()
       ke.stopPropagation()
       const activeEl = typeof document !== 'undefined' ? document.activeElement : null

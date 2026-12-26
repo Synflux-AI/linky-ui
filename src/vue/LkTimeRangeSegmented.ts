@@ -8,13 +8,14 @@ import {
   type VNode,
   type VNodeProps,
 } from 'vue'
-import { LkSegmented, type LkSegmentedOption } from './LkSegmented.js'
+import { LkSegmented, type LkSegmentedOption, type LkSegmentedSize } from './LkSegmented.js'
 
 export interface LkTimeRangeSegmentedProps<T = string | number> {
   modelValue: T
   options: readonly LkSegmentedOption<T>[]
   mobileFill?: boolean
   plain?: boolean
+  size?: LkSegmentedSize
   asTabs?: boolean
   ariaLabel?: string
 }
@@ -51,6 +52,7 @@ const _LkTimeRangeSegmented = defineComponent({
     options: { type: Array as PropType<readonly LkSegmentedOption[]>, required: true },
     mobileFill: { type: Boolean, default: false },
     plain: { type: Boolean, default: false },
+    size: { type: String as PropType<LkSegmentedSize>, default: 'md' },
     asTabs: { type: Boolean, default: false },
     ariaLabel: { type: String, default: '时间范围' },
   },
@@ -60,6 +62,7 @@ const _LkTimeRangeSegmented = defineComponent({
       modelValue: props.modelValue,
       options: props.options,
       plain: props.plain,
+      size: props.size,
       asTabs: props.asTabs,
       mobileFill: props.mobileFill,
       ariaLabel: props.ariaLabel,

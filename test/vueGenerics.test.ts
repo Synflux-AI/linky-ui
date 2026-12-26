@@ -63,10 +63,11 @@ function _genericTypeChecks() {
   const range = ref<'24h' | '7d' | '30d'>('24h')
   LkSegmented({
     modelValue: range.value,
+    size: 'lg',
     options: [
       { value: '24h', label: '24h' },
       { value: '7d', label: '7d' },
-      { value: '30d', label: '30d' },
+      { value: '30d', label: '30d', tone: 'danger' },
     ] as const,
     'onUpdate:modelValue': (v) => {
       const next: '24h' | '7d' | '30d' = v
@@ -169,6 +170,7 @@ function _genericTypeChecks() {
   const tr = ref<'today' | '7d'>('today')
   LkTimeRangeSegmented({
     modelValue: tr.value,
+    size: 'lg',
     mobileFill: true,
     asTabs: true,
     options: [

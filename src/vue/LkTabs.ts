@@ -9,6 +9,7 @@ import {
   type VNode,
   type VNodeProps,
 } from 'vue'
+import { isImeComposing } from '../core/overlayStack.js'
 
 export type LkTabItem<T = string | number> = {
   value: T
@@ -64,6 +65,7 @@ const _LkTabs = defineComponent({
     const listRef = ref<HTMLElement | null>(null)
 
     const onKeydown = (e: KeyboardEvent, index: number) => {
+      if (isImeComposing(e)) return
       const enabledIndices: number[] = []
       for (let i = 0; i < props.items.length; i += 1) {
         if (!props.items[i]?.disabled) enabledIndices.push(i)

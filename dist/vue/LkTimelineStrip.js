@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, mergeProps, onBeforeUnmount, ref, } from 'vue';
 import { computeTimelineLayout, } from '../core/charts/mini.js';
+import { isImeComposing } from '../core/overlayStack.js';
 import { resolveElement } from './_popover.js';
 export const LkTimelineStrip = defineComponent({
     name: 'LkTimelineStrip',
@@ -56,7 +57,7 @@ export const LkTimelineStrip = defineComponent({
             }, 2400);
         };
         const onKeydown = (renderIdx, seg, e) => {
-            if (e.isComposing || e.keyCode === 229)
+            if (isImeComposing(e))
                 return;
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
