@@ -10,7 +10,7 @@ Agent-Native, framework-agnostic design tokens, CSS primitives, pure TypeScript 
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.5.3
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.6.0
 ```
 
 ## Usage
@@ -142,7 +142,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/palette` | Chart series palette, warm error ramp, semantic color map |
 | `@linky/ui/core/fmt` | USD cost, compact count/token formatting, floored cache hit rate |
 | `@linky/ui/core/no-emoji` | Regexes and scanner for disallowing emoji and UI dingbat glyphs |
-| `@linky/ui/core/lint` | Pure TS UI redline lint guard (7 rules, ignore directives, zero Node built-ins) |
+| `@linky/ui/core/lint` | Pure TS UI redline lint guard (7 rules, mask-image alpha & progressbar exemptions, ignore directives, zero Node built-ins) |
 | `@linky/ui/core/version` | Version manifest polling (banner short-circuit & JSON content-type guard), role-aware upgrade copy, and chunk error recovery (`canReload`, `requireStorageLock`, `onReloadBlocked`) |
 | `@linky/ui/core/toast` | Bounded toast notification store with injectable timers |
 | `@linky/ui/core/position` | Clamped popover/menu positioning with vertical auto-flip and `maxHeight` |
@@ -152,7 +152,9 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/time-range` | UTC+8 preset resolution, range validation/clamping, comparison periods, and linked query parsing |
 | `@linky/ui/core/request-gate` | FIFO concurrency limiter with synchronous slot handoff and `AbortSignal` support |
 | `@linky/ui/core/form` | Non-credential `autocomplete` detection and password-manager suppression attributes |
-| `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, and monitor mini-chart geometry |
+| `@linky/ui/core/clock` | Reference-counted shared relative clock (`30_000ms` SSR-safe singleton) and dual-timezone display model |
+| `@linky/ui/core/select` | Pure TS select core: filtering, keyboard active-index cycling, multi-select toggle/selectAll/invert, summary, clamped panel positioning |
+| `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, monitor mini-chart geometry, and floating tooltip positioning/touch auto-dismiss |
 | `@linky/ui/contracts` | Typed Agent-Native contract registry (`LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` |
 | `@linky/ui/contracts/*` | High-density Markdown assembly contracts (`contracts/README.md`, `contracts/controls.md`, `contracts/charts.md`) |
 
@@ -194,7 +196,9 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/core/time-range` | `TIME_RANGE_PRESET_LABELS`, `getTimeRangePresetOptions`, `addBusinessMonths`, `countDateRangeDays`, `resolveTimeRange`, `validateDateRange`, `clampDateRange`, `computeComparisonPeriod`, `parseLinkedTimeRange` |
 | `@linky/ui/core/request-gate` | `createRequestGate`, `RequestGate` |
 | `@linky/ui/core/form` | `isCredentialAutocomplete`, `getNonCredentialInputAttrs` |
-| `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath` |
+| `@linky/ui/core/clock` | `DEFAULT_RELATIVE_CLOCK_INTERVAL_MS`, `createSharedClock`, `subscribeRelativeClock`, `getRelativeClockNow`, `formatTimeDisplayModel` |
+| `@linky/ui/core/select` | `filterSelectOptions`, `moveActiveOptionIndex`, `toggleMultiSelectValue`, `selectAllOptionValues`, `invertOptionValues`, `formatMultiSelectSummary`, `computeSelectPanelPosition` |
+| `@linky/ui/core/charts` | `computeMedian`, `buildBubbleScales`, `buildQuadrantScales`, `placeBubbleLabels`, `placeQuadrantLabels`, `createBubbleFocusState`, `toggleBubbleFocus`, `clearBubbleFocus`, `reconcileBubbleFocus`, `applyBubbleFilterAction`, `getBubbleFilterActions`, `getNextBubbleFilterAction`, `getBubbleVisualState`, `CHART_SERIES_PALETTE`, `niceAxisMax`, `barSegmentPath`, `rankStackedSeries`, `computeStackedBarLayout`, `getTrendBucketKey`, `formatTrendBucketLabel`, `getTrendBucketWeekday`, `isWeekendTrendBucket`, `getTrendBucketStartMs`, `computeTrendBuckets`, `shiftToCurrentBucketKey`, `getComparisonLineMeta`, `computeComparisonSeries`, `AVAILABILITY_COLORS`, `classifyAvailability`, `computeAvailabilityLayout`, `WATERFALL_PALETTE`, `computeWaterfallLayout`, `computeTimelineLayout`, `computeSparklinePath`, `DEFAULT_TOUCH_AUTO_DISMISS_MS`, `computeFloatingTooltipPosition`, `createTouchAutoDismiss` |
 | `@linky/ui/contracts` | `LINKY_UI_CONTRACTS`, `getUiContract`, `UiContract`, `UiContractId`, `UiContractCategory` |
 | `@linky/ui/contracts/*` | `README.md`, `controls.md`, `charts.md` |
 

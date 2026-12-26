@@ -13,9 +13,10 @@ import {
 } from 'vue'
 import { isImeComposing } from '../core/overlayStack.js'
 import type { PopoverPlacement } from '../core/position.js'
+import { moveActiveOptionIndex } from '../core/select.js'
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js'
 import { maybeTeleport } from './_overlay.js'
-import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js'
+import { nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js'
 
 export interface LkSelectOption<T = string> { value: T; label: string; disabled?: boolean }
 export type LkSelectSize = 'md' | 'sm'
@@ -91,7 +92,7 @@ const _LkSelect = defineComponent({
 
     const initialActiveIndex = (fallback: 'first' | 'last' = 'first') => {
       const selectedIdx = props.options.findIndex((opt) => opt.value === props.modelValue && !opt.disabled)
-      return selectedIdx !== -1 ? selectedIdx : findEnabledIndex(props.options, -1, fallback)
+      return selectedIdx !== -1 ? selectedIdx : moveActiveOptionIndex(props.options, -1, fallback)
     }
     const openMenu = (fallback: 'first' | 'last' = 'first') => {
       if (props.disabled) return
@@ -119,14 +120,14 @@ const _LkSelect = defineComponent({
       if (props.disabled || isImeComposing(e)) return
       if (e.key === 'ArrowDown') {
         e.preventDefault()
-        if (!open.value) openMenu('first'); else activeIndex.value = findEnabledIndex(props.options, activeIndex.value, 'next')
+        if (!open.value) openMenu('first'); else activeIndex.value = moveActiveOptionIndex(props.options, activeIndex.value, 'next')
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
-        if (!open.value) openMenu('last'); else activeIndex.value = findEnabledIndex(props.options, activeIndex.value, 'prev')
+        if (!open.value) openMenu('last'); else activeIndex.value = moveActiveOptionIndex(props.options, activeIndex.value, 'prev')
       } else if (e.key === 'Home' && open.value) {
-        e.preventDefault(); activeIndex.value = findEnabledIndex(props.options, -1, 'first')
+        e.preventDefault(); activeIndex.value = moveActiveOptionIndex(props.options, -1, 'first')
       } else if (e.key === 'End' && open.value) {
-        e.preventDefault(); activeIndex.value = findEnabledIndex(props.options, -1, 'last')
+        e.preventDefault(); activeIndex.value = moveActiveOptionIndex(props.options, -1, 'last')
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         if (!open.value) openMenu('first')

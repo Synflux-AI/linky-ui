@@ -1,11 +1,11 @@
 # @linky/ui Agent-Native Contracts
 
-Concise, machine-verified assembly contracts for `@linky/ui` v0.5.0. Every selector, core module specifier, Vue wrapper name, and redline rule referenced in `contracts/*.md` is mirrored in `@linky/ui/contracts` and checked against built `dist/` outputs by `test/contracts.test.ts`.
+Concise, machine-verified assembly contracts for `@linky/ui` v0.6.0. Every selector, core module specifier, Vue wrapper name, and redline rule referenced in `contracts/*.md` is mirrored in `@linky/ui/contracts` and checked against built `dist/` outputs by `test/contracts.test.ts`.
 
 ## Architecture (4 Core Layers + Optional Vue 3 Wrappers)
 
 1. **CSS Primitives & Tokens** — Framework-agnostic light-mode tokens and opt-in `.lk-*` classes with zero global element resets (`@linky/ui/tokens-neutral.css`, `@linky/ui/primitives-neutral.css`, `@linky/ui/theme-neutral.css`, `@linky/ui/css`, plus Linky brand defaults `tokens.css` / `primitives.css` / `theme.css`).
-2. **Pure TypeScript Core** — Zero-dependency, zero-Node-built-in headless engines under `@linky/ui/core/*` (`overlay`, `time`, `calendar`, `time-range`, `compare-switch`, `position`, `sort`, `clipboard`, `toast`, `version`, `fmt`, `no-emoji`, `palette-neutral`, `palette`, `request-gate`, `form`, `charts`).
+2. **Pure TypeScript Core** — Zero-dependency, zero-Node-built-in headless engines under `@linky/ui/core/*` (`overlay`, `time`, `clock`, `calendar`, `time-range`, `compare-switch`, `select`, `position`, `sort`, `clipboard`, `toast`, `version`, `fmt`, `no-emoji`, `palette-neutral`, `palette`, `request-gate`, `form`, `charts`).
 3. **Deterministic Redline Lint Guard** — Pure TS scanner (`@linky/ui/core/lint`) runnable in any Vue, React, HTML, CSS, or Worker CI pipeline with inline/next-line/block escape hatches (`linky-ui-lint-ignore`, `linky-ui-lint-ignore-next-line`, `linky-ui-lint-ignore-start` / `end`).
 4. **Agent Assembly Contracts** — High-density specs (`contracts/controls.md`, `contracts/charts.md`) and typed registry (`@linky/ui/contracts`: `LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` to prevent drift.
 5. **Optional Vue 3 Wrappers** — Pre-compiled `defineComponent` + `h()` adapters (`@linky/ui/vue`, `@linky/ui/vue/charts`) with optional peer dependency `vue >= 3.5.0` and standalone styles (`vue.css` / `vue-neutral.css`).

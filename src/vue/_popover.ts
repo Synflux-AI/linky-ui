@@ -1,6 +1,7 @@
 import { onBeforeMount, onBeforeUnmount, ref, watch, type CSSProperties, type Ref } from 'vue'
 import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js'
 import { computePopoverPosition, measureNaturalHeight, type PopoverPlacement } from '../core/position.js'
+import { moveActiveOptionIndex } from '../core/select.js'
 
 let popoverSeq = 0
 let activePopoverDismiss: (() => void) | null = null
@@ -42,20 +43,7 @@ export function findEnabledIndex(
   current: number,
   dir: 'next' | 'prev' | 'first' | 'last',
 ): number {
-  const len = items.length
-  if (len === 0) return -1
-  if (dir === 'first') return items.findIndex((item) => !item.disabled)
-  if (dir === 'last') {
-    for (let i = len - 1; i >= 0; i -= 1) if (!items[i]?.disabled) return i
-    return -1
-  }
-  const step = dir === 'next' ? 1 : -1
-  const start = current >= 0 && current < len ? current : (dir === 'next' ? -1 : 0)
-  for (let offset = 1; offset <= len; offset += 1) {
-    const idx = (start + step * offset + len * 2) % len
-    if (!items[idx]?.disabled) return idx
-  }
-  return -1
+  return moveActiveOptionIndex(items, current, dir)
 }
 
 export type PopoverCloseReason = 'escape' | 'outside' | 'overlay'

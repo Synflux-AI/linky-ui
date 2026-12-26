@@ -1,6 +1,7 @@
 import { onBeforeMount, onBeforeUnmount, ref, watch } from 'vue';
 import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js';
 import { computePopoverPosition, measureNaturalHeight } from '../core/position.js';
+import { moveActiveOptionIndex } from '../core/select.js';
 let popoverSeq = 0;
 let activePopoverDismiss = null;
 export const nextPopoverId = (prefix) => `lk-${prefix}-${++popoverSeq}`;
@@ -37,25 +38,7 @@ export function focusElement(el) {
     catch { /* detached node */ }
 }
 export function findEnabledIndex(items, current, dir) {
-    const len = items.length;
-    if (len === 0)
-        return -1;
-    if (dir === 'first')
-        return items.findIndex((item) => !item.disabled);
-    if (dir === 'last') {
-        for (let i = len - 1; i >= 0; i -= 1)
-            if (!items[i]?.disabled)
-                return i;
-        return -1;
-    }
-    const step = dir === 'next' ? 1 : -1;
-    const start = current >= 0 && current < len ? current : (dir === 'next' ? -1 : 0);
-    for (let offset = 1; offset <= len; offset += 1) {
-        const idx = (start + step * offset + len * 2) % len;
-        if (!items[idx]?.disabled)
-            return idx;
-    }
-    return -1;
+    return moveActiveOptionIndex(items, current, dir);
 }
 function isInsideElement(el, target, path) {
     if (!el)
