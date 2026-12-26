@@ -87,6 +87,10 @@
       "types": "./dist/core/compareSwitch.d.ts",
       "default": "./dist/core/compareSwitch.js"
     },
+    "./dom/log-range": {
+      "types": "./dist/dom/logRange.d.ts",
+      "default": "./dist/dom/logRange.js"
+    },
     "./core/time-range": {
       "types": "./dist/core/timeRange.d.ts",
       "default": "./dist/core/timeRange.js"

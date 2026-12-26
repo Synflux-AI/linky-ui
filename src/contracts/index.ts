@@ -86,8 +86,10 @@ export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
     cssPrimitives: ['.lk-segmented', '.lk-segmented__item', '.lk-segmented--mobile-fill', '.lk-time-range'],
     coreModules: ['@linky/ui/core/time', '@linky/ui/core/time-range'],
     vueComponent: 'LkTimeRangeSegmented',
+    dom: { module: '@linky/ui/dom/log-range', mount: 'mountLogRangeControl' },
     invariants: [
       'Inherits segmented ARIA and keyboard behavior with default aria-label for time range selection.',
+      'The DOM adapter combines grouped presets and a second-precision calendar. Only Apply commits a custom range.',
       'Presets resolve strictly in Asia/Shanghai (+08:00) via @linky/ui/core/time-range.',
       'Uses compact responsive horizontal padding below 640px.',
     ],

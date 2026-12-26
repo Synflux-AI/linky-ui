@@ -31,6 +31,8 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 
 ## time-range-segmented
 
+- **DOM**: `mountLogRangeControl(host, options)` from `@linky/ui/dom/log-range`. Pass grouped `{ value, label }` presets (reserve `custom` for the picker), selected `value`, inclusive UTC epoch millisecond limits `minMs`/`nowMs`, and the initial `startMs`/`endMs`. `onChange` emits `{ preset }` or `{ startMs, endMs }` on Apply. Call the returned disposer before remount. The mobile trigger opens grouped choices. Escape discards the draft and restores focus.
+
 - **CSS primitives**: `.lk-segmented`, `.lk-segmented__item`, `.lk-segmented--mobile-fill`, `.lk-time-range`
 - **Core modules**: `@linky/ui/core/time`, `@linky/ui/core/time-range`
 - **Optional Vue wrapper**: `LkTimeRangeSegmented` (wraps `LkSegmented`)
