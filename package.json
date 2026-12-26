@@ -111,6 +111,16 @@
       "import": "./dist/core/select.js",
       "default": "./dist/core/select.js"
     },
+    "./core/filters": {
+      "types": "./dist/core/filters.d.ts",
+      "import": "./dist/core/filters.js",
+      "default": "./dist/core/filters.js"
+    },
+    "./dom/filters": {
+      "types": "./dist/dom/filters.d.ts",
+      "import": "./dist/dom/filters.js",
+      "default": "./dist/dom/filters.js"
+    },
     "./core/charts": {
       "types": "./dist/core/charts/index.d.ts",
       "default": "./dist/core/charts/index.js"

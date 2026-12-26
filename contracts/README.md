@@ -5,7 +5,7 @@ Concise, machine-verified assembly contracts for `@linky/ui` v0.6.0. Every selec
 ## Architecture (4 Core Layers + Optional Vue 3 Wrappers)
 
 1. **CSS Primitives & Tokens** — Framework-agnostic light-mode tokens and opt-in `.lk-*` classes with zero global element resets (`@linky/ui/tokens-neutral.css`, `@linky/ui/primitives-neutral.css`, `@linky/ui/theme-neutral.css`, `@linky/ui/css`, plus Linky brand defaults `tokens.css` / `primitives.css` / `theme.css`).
-2. **Pure TypeScript Core** — Zero-dependency, zero-Node-built-in headless engines under `@linky/ui/core/*` (`overlay`, `time`, `clock`, `calendar`, `time-range`, `compare-switch`, `select`, `position`, `sort`, `clipboard`, `toast`, `version`, `fmt`, `no-emoji`, `palette-neutral`, `palette`, `request-gate`, `form`, `charts`).
+2. **Pure TypeScript Core** — Zero-dependency, zero-Node-built-in headless engines under `@linky/ui/core/*` (`overlay`, `time`, `clock`, `calendar`, `time-range`, `compare-switch`, `select`, `filters`, `position`, `sort`, `clipboard`, `toast`, `version`, `fmt`, `no-emoji`, `palette-neutral`, `palette`, `request-gate`, `form`, `charts`).
 3. **Deterministic Redline Lint Guard** — Pure TS scanner (`@linky/ui/core/lint`) runnable in any Vue, React, HTML, CSS, or Worker CI pipeline with inline/next-line/block escape hatches (`linky-ui-lint-ignore`, `linky-ui-lint-ignore-next-line`, `linky-ui-lint-ignore-start` / `end`).
 4. **Agent Assembly Contracts** — High-density specs (`contracts/controls.md`, `contracts/charts.md`) and typed registry (`@linky/ui/contracts`: `LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` to prevent drift.
 5. **Optional Vue 3 Wrappers** — Pre-compiled `defineComponent` + `h()` adapters (`@linky/ui/vue`, `@linky/ui/vue/charts`) with optional peer dependency `vue >= 3.5.0` and standalone styles (`vue.css` / `vue-neutral.css`).
@@ -26,6 +26,7 @@ Concise, machine-verified assembly contracts for `@linky/ui` v0.6.0. Every selec
 
 ### Pure Cloudflare Workers (`<style nonce="...">`)
 
+- Bundle `@linky/ui/dom/filters` into the external browser script. Call each disposer before replacing its host. See [filter-select](controls.md#filter-select) and [active-filter-bar](controls.md#active-filter-bar).
 - Import inlinable, `@import`-free strings from `@linky/ui/css` (`TOKENS_NEUTRAL_CSS`, `TOKENS_CSS`, `PRIMITIVES_NEUTRAL_CSS`, `PRIMITIVES_CSS`, `THEME_NEUTRAL_CSS`, `THEME_CSS`). Zero runtime `node:fs`.
 - Emit `<style nonce="${nonce}">${TOKENS_NEUTRAL_CSS}\n${PRIMITIVES_NEUTRAL_CSS}</style>` (or Linky brand equivalents) and render semantic HTML using `.lk-*` classes.
 - Reuse `@linky/ui/core/time`, `@linky/ui/core/fmt`, `@linky/ui/core/version`, and `@linky/ui/core/charts` directly inside Workers for SSR HTML/SVG generation.

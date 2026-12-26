@@ -153,6 +153,7 @@ export const LINKY_UI_CONTRACTS = [
         ],
         coreModules: ['@linky/ui/core/lint'],
         vueComponent: 'LkActiveFilterBar',
+        dom: { module: '@linky/ui/dom/filters', mount: 'mountActiveFilterBar' },
         invariants: [
             'Renders nothing when items is empty.',
             'Flat rectangular chips with uniform 1px border and zero status dot circles.',
@@ -320,6 +321,30 @@ export const LINKY_UI_CONTRACTS = [
             'Keyboard navigation skips disabled options via moveActiveOptionIndex; Escape isolates inside overlays and ignores IME.',
             '@linky/ui/core/select provides pure TS filtering, multi-select toggle/selectAll/invert (only visible non-disabled options), summary formatting, and clamped panel positioning.',
             'Internal scroll is ignored; in-place options mutation clamps active index and clears stale activedescendant.',
+        ],
+        redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
+        docPath: 'contracts/controls.md',
+    },
+    {
+        id: 'filter-select',
+        category: 'control',
+        title: 'Filter Select',
+        cssPrimitives: [
+            '.lk-select', '.lk-filter-select', '.lk-filter-select--control', '.lk-filter-select--ghost',
+            '.lk-popover', '.lk-filter-panel', '.lk-filter-panel__actions', '.lk-filter-panel__list',
+            '.lk-filter-panel__marker', '.lk-filter-scrim', '.lk-filter-icon', '.lk-input', '.lk-option', '.lk-option--active',
+        ],
+        coreModules: [
+            '@linky/ui/core/filters', '@linky/ui/core/select', '@linky/ui/core/form',
+            '@linky/ui/core/position', '@linky/ui/core/overlay',
+        ],
+        vueComponent: [],
+        dom: { module: '@linky/ui/dom/filters', mount: 'mountFilterSelect' },
+        invariants: [
+            'Empty values check all options. Invert switches inclusion and exclusion over the same values.',
+            'Rows pick one and close. Checkboxes edit a draft against the full option set, respecting partialOptions.',
+            'Closing emits at most one changed value. Disposal discards the draft.',
+            'The ghost trigger uses a funnel. The fixed panel supports search, keyboard navigation and touch dismissal.',
         ],
         redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
         docPath: 'contracts/controls.md',
