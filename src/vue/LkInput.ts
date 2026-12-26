@@ -24,14 +24,16 @@ export const LkInput = defineComponent({
     disabled: { type: Boolean, default: false },
     invalid: { type: Boolean, default: false },
     autocomplete: { type: String, default: 'off' },
-    disablePasswordManagers: { type: Boolean, default: false },
+    disablePasswordManagers: { type: Boolean as PropType<boolean | undefined>, default: undefined },
   },
   emits: { 'update:modelValue': (_value: string) => true },
   setup(props, { emit }) {
     return () => {
-      const antiAutofillAttrs = props.disablePasswordManagers
-        ? getNonCredentialInputAttrs(props.autocomplete)
-        : (props.autocomplete === 'off' ? ANTI_AUTOFILL_ATTRS : {})
+      const antiAutofillAttrs = props.disablePasswordManagers === false
+        ? {}
+        : props.disablePasswordManagers === true
+          ? getNonCredentialInputAttrs(props.autocomplete)
+          : (props.autocomplete === 'off' ? ANTI_AUTOFILL_ATTRS : {})
 
       return h('input', {
         type: props.type,

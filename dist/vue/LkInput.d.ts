@@ -34,8 +34,8 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
         default: string;
     };
     disablePasswordManagers: {
-        type: BooleanConstructor;
-        default: boolean;
+        type: PropType<boolean | undefined>;
+        default: undefined;
     };
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
@@ -67,8 +67,8 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
         default: string;
     };
     disablePasswordManagers: {
-        type: BooleanConstructor;
-        default: boolean;
+        type: PropType<boolean | undefined>;
+        default: undefined;
     };
 }>> & Readonly<{
     "onUpdate:modelValue"?: ((_value: string) => any) | undefined;
@@ -79,5 +79,5 @@ export declare const LkInput: import("vue").DefineComponent<import("vue").Extrac
     disabled: boolean;
     invalid: boolean;
     autocomplete: string;
-    disablePasswordManagers: boolean;
+    disablePasswordManagers: boolean | undefined;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;

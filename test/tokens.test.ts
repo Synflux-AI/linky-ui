@@ -305,6 +305,7 @@ describe('tokens CSS and JS sync', () => {
     const allHoverBody = allHoverMedia.map((m) => m[1] ?? '').join('\n')
     const outsideAllHover = allHoverMedia.reduce((acc, m) => acc.replace(m[0], ''), primitivesCoreCss)
     for (const sel of [
+      '.lk-segmented__item--danger:hover:where(',
       '.lk-btn--danger-quiet:hover:where(',
       '.lk-sort-btn--pill:hover:where(',
       '.lk-toast__close:hover:where(',
@@ -319,6 +320,7 @@ describe('tokens CSS and JS sync', () => {
     }
     expect(outsideAllHover).not.toMatch(/\.lk-chart-[a-z0-9_-]*:hover\b/)
     expect(outsideAllHover).not.toContain('.lk-info-tip__trigger:hover')
+    expect(outsideAllHover).not.toContain('.lk-segmented__item--danger:hover')
     expect(outsideAllHover).not.toContain('.lk-btn--danger-quiet:hover')
     expect(outsideAllHover).not.toContain('.lk-toast__close:hover')
     expect(outsideAllHover).not.toContain('.lk-sort-btn--pill:hover')
@@ -542,7 +544,9 @@ describe('tokens CSS and JS sync', () => {
     expect(segLgItemBlock).toContain('height: 32px')
     expect(segLgItemBlock).toContain('padding: 0 12px')
     expect(segLgItemBlock).toContain('font-size: 13px')
-    expect(primitivesCoreCss).toContain(".lk-segmented__item--danger:hover:where(:not(:disabled):not([aria-disabled='true']))")
+    expect(primitivesCoreCss).toContain(
+      ".lk-segmented__item--danger:hover:where(:not(:disabled):not([aria-disabled='true']):not(.is-active):not([aria-selected='true']):not([aria-pressed='true']):not([data-active='true']))",
+    )
     const plainActiveIdx = primitivesCoreCss.indexOf('.lk-segmented--plain .lk-segmented__item.is-active')
     const plainDangerIdx = primitivesCoreCss.indexOf('.lk-segmented--plain .lk-segmented__item--danger.is-active')
     expect(plainDangerIdx).toBeGreaterThan(plainActiveIdx)

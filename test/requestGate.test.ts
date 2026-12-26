@@ -267,4 +267,97 @@ describe('requestGate', () => {
     expect(listener).toBeNull()
     expect(await p3).toBe('t3-ran')
   })
+
+  it('does not release slots early when abort fires mid-execution (direct and queued handoff)', async () => {
+    // 1. Direct acquisition
+    const directGate = createRequestGate(1)
+    const d1 = deferred()
+    const ac1 = new AbortController()
+    const directOrder: string[] = []
+    let directActive = 0
+    let directPeak = 0
+
+    const dp1 = directGate(async () => {
+      directActive += 1
+      directPeak = Math.max(directPeak, directActive)
+      directOrder.push('t1-start')
+      try {
+        await d1.promise
+        directOrder.push('t1-end')
+      } finally {
+        directActive -= 1
+      }
+    }, ac1.signal)
+
+    const dp2 = directGate(async () => {
+      directActive += 1
+      directPeak = Math.max(directPeak, directActive)
+      directOrder.push('t2-start')
+      directActive -= 1
+    })
+
+    ac1.abort(new Error('mid-flight direct abort'))
+    await flushMicrotasks()
+    expect(directOrder).toEqual(['t1-start'])
+    expect(directPeak).toBe(1)
+
+    d1.resolve()
+    await Promise.all([dp1, dp2])
+    expect(directOrder).toEqual(['t1-start', 't1-end', 't2-start'])
+    expect(directPeak).toBe(1)
+
+    // 2. Queued handoff acquisition
+    const handoffGate = createRequestGate(1)
+    const h1 = deferred()
+    const h2 = deferred()
+    const ac2 = new AbortController()
+    const handoffOrder: string[] = []
+    let handoffActive = 0
+    let handoffPeak = 0
+
+    const hp1 = handoffGate(async () => {
+      handoffActive += 1
+      handoffPeak = Math.max(handoffPeak, handoffActive)
+      handoffOrder.push('t1-start')
+      try {
+        await h1.promise
+        handoffOrder.push('t1-end')
+      } finally {
+        handoffActive -= 1
+      }
+    })
+
+    const hp2 = handoffGate(async () => {
+      handoffActive += 1
+      handoffPeak = Math.max(handoffPeak, handoffActive)
+      handoffOrder.push('t2-start')
+      try {
+        await h2.promise
+        handoffOrder.push('t2-end')
+      } finally {
+        handoffActive -= 1
+      }
+    }, ac2.signal)
+
+    const hp3 = handoffGate(async () => {
+      handoffActive += 1
+      handoffPeak = Math.max(handoffPeak, handoffActive)
+      handoffOrder.push('t3-start')
+      handoffActive -= 1
+    })
+
+    h1.resolve()
+    await flushMicrotasks()
+    expect(handoffOrder).toEqual(['t1-start', 't1-end', 't2-start'])
+
+    ac2.abort(new Error('mid-flight handoff abort'))
+    await flushMicrotasks()
+    expect(handoffOrder).toEqual(['t1-start', 't1-end', 't2-start'])
+    expect(handoffPeak).toBe(1)
+
+    h2.resolve()
+    await Promise.all([hp1, hp2, hp3])
+    expect(handoffOrder).toEqual(['t1-start', 't1-end', 't2-start', 't2-end', 't3-start'])
+    expect(handoffPeak).toBe(1)
+  })
 })

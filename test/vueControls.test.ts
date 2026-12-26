@@ -138,23 +138,36 @@ describe('LkComparisonSwitch and LkTimeRangeSegmented', () => {
 
   it('wraps LkSegmented in LkTimeRangeSegmented with compact class and #option slot', async () => {
     const range = ref<'today' | '7d'>('today')
-    const root = mount(() => h(LkTimeRangeSegmented<'today' | '7d'>, {
-      modelValue: range.value,
-      mobileFill: true,
-      options: [
-        { value: 'today', label: '今天' },
-        { value: '7d', label: '7天' },
-      ],
-      'onUpdate:modelValue': (v: 'today' | '7d') => { range.value = v },
-    }, {
-      option: ({ option }: { option: { label: string } }) => h('span', `[${option.label}]`),
-    }))
-    const seg = root.querySelector('.lk-segmented.lk-time-range.lk-segmented--mobile-fill')!
+    const root = mount(() => h('div', [
+      h(LkTimeRangeSegmented<'today' | '7d'>, {
+        modelValue: range.value,
+        mobileFill: true,
+        options: [
+          { value: 'today', label: '今天' },
+          { value: '7d', label: '7天' },
+        ],
+        'onUpdate:modelValue': (v: 'today' | '7d') => { range.value = v },
+      }, {
+        option: ({ option }: { option: { label: string } }) => h('span', `[${option.label}]`),
+      }),
+      h(LkTimeRangeSegmented<'today' | '7d'>, {
+        modelValue: range.value,
+        size: 'lg',
+        options: [
+          { value: 'today', label: '今天' },
+          { value: '7d', label: '7天' },
+        ],
+      }),
+    ]))
+    const segs = root.querySelectorAll('.lk-segmented.lk-time-range')
+    const seg = segs[0]!
+    expect(seg.className).toContain('lk-segmented--mobile-fill')
     expect(seg.getAttribute('aria-label')).toBe('时间范围')
     const btns = Array.from(seg.querySelectorAll('button'))
     expect(btns[0]?.textContent).toBe('[今天]')
     btns[1]?.click(); await nextTick()
     expect(range.value).toBe('7d')
+    expect(segs[1]?.className).toContain('lk-segmented--lg')
   })
 })
 

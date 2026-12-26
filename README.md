@@ -221,7 +221,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `LkToastHost` | Teleported toast stack renderer | `store`, `teleportTo` |
 | `LkVersionBanner` | Sticky upgrade notification bar | `watcher` or controlled `hasUpdate`/`latestVersion`, `isAdmin`, `refreshLabel`, `dismissible`, `@refresh`, `@dismiss` |
 | `LkComparisonSwitch` | Sliding comparison period switch | Generic `modelValue`/`options`, peek+fade collapse, expand-left on hover/focus, cyclic click on touch/keyboard |
-| `LkTimeRangeSegmented` | Compact responsive range bar | Wraps `LkSegmented` with compact padding, `mobileFill`, `asTabs`, `plain`, `#option` |
+| `LkTimeRangeSegmented` | Compact responsive range bar | Wraps `LkSegmented` with compact padding, `size` (`md`, `lg`), `mobileFill`, `asTabs`, `plain`, `#option` |
 | `LkDateRangePopover` | Custom UTC+8 date range popover | Calendar grid, optional quick `presets`, `maxDays`/`minDate`/`maxDate`/`allowFuture`, Esc/outside isolation, `#trigger`, `@apply`, `@cancel` |
 | `LkRangePageHeader` | Page header with aligned controls | `title`, `subtitle`, `timezone`, `headingTag`, `#title`, `#subtitle`, `#controls`, `#default` |
 | `LkActiveFilterBar` | Removable active filter chips | `items` (flat neutral/brand/danger chips, optional monospace `code`, zero dot-pills), `prefixLabel`, `clearLabel`, `@remove`, `@clear`, `#chip`, `#value`, `#default` |
