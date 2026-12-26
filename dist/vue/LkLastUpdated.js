@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatBusinessDateTime, parseBusinessDateTime } from '../core/businessTime.js';
+import { DEFAULT_RELATIVE_CLOCK_INTERVAL_MS, getRelativeClockNow, subscribeRelativeClock } from '../core/clock.js';
 import { LkRefreshButton } from './LkRefreshButton.js';
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 function toTimestampMs(value) {
@@ -45,7 +46,12 @@ export const LkLastUpdated = defineComponent({
     setup(props, { emit, slots }) {
         const tickNowMs = ref(null);
         let intervalId = null;
+        let unsubClock = null;
         const stopTimer = () => {
+            if (unsubClock !== null) {
+                unsubClock();
+                unsubClock = null;
+            }
             if (intervalId !== null) {
                 globalThis.clearInterval(intervalId);
                 intervalId = null;
@@ -60,6 +66,13 @@ export const LkLastUpdated = defineComponent({
                 props.refreshMs === undefined ||
                 !Number.isFinite(props.refreshMs) ||
                 props.refreshMs <= 0) {
+                return;
+            }
+            if (props.refreshMs === DEFAULT_RELATIVE_CLOCK_INTERVAL_MS) {
+                tickNowMs.value = getRelativeClockNow();
+                unsubClock = subscribeRelativeClock((ms) => {
+                    tickNowMs.value = ms;
+                });
                 return;
             }
             tickNowMs.value = Date.now();

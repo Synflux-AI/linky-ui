@@ -1,4 +1,4 @@
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.5.0. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.6.0. */
 export const LINKY_UI_CONTRACTS = [
     {
         id: 'tabs',
@@ -247,11 +247,12 @@ export const LINKY_UI_CONTRACTS = [
             '.lk-last-updated__empty',
             '.lk-refresh-btn',
         ],
-        coreModules: ['@linky/ui/core/time'],
+        coreModules: ['@linky/ui/core/time', '@linky/ui/core/clock'],
         vueComponent: 'LkLastUpdated',
         invariants: [
             'Formats timestamps in Asia/Shanghai (+08:00) using semantic <time datetime="..."> with tabular-nums and --lk-ink-3 contrast (nativeTitle: false omits native title).',
-            'Supports block modifier, optional #default slot, and refreshMs relative-age polling cleaned up on unmount.',
+            'Supports block modifier, optional #default slot, and refreshMs relative-age polling cleaned up on unmount (refreshMs === 30000 shares the @linky/ui/core/clock singleton).',
+            'formatTimeDisplayModel computes dual-timezone local and business display strings without hardcoded browser timezone assumptions.',
             'Renders explicit emptyText for null or invalid values.',
             'Optional embedded refresh uses rectangular LkRefreshButton.',
         ],
@@ -312,11 +313,12 @@ export const LINKY_UI_CONTRACTS = [
             '.lk-option--selected',
             '.lk-option--disabled',
         ],
-        coreModules: ['@linky/ui/core/position', '@linky/ui/core/overlay'],
+        coreModules: ['@linky/ui/core/position', '@linky/ui/core/overlay', '@linky/ui/core/select'],
         vueComponent: 'LkSelect',
         invariants: [
             'Single-root .lk-select-host places class/style on wrapper and id/aria/data attrs on combobox button.',
-            'Keyboard navigation skips disabled options; Escape isolates inside overlays and ignores IME.',
+            'Keyboard navigation skips disabled options via moveActiveOptionIndex; Escape isolates inside overlays and ignores IME.',
+            '@linky/ui/core/select provides pure TS filtering, multi-select toggle/selectAll/invert (only visible non-disabled options), summary formatting, and clamped panel positioning.',
             'Internal scroll is ignored; in-place options mutation clamps active index and clears stale activedescendant.',
         ],
         redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
@@ -480,7 +482,7 @@ export const LINKY_UI_CONTRACTS = [
         vueComponent: 'LkTimelineStrip',
         invariants: [
             'Supports equal-width and time-indexed domain modes while preserving original item indices.',
-            'SVG uses role="group" with keyboard focus/blur hover emission and touch auto-clear timer.',
+            'SVG uses role="group" with keyboard focus/blur hover emission and createTouchAutoDismiss (2400ms) touch auto-clear.',
         ],
         redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
         docPath: 'contracts/charts.md',

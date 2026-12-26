@@ -12,6 +12,7 @@ import {
   type TimelineSegmentInput,
   type TimelineSegmentLayout,
 } from '../core/charts/mini.js'
+import { createTouchAutoDismiss } from '../core/charts/floatingTooltip.js'
 import { isImeComposing } from '../core/overlayStack.js'
 import { resolveElement } from './_popover.js'
 
@@ -52,14 +53,7 @@ export const LkTimelineStrip = defineComponent({
   setup(props, { attrs, emit }) {
     const hostRef = ref<HTMLElement | null>(null)
     const setHostRef = (el: unknown) => { hostRef.value = resolveElement(el) }
-    let touchTimer: ReturnType<typeof setTimeout> | null = null
-
-    const clearTouchTimer = () => {
-      if (touchTimer !== null) {
-        globalThis.clearTimeout(touchTimer)
-        touchTimer = null
-      }
-    }
+    const touchDismiss = createTouchAutoDismiss()
 
     const numericWidth = computed(() => {
       if (typeof props.width === 'number' && Number.isFinite(props.width) && props.width > 0) return props.width
@@ -78,12 +72,8 @@ export const LkTimelineStrip = defineComponent({
 
     const onPointerDown = (seg: TimelineSegmentLayout, e: PointerEvent) => {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
-      clearTouchTimer()
       emit('hover', seg.index)
-      touchTimer = globalThis.setTimeout(() => {
-        touchTimer = null
-        emit('hover', null)
-      }, 2400)
+      touchDismiss.schedule(() => emit('hover', null))
     }
 
     const onKeydown = (renderIdx: number, seg: TimelineSegmentLayout, e: KeyboardEvent) => {
@@ -104,7 +94,7 @@ export const LkTimelineStrip = defineComponent({
       }
     }
 
-    onBeforeUnmount(clearTouchTimer)
+    onBeforeUnmount(touchDismiss.clear)
 
     return () => {
       const l = layout.value
@@ -121,7 +111,7 @@ export const LkTimelineStrip = defineComponent({
         class: 'lk-chart-timeline',
         style: { width: styleWidth },
         onMouseleave: () => {
-          clearTouchTimer()
+          touchDismiss.clear()
           emit('hover', null)
         },
       }), [

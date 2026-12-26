@@ -136,11 +136,12 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 ## last-updated
 
 - **CSS primitives**: `.lk-last-updated`, `.lk-last-updated--block`, `.lk-last-updated__label`, `.lk-last-updated__value`, `.lk-last-updated__empty`, `.lk-refresh-btn`
-- **Core modules**: `@linky/ui/core/time`
+- **Core modules**: `@linky/ui/core/time`, `@linky/ui/core/clock`
 - **Optional Vue wrapper**: `LkLastUpdated`
 - **Invariants**:
   - Timestamps format in `Asia/Shanghai` (`+08:00`) using semantic `<time datetime="...">` with `tabular-nums`, `--lk-ink-3` readable contrast, and full formatted timestamp in `title` when `nativeTitle` is `true` (default; `nativeTitle: false` omits native `title`).
-  - Supports `block` modifier (`.lk-last-updated--block`), optional `#default` slot, and SSR-safe `refreshMs` relative-age interval cleaned up on unmount.
+  - Supports `block` modifier (`.lk-last-updated--block`), optional `#default` slot, and SSR-safe `refreshMs` relative-age polling cleaned up on unmount (`refreshMs === 30000` subscribes to the reference-counted `subscribeRelativeClock` singleton from `@linky/ui/core/clock`; custom intervals keep an isolated timer).
+  - `formatTimeDisplayModel` provides pure TS dual-timezone display modeling (local vs. business UTC+8 offset, injectable `localPartsFn` and `formatRelativeFn`).
   - Empty, null, or invalid values render explicit `emptyText` (default `尚未采集`) instead of `NaN` or blank space.
   - Built-in optional refresh action delegates to `LkRefreshButton` (`iconOnly`, `size="sm"`, `variant="ghost"`).
 - **Redline rules**: `no-rounded-full-refresh`, `no-emoji`, `no-pure-black`, `no-brand-hex-leak`
@@ -164,13 +165,14 @@ Framework-agnostic specs for all 14 shared `@linky/ui` control patterns. Each he
 ## select
 
 - **CSS primitives**: `.lk-select-host`, `.lk-select-host--block`, `.lk-select`, `.lk-select--sm`, `.lk-select__label`, `.lk-select__placeholder`, `.lk-select__caret`, `.lk-popover`, `.lk-option`, `.lk-option__label`, `.lk-option--active`, `.lk-option--selected`, `.lk-option--disabled`
-- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`, `@linky/ui/core/select`
 - **Optional Vue wrapper**: `LkSelect` (generic `modelValue`/`options`)
 - **Invariants**:
   - Single-root `.lk-select-host` wrapper puts caller `class`/`style` on the host and forwards `id`, `aria-*`, and `data-*` onto the inner `button[role="combobox"]`.
   - Combobox exposes `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, and `aria-activedescendant`; panel uses `role="listbox"` with `role="option"` children.
   - Positions on open via `computePopoverPosition` with `matchWidth`, vertical auto-flip, `maxHeight`, and `getFloatingZIndex`. Ignores internal scroll events.
-  - `ArrowDown`/`ArrowUp`/`Home`/`End` skip disabled options and wrap; `Enter`/`Space` select; `Tab` closes and restores focus; `Escape` isolates inside overlays and ignores IME composition.
+  - `ArrowDown`/`ArrowUp`/`Home`/`End` skip disabled options and wrap via `moveActiveOptionIndex`; `Enter`/`Space` select; `Tab` closes and restores focus; `Escape` isolates inside overlays and ignores IME composition.
+  - Shared headless helpers in `@linky/ui/core/select` cover case-insensitive filtering (`filterSelectOptions`), multi-select toggling (`toggleMultiSelectValue`), `selectAllOptionValues` (enabled only, deduped), `invertOptionValues` (inverts ONLY visible non-disabled options; already-selected hidden/disabled options are preserved untouched), summary formatting (`formatMultiSelectSummary`), and clamped panel placement (`computeSelectPanelPosition`).
   - In-place `options` mutation clamps active index and clears stale `aria-activedescendant` when no options remain enabled; reactive `disabled` closes an open panel.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: Attr splitting between host and trigger; disabled option click ignored; keyboard nav wraps skipping disabled; internal scroll ignored; Escape isolated inside `LkDialog`; in-place option mutation & unmount cleanup.

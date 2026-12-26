@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import { formatBusinessDateTime, parseBusinessDateTime, type DateInput } from '../core/businessTime.js'
+import { DEFAULT_RELATIVE_CLOCK_INTERVAL_MS, getRelativeClockNow, subscribeRelativeClock } from '../core/clock.js'
 import { LkRefreshButton } from './LkRefreshButton.js'
 
 export interface LkLastUpdatedProps {
@@ -63,8 +64,13 @@ export const LkLastUpdated = defineComponent({
   setup(props, { emit, slots }) {
     const tickNowMs = ref<number | null>(null)
     let intervalId: ReturnType<typeof setInterval> | null = null
+    let unsubClock: (() => void) | null = null
 
     const stopTimer = () => {
+      if (unsubClock !== null) {
+        unsubClock()
+        unsubClock = null
+      }
       if (intervalId !== null) {
         globalThis.clearInterval(intervalId)
         intervalId = null
@@ -82,6 +88,13 @@ export const LkLastUpdated = defineComponent({
         !Number.isFinite(props.refreshMs) ||
         props.refreshMs <= 0
       ) {
+        return
+      }
+      if (props.refreshMs === DEFAULT_RELATIVE_CLOCK_INTERVAL_MS) {
+        tickNowMs.value = getRelativeClockNow()
+        unsubClock = subscribeRelativeClock((ms) => {
+          tickNowMs.value = ms
+        })
         return
       }
       tickNowMs.value = Date.now()

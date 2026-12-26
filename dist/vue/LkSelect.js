@@ -1,8 +1,9 @@
 import { defineComponent, h, mergeProps, ref, watch, } from 'vue';
 import { isImeComposing } from '../core/overlayStack.js';
+import { moveActiveOptionIndex } from '../core/select.js';
 import { renderCheckIcon, renderChevronDownIcon } from './_icons.js';
 import { maybeTeleport } from './_overlay.js';
-import { findEnabledIndex, nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js';
+import { nextPopoverId, resolveElement, splitHostAttrs, usePopover } from './_popover.js';
 const _LkSelect = defineComponent({
     name: 'LkSelect',
     inheritAttrs: false,
@@ -35,7 +36,7 @@ const _LkSelect = defineComponent({
         });
         const initialActiveIndex = (fallback = 'first') => {
             const selectedIdx = props.options.findIndex((opt) => opt.value === props.modelValue && !opt.disabled);
-            return selectedIdx !== -1 ? selectedIdx : findEnabledIndex(props.options, -1, fallback);
+            return selectedIdx !== -1 ? selectedIdx : moveActiveOptionIndex(props.options, -1, fallback);
         };
         const openMenu = (fallback = 'first') => {
             if (props.disabled)
@@ -80,22 +81,22 @@ const _LkSelect = defineComponent({
                 if (!open.value)
                     openMenu('first');
                 else
-                    activeIndex.value = findEnabledIndex(props.options, activeIndex.value, 'next');
+                    activeIndex.value = moveActiveOptionIndex(props.options, activeIndex.value, 'next');
             }
             else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 if (!open.value)
                     openMenu('last');
                 else
-                    activeIndex.value = findEnabledIndex(props.options, activeIndex.value, 'prev');
+                    activeIndex.value = moveActiveOptionIndex(props.options, activeIndex.value, 'prev');
             }
             else if (e.key === 'Home' && open.value) {
                 e.preventDefault();
-                activeIndex.value = findEnabledIndex(props.options, -1, 'first');
+                activeIndex.value = moveActiveOptionIndex(props.options, -1, 'first');
             }
             else if (e.key === 'End' && open.value) {
                 e.preventDefault();
-                activeIndex.value = findEnabledIndex(props.options, -1, 'last');
+                activeIndex.value = moveActiveOptionIndex(props.options, -1, 'last');
             }
             else if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();

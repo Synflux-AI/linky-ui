@@ -273,6 +273,133 @@ describe('lintUiSource rule coverage', () => {
     expect(lintUiSource(src, 'Hero.html', { disabledRules: ['no-gradient-glow'] })).toEqual([])
   })
 
+  it('exempts CSS/Tailwind/JS alpha mask gradients and pure black inside masks while catching real violations', () => {
+    const css = [
+      '.fade { mask-image: linear-gradient(to left, transparent, #000 18px); }',
+      '.webkit { -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgb(0, 0, 0)); }',
+      '.shorthand { mask: linear-gradient(90deg, transparent, #000000 20px) no-repeat; }',
+      '.nested { mask-image: radial-gradient(circle, transparent calc(100% - 10px), rgba(0, 0, 0, 1)); }',
+      '.mixed-mask-and-black { mask-image: linear-gradient(to left, transparent, #000 18px); color: #000; }',
+      '.mixed-bg-grad { mask-image: linear-gradient(to left, transparent, #000); background: linear-gradient(#fff, #eee); }',
+      '.bare-mask-black { mask: #000; }',
+      '.mask-plus-outside-black { mask: linear-gradient(to left, transparent, #000) no-repeat, #000; }',
+      '.custom-var { --mask-image: linear-gradient(#fff, #000); }',
+    ].join('\n')
+    const cssHits = lintUiSource(css, 'mask.css')
+    expect(cssHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-pure-black', 5, '#000'],
+      ['no-gradient-glow', 6, 'linear-gradient('],
+      ['no-pure-black', 7, '#000'],
+      ['no-pure-black', 8, '#000'],
+      ['no-gradient-glow', 9, 'linear-gradient('],
+      ['no-pure-black', 9, '#000'],
+    ])
+
+    const markup = [
+      '<div class="overflow-x-auto [mask-image:linear-gradient(to_left,transparent,#000_18px)]">ok</div>',
+      '<div class="sm:[-webkit-mask-image:linear-gradient(to_right,transparent,#000000_16px)]">ok</div>',
+      '<div style="mask-image: linear-gradient(to left, transparent, rgb(0, 0, 0)); background: linear-gradient(#fff, #000)">bad</div>',
+      '<div class="bg-black border-black bg-gradient-to-r [mask-image:linear-gradient(to_left,transparent,#000_12px)]">bad</div>',
+    ].join('\n')
+    const markupHits = lintUiSource(markup, 'Fade.vue')
+    expect(markupHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-gradient-glow', 3, 'linear-gradient('],
+      ['no-pure-black', 3, '#000'],
+      ['no-pure-black', 4, 'bg-black'],
+      ['no-pure-black', 4, 'border-black'],
+      ['no-gradient-glow', 4, 'bg-gradient-to-'],
+    ])
+
+    const tsx = [
+      "export const A = () => <div style={{ maskImage: 'linear-gradient(to left, transparent, #000 18px)', WebkitMaskImage: 'linear-gradient(to left, transparent, rgba(0, 0, 0, 1))' }} />",
+      "export const B = ({ cond, mask }: { cond: boolean; mask: string }) => <div style={{ background: cond ? mask : 'linear-gradient(#fff, #000)' }} />",
+    ].join('\n')
+    const tsxHits = lintUiSource(tsx, 'Mask.tsx')
+    expect(tsxHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-gradient-glow', 2, 'linear-gradient('],
+      ['no-pure-black', 2, '#000'],
+    ])
+
+    const bypasses = [
+      "export const B1 = ({ cond, props }: { cond: boolean; props: { mask: string } }) => cond ? props.mask : 'linear-gradient(#fff, #000)'",
+      "export const B2 = ({ cond, state }: { cond: boolean; state: { maskImage: string } }) => cond ? state.maskImage : 'linear-gradient(#fff, #000)'",
+      "export const B3 = (a: string, mask: string) => (a || mask) : 'linear-gradient(#fff, #000)'",
+      'export const B4 = () => <div className="[mask-image:foo linear-gradient(#fff,#000)]" />',
+      'export const B5 = () => <div className="[mask-image:\'linear-gradient(#fff,#000)\']" />',
+      'export const B6 = () => <div className="[mask-image:none;background:linear-gradient(#fff,#000)]" />',
+      'export const B7 = () => <div className="[mask-image:a:linear-gradient(#fff,#000)]" />',
+      "export const B8 = () => <div style={{ maskImage: 'linear-gradient(to left, linear-gradient(#fff, #000)' }} />",
+    ].join('\n')
+    const bypassHits = lintUiSource(bypasses, 'Bypass.tsx')
+    expect(bypassHits.filter((h) => h.ruleId === 'no-gradient-glow').map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 8,
+    ])
+    expect(bypassHits.filter((h) => h.ruleId === 'no-pure-black').map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ])
+
+    const cssBypasses = [
+      '.b1 { mask:[background:linear-gradient(#fff,#000)]; }',
+      '.b2 { mask-image: none\n background: linear-gradient(#fff, #000); }',
+      '.ok { mask-image: linear-gradient(to left, transparent, #000 18px); }',
+    ].join('\n')
+    const cssBypassHits = lintUiSource(cssBypasses, 'bypass.css')
+    expect(cssBypassHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-gradient-glow', 1, 'linear-gradient('],
+      ['no-pure-black', 1, '#000'],
+      ['no-gradient-glow', 3, 'linear-gradient('],
+      ['no-pure-black', 3, '#000'],
+    ])
+  })
+
+  it('exempts horizontal progressbar/track elements from no-status-dot-pill while catching real dots', () => {
+    const vue = [
+      '<template>',
+      '  <div role="progressbar" class="h-2 w-full rounded-full bg-canvas"></div>',
+      '  <div class="status-track flex h-2 w-full overflow-hidden rounded-full bg-canvas"></div>',
+      '  <div class="status-pill flex-1 h-1.5 rounded-full bg-ok"></div>',
+      '  <div class="status-pill h-full w-2 rounded-full bg-ok"></div>',
+      '  <div class="status-track h-2 rounded-full bg-canvas"></div>',
+      '  <span class="lk-badge"><span class="size-1.5 rounded-full bg-ok" />OK</span>',
+      '  <span class="status-pill"><span class="size-[6px] rounded-full bg-ok" />Run</span>',
+      '  <span class="lk-badge"><span class="w-[8px] h-[8px] rounded-full bg-ok" />Up</span>',
+      '  <span class="lk-badge"><span class="rounded-full" style="width: 6px; height: 6px" />Live</span>',
+      '</template>',
+    ].join('\n')
+    expect(lintUiSource(vue, 'Progress.vue').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 7],
+      ['no-status-dot-pill', 8],
+      ['no-status-dot-pill', 9],
+      ['no-status-dot-pill', 10],
+    ])
+
+    const css = [
+      '.status-bar__track { width: 100%; height: 6px; border-radius: 9999px; }',
+      '.status-bar__dot { width: 6px; height: 6px; border-radius: 9999px; }',
+    ].join('\n')
+    expect(lintUiSource(css, 'progress.css').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 2],
+    ])
+
+    const jsx = [
+      'export const Bar = () => <div role="progressbar" className="status-pill h-2 w-full rounded-full" />',
+      "export const Dot = () => <span className=\"lk-badge\"><span style={{ width: 6, height: 6, borderRadius: '9999px' }} />OK</span>",
+    ].join('\n')
+    expect(lintUiSource(jsx, 'Progress.tsx').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 2],
+    ])
+
+    const jsFallback = [
+      "export const DotFlex = () => h('span', { class: 'lk-badge flex-1' }, [h('span', { class: 'size-1.5 rounded-full bg-ok' })])",
+      "export const DotFull = () => h('span', { class: 'lk-badge w-full' }, [h('span', { class: 'w-1.5 h-1.5 rounded-full bg-ok' })])",
+      "export const Track = () => h('div', { class: 'status-pill h-2 w-full rounded-full' })",
+    ].join('\n')
+    expect(lintUiSource(jsFallback, 'badgeRender.ts').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 1],
+      ['no-status-dot-pill', 2],
+    ])
+  })
+
   it('gates no-brand-hex-leak behind multiBrand: true and flags all 11 primary hexes + non-neutral imports', () => {
     const css = [
       "@import '@linky/ui/tokens.css';",

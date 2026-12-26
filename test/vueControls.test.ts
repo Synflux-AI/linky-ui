@@ -760,4 +760,63 @@ describe('Header, filter bar, stat card, info tip, refresh, and last updated', (
     await nextTick()
     expect(document.body.querySelector('[data-test="info-tip-content"]')).toBeNull()
   })
+
+  it('shares a single relative clock interval across multiple LkLastUpdated instances with refreshMs=30000', async () => {
+    const origSetInterval = globalThis.setInterval
+    const origClearInterval = globalThis.clearInterval
+    const origNow = Date.now
+    let fakeNow = FIXED_NOW_MS
+    let started = 0
+    let cleared = 0
+    let tickFn: (() => void) | null = null
+    Date.now = () => fakeNow
+    globalThis.setInterval = ((fn: TimerHandler, ms?: number) => {
+      if (ms === 30_000) {
+        started += 1
+        tickFn = fn as () => void
+        return 777 as unknown as ReturnType<typeof setInterval>
+      }
+      return origSetInterval(fn, ms)
+    }) as unknown as typeof globalThis.setInterval
+    globalThis.clearInterval = ((id: ReturnType<typeof setInterval>) => {
+      if ((id as unknown) === 777) {
+        cleared += 1
+        tickFn = null
+        return
+      }
+      origClearInterval(id)
+    }) as unknown as typeof globalThis.clearInterval
+
+    try {
+      const el1 = mountEl()
+      const el2 = mountEl()
+      const app1 = createApp({
+        render: () => h(LkLastUpdated, { value: FIXED_NOW_MS - 30_000, relative: true, refreshMs: 30_000 }),
+      })
+      const app2 = createApp({
+        render: () => h(LkLastUpdated, { value: FIXED_NOW_MS - 120_000, relative: true, refreshMs: 30_000 }),
+      })
+      app1.mount(el1)
+      app2.mount(el2)
+      expect(started).toBe(1)
+      expect(cleared).toBe(0)
+      expect(el1.querySelector('time')?.textContent).toBe('刚刚')
+      expect(el2.querySelector('time')?.textContent).toBe('2 分钟前')
+
+      fakeNow = FIXED_NOW_MS + 90_000
+      tickFn!()
+      await nextTick()
+      expect(el1.querySelector('time')?.textContent).toBe('2 分钟前')
+      expect(el2.querySelector('time')?.textContent).toBe('3 分钟前')
+
+      app1.unmount()
+      expect(cleared).toBe(0)
+      app2.unmount()
+      expect(cleared).toBe(1)
+    } finally {
+      Date.now = origNow
+      globalThis.setInterval = origSetInterval
+      globalThis.clearInterval = origClearInterval
+    }
+  })
 })

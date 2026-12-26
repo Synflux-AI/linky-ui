@@ -9,7 +9,8 @@ Framework-agnostic specs for all 6 pure-SVG `@linky/ui` chart patterns. Each hea
 - **Hover gating**: Every `.lk-chart-*:hover` rule MUST reside inside `@media (hover: hover)` so touch taps never leave sticky hover states.
 - **DOM-less SSR safety**: All chart engines and Vue wrappers render via `renderToString` when `window` and `document` are `undefined`.
 - **Floating tooltip safety (`_chartTooltip` pattern)**:
-  - Positioned via `computePopoverPosition` with `getFloatingZIndex`.
+  - Positioned via `computePopoverPosition` (or centered `computeFloatingTooltipPosition` from `@linky/ui/core/charts`) with `getFloatingZIndex`.
+  - Touch overlay auto-dismiss timers use `createTouchAutoDismiss` (`2400ms` default) from `@linky/ui/core/charts` to debounce taps and prevent timer leaks after unmount.
   - Internal scroll inside the tooltip panel MUST be ignored (no close, no reposition).
   - Escape closes the tooltip and calls `preventDefault()` + `stopPropagation()` so enclosing `LkDialog`/`LkDrawer` stays open.
   - Stale invisible tooltips MUST close and release global listeners whenever data shrinks, becomes empty, or enters an error state so Escape is never trapped.
@@ -75,7 +76,7 @@ Framework-agnostic specs for all 6 pure-SVG `@linky/ui` chart patterns. Each hea
 - **Optional Vue wrapper**: `LkTimelineStrip` (`@linky/ui/vue` and `@linky/ui/vue/charts`)
 - **Strict interaction invariants**:
   - Supports equal-width mode and time-indexed mode (`domainStart`/`domainEnd`), filtering out-of-domain items cleanly while preserving original item indices in hover events.
-  - SVG carries `role="group"` with keyboard-focusable segments (`focus`/`blur` emit index and `null`) and touch auto-clear timer.
+  - SVG carries `role="group"` with keyboard-focusable segments (`focus`/`blur` emit index and `null`) and `createTouchAutoDismiss` (`2400ms`) touch auto-clear timer.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: `data-mode="time"` clips out-of-bounds entries while emitting original indices; `role="group"` present; focus/blur emits hover index and `null`; empty and SSR render cleanly.
 

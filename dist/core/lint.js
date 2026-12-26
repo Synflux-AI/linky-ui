@@ -37,12 +37,18 @@ const ROUNDED_FULL_JSX_RE = /\bborderRadius\s*:\s*(?:['"](?:9999px|999px|50%|100
 const ROUNDED_FULL_APPLY_RE = /@apply[^;]*\brounded-full\b/gi;
 const REFRESH_TOKEN_RE = /refresh|刷新|\breload\b/i;
 const SPINNER_GUARD_RE = /lk-spinner|animate-spin|spinner|border-[trbl]-transparent/i;
-const DOT_TW_SIZE_RE = /(?<![a-zA-Z0-9_-])(?:w|h|size)-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
-const DOT_CSS_SIZE_RE = /(?:^|[\s;"'{,])(?:width|height)\s*:\s*(?:[4-9]|10)px\b/i;
+const DOT_TRACK_GUARD_RE = /\brole\s*(?:=\s*(?:\{\s*)?|:\s*)['"]progressbar['"]/i;
+const DOT_TW_SQUARE_RE = /(?<![a-zA-Z0-9_-])size-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
+const DOT_TW_W_RE = /(?<![a-zA-Z0-9_-])w-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
+const DOT_TW_H_RE = /(?<![a-zA-Z0-9_-])h-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
+const DOT_CSS_W_RE = /(?:^|[\s;"'{,])width\s*:\s*(?:['"]?(?:[4-9]|10)px['"]?|(?:[4-9]|10)(?=\s*[,}]))/i;
+const DOT_CSS_H_RE = /(?:^|[\s;"'{,])height\s*:\s*(?:['"]?(?:[4-9]|10)px['"]?|(?:[4-9]|10)(?=\s*[,}]))/i;
 const DOT_CONTAINER_RE = /\b(?:badge|pill|status|chip)\b|lk-badge|LkBadge|lk-filter-bar__chip/i;
 const DOT_SELF_RE = /status[-_]?dot|badge[-_]?dot|pill[-_]?dot|\b(?:badge|pill|status)\b/i;
 const DOT_JS_CONTAINER_RE = /lk-badge|LkBadge|status[-_]?pill|status[-_]?dot|badge[-_]?dot|pill[-_]?dot/i;
 const GRADIENT_RE = /(?<![a-zA-Z0-9_-])(?:bg-(?:gradient|linear)-to-|(?:\brepeating-)?(?:linear|radial|conic)-gradient\s*\()/gi;
+const MASK_PROP_RE = /(?<![a-zA-Z0-9_-])(?:(['"])(?:-webkit-)?mask(?:-image)?\1|(?:-webkit-)?mask(?:-image)?|(?:Webkit|webkit)Mask(?:Image)?|maskImage)\s*:/g;
+const MASK_GRADIENT_FN_RE = /(?<![a-zA-Z0-9_-])(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/gi;
 const BRAND_HEX_RE = /(?<![a-zA-Z0-9_-])#(?:f0f1fa|dee1f4|bdc3e8|979fdb|6c78cc|4f5ec2|3e4ebc|3745a6|313d90|293378|20275a)(?![0-9a-fA-F])/gi;
 const NON_NEUTRAL_IMPORT_RE = /(?<![a-zA-Z0-9_/-])@linky\/ui\/(?:tokens|theme|primitives|vue)\.css(?![a-zA-Z0-9_.-])/g;
 const NON_NEUTRAL_JS_IMPORT_RE = /(?<![a-zA-Z0-9_/-])@linky\/ui\/(?:core\/palette|tokens)(?![a-zA-Z0-9_./-])/g;
@@ -768,19 +774,136 @@ function scanCssDeclarationBlocks(text, rangeStart, rangeEnd) {
     }
     return blocks;
 }
+function collectMaskGradientRanges(masked) {
+    const ranges = [];
+    const propRe = new RegExp(MASK_PROP_RE.source, MASK_PROP_RE.flags);
+    let match;
+    while ((match = propRe.exec(masked)) !== null) {
+        // Only allow CSS/object/attribute/Tailwind/string boundaries immediately before a mask property name.
+        let prevIdx = match.index - 1;
+        while (prevIdx >= 0 && /\s/.test(masked[prevIdx]))
+            prevIdx -= 1;
+        if (prevIdx >= 0 && !'{;,["\'`'.includes(masked[prevIdx]))
+            continue;
+        const afterColon = match.index + match[0].length;
+        let valueStart = afterColon;
+        let valueEnd = -1;
+        if (masked[match.index - 1] === '[') {
+            let bracketDepth = 1;
+            let parenDepth = 0;
+            for (let i = afterColon; i < masked.length; i += 1) {
+                const ch = masked[i];
+                if (/\s/.test(ch) || ch === "'" || ch === '"' || ch === '`' || ch === ';' || (parenDepth === 0 && ch === ':')) {
+                    valueEnd = -1;
+                    break;
+                }
+                if (ch === '(')
+                    parenDepth += 1;
+                else if (ch === ')' && parenDepth > 0)
+                    parenDepth -= 1;
+                else if (ch === '[')
+                    bracketDepth += 1;
+                else if (ch === ']') {
+                    bracketDepth -= 1;
+                    if (bracketDepth === 0) {
+                        valueEnd = i;
+                        break;
+                    }
+                }
+            }
+            if (valueEnd === -1)
+                continue;
+        }
+        else {
+            let wsIdx = afterColon;
+            while (wsIdx < masked.length && /\s/.test(masked[wsIdx]))
+                wsIdx += 1;
+            const firstChar = masked[wsIdx];
+            if (firstChar === "'" || firstChar === '"' || firstChar === '`') {
+                const quote = firstChar;
+                valueStart = wsIdx + 1;
+                for (let i = valueStart; i < masked.length; i += 1) {
+                    const ch = masked[i];
+                    if (ch === '\\' && i + 1 < masked.length) {
+                        i += 1;
+                        continue;
+                    }
+                    if (ch === quote) {
+                        valueEnd = i;
+                        break;
+                    }
+                }
+                if (valueEnd === -1)
+                    continue;
+            }
+            else {
+                let parenDepth = 0;
+                valueEnd = masked.length;
+                for (let i = afterColon; i < masked.length; i += 1) {
+                    const ch = masked[i];
+                    if (ch === '(')
+                        parenDepth += 1;
+                    else if (ch === ')' && parenDepth > 0)
+                        parenDepth -= 1;
+                    else if (ch === ';' ||
+                        ch === '}' ||
+                        (parenDepth === 0 && (ch === '"' || ch === "'" || ch === '`' || ch === ':' || ch === '['))) {
+                        valueEnd = i;
+                        break;
+                    }
+                }
+            }
+        }
+        const valueSlice = masked.slice(valueStart, valueEnd);
+        const gradRe = new RegExp(MASK_GRADIENT_FN_RE.source, MASK_GRADIENT_FN_RE.flags);
+        let gradMatch;
+        while ((gradMatch = gradRe.exec(valueSlice)) !== null) {
+            const gradStart = valueStart + gradMatch.index;
+            const openParen = gradStart + gradMatch[0].length - 1;
+            let depth = 0;
+            let closeIdx = -1;
+            for (let i = openParen; i < valueEnd; i += 1) {
+                const ch = masked[i];
+                if (ch === '(')
+                    depth += 1;
+                else if (ch === ')') {
+                    depth -= 1;
+                    if (depth === 0) {
+                        closeIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (closeIdx === -1)
+                break;
+            ranges.push({ start: gradStart, end: closeIdx + 1 });
+            gradRe.lastIndex = closeIdx + 1 - valueStart;
+        }
+    }
+    return ranges;
+}
+function isOffsetInRanges(offset, ranges) {
+    for (const r of ranges) {
+        if (offset >= r.start && offset < r.end)
+            return true;
+    }
+    return false;
+}
 function isDotSizeMatch(raw) {
-    return DOT_TW_SIZE_RE.test(raw);
+    const hasTwDotSize = DOT_TW_SQUARE_RE.test(raw) || (DOT_TW_W_RE.test(raw) && DOT_TW_H_RE.test(raw));
+    const hasCssDotSize = DOT_CSS_W_RE.test(raw) && DOT_CSS_H_RE.test(raw);
+    return hasTwDotSize || hasCssDotSize;
 }
 function findDotMatchOffset(raw) {
-    const twRe = new RegExp(ROUNDED_FULL_TW_RE.source, 'g');
-    const twMatch = twRe.exec(raw);
-    if (twMatch && isDotSizeMatch(raw)) {
-        return twMatch.index;
-    }
-    const cssRe = new RegExp(ROUNDED_FULL_CSS_RE.source, 'gi');
-    const cssMatch = cssRe.exec(raw);
-    if (cssMatch && DOT_CSS_SIZE_RE.test(raw)) {
-        return cssMatch.index;
+    if (DOT_TRACK_GUARD_RE.test(raw))
+        return null;
+    if (!isDotSizeMatch(raw))
+        return null;
+    for (const pattern of [ROUNDED_FULL_TW_RE, ROUNDED_FULL_CSS_RE, ROUNDED_FULL_JSX_RE]) {
+        const re = new RegExp(pattern.source, pattern.flags);
+        const match = re.exec(raw);
+        if (match)
+            return match.index;
     }
     return null;
 }
@@ -842,13 +965,18 @@ export function lintUiSource(content, filePath, options = {}) {
             lineText: source.lines[line - 1] ?? '',
         });
     };
-    const pushRegex = (ruleId, regex, customMessage) => {
+    const pushRegex = (ruleId, regex, customMessage, skipMatch) => {
         const re = new RegExp(regex.source, regex.flags);
         let match;
         while ((match = re.exec(source.masked)) !== null) {
+            if (skipMatch && skipMatch(match.index, match[0]))
+                continue;
             pushAt(ruleId, match.index, match[0], customMessage ? customMessage(match[0]) : undefined);
         }
     };
+    const maskGradientRanges = isRuleEnabled('no-pure-black') || isRuleEnabled('no-gradient-glow')
+        ? collectMaskGradientRanges(source.masked)
+        : [];
     // 1. no-emoji (scans full normalized source including comments)
     if (isRuleEnabled('no-emoji')) {
         for (const hit of findDisallowedEmoji(source.normalized)) {
@@ -872,8 +1000,9 @@ export function lintUiSource(content, filePath, options = {}) {
     }
     // 2. no-pure-black
     if (isRuleEnabled('no-pure-black')) {
-        pushRegex('no-pure-black', PURE_BLACK_HEX_RE);
-        pushRegex('no-pure-black', PURE_BLACK_RGB_RE);
+        const inMaskGradient = (offset) => isOffsetInRanges(offset, maskGradientRanges);
+        pushRegex('no-pure-black', PURE_BLACK_HEX_RE, undefined, inMaskGradient);
+        pushRegex('no-pure-black', PURE_BLACK_RGB_RE, undefined, inMaskGradient);
         pushRegex('no-pure-black', PURE_BLACK_TW_RE);
     }
     // 3. no-single-side-accent-border
@@ -1009,7 +1138,7 @@ export function lintUiSource(content, filePath, options = {}) {
     }
     // 6. no-gradient-glow
     if (isRuleEnabled('no-gradient-glow')) {
-        pushRegex('no-gradient-glow', GRADIENT_RE);
+        pushRegex('no-gradient-glow', GRADIENT_RE, undefined, (offset, matchText) => !matchText.toLowerCase().startsWith('bg-') && isOffsetInRanges(offset, maskGradientRanges));
     }
     // 7. no-brand-hex-leak (enabled only when multiBrand: true)
     if (isRuleEnabled('no-brand-hex-leak')) {

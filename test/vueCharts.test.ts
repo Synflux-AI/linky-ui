@@ -549,6 +549,60 @@ describe('LkAvailabilityBars, LkLatencyWaterfall, LkTimelineStrip, LkSparkline',
     expect(single.querySelector('[data-test="lk-sparkline-dot"]')).not.toBeNull()
     expect(mount(() => h(LkSparkline, { values: [] })).querySelector('[data-test="lk-sparkline-empty"]')).not.toBeNull()
   })
+
+  it('auto-dismisses LkTimelineStrip touch hover after 2400ms and clears timers on mouseleave/unmount', async () => {
+    const origSetTimeout = globalThis.setTimeout
+    const origClearTimeout = globalThis.clearTimeout
+    const scheduled: Array<{ id: number; fn: () => void; ms: number | undefined }> = []
+    const clearedIds: number[] = []
+    let nextId = 1
+    globalThis.setTimeout = ((fn: TimerHandler, ms?: number) => {
+      const id = nextId++
+      scheduled.push({ id, fn: fn as () => void, ms })
+      return id as unknown as ReturnType<typeof setTimeout>
+    }) as unknown as typeof globalThis.setTimeout
+    globalThis.clearTimeout = ((id: ReturnType<typeof setTimeout>) => {
+      clearedIds.push(id as unknown as number)
+    }) as unknown as typeof globalThis.clearTimeout
+
+    try {
+      const hovered: Array<number | null> = []
+      const el = mountEl()
+      const app = createApp({
+        render: () => h(LkTimelineStrip, {
+          items: [{ key: 't1', tone: 'ok' }, { key: 't2', tone: 'warn' }],
+          onHover: (idx) => { hovered.push(idx) },
+        }),
+      })
+      app.mount(el)
+      const seg0 = el.querySelector('[data-test="lk-timeline-segment"]') as SVGElement
+      const fireTouch = () => {
+        const ev = new Event('pointerdown', { bubbles: true })
+        Object.defineProperty(ev, 'pointerType', { value: 'touch' })
+        seg0.dispatchEvent(ev)
+      }
+
+      fireTouch()
+      expect(scheduled).toHaveLength(1)
+      expect(scheduled[0]!.ms).toBe(2400)
+      scheduled[0]!.fn()
+      await nextTick()
+      expect(hovered).toEqual([0, null])
+
+      fireTouch()
+      expect(scheduled).toHaveLength(2)
+      el.querySelector('.lk-chart-timeline')!.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }))
+      expect(clearedIds).toContain(scheduled[1]!.id)
+
+      fireTouch()
+      expect(scheduled).toHaveLength(3)
+      app.unmount()
+      expect(clearedIds).toContain(scheduled[2]!.id)
+    } finally {
+      globalThis.setTimeout = origSetTimeout
+      globalThis.clearTimeout = origClearTimeout
+    }
+  })
 })
 
 describe('Truly DOM-less SSR safety', () => {
