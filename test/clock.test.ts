@@ -118,6 +118,62 @@ describe('createSharedClock & singleton', () => {
     off()
   })
 
+  it('isolates subscriber exceptions during tick so remaining listeners still run', () => {
+    const received: string[] = []
+    const clock = createSharedClock({
+      now: () => 2_500,
+      setInterval: () => 1,
+      clearInterval: () => {},
+    })
+
+    const off1 = clock.subscribe(() => {
+      received.push('first')
+      throw new Error('listener boom')
+    })
+    const off2 = clock.subscribe((ts) => {
+      received.push(`second:${ts}`)
+    })
+
+    expect(() => clock.tick()).not.toThrow()
+    expect(received).toEqual(['first', 'second:2500'])
+    off1()
+    off2()
+  })
+
+  it('tracks duplicate subscriptions of the same function reference with unique handles', () => {
+    let nowMs = 1_000
+    let clears = 0
+    const received: number[] = []
+    const sharedListener = (ts: number) => {
+      received.push(ts)
+    }
+
+    const clock = createSharedClock({
+      now: () => nowMs,
+      setInterval: () => 9,
+      clearInterval: () => {
+        clears += 1
+      },
+    })
+
+    const off1 = clock.subscribe(sharedListener)
+    const off2 = clock.subscribe(sharedListener)
+    expect(clock.subscriberCount()).toBe(2)
+
+    off1()
+    off1() // idempotent; must not remove off2
+    expect(clock.subscriberCount()).toBe(1)
+    expect(clears).toBe(0)
+
+    nowMs = 2_000
+    clock.tick()
+    expect(received).toEqual([2_000])
+
+    off2()
+    expect(clock.subscriberCount()).toBe(0)
+    expect(clears).toBe(1)
+  })
+
   it('exposes SSR-safe subscribeRelativeClock singleton without leaking timers', () => {
     const origSet = globalThis.setInterval
     const origClear = globalThis.clearInterval

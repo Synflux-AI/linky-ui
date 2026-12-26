@@ -168,20 +168,26 @@ export function createSharedClock(options: SharedClockOptions = {}): SharedClock
     }
   }
 
-  const listeners = new Set<ClockListener>()
+  const listeners = new Set<{ listener: ClockListener }>()
   let timerActive = false
   let timerHandle: unknown = null
 
   const tick = (): void => {
     const ts = now()
-    for (const listener of [...listeners]) {
-      if (listeners.has(listener)) listener(ts)
+    for (const entry of [...listeners]) {
+      if (!listeners.has(entry)) continue
+      try {
+        entry.listener(ts)
+      } catch {
+        // Isolate subscriber failures so remaining listeners continue receiving ticks.
+      }
     }
   }
 
   const subscribe = (listener: ClockListener): (() => void) => {
     const wasEmpty = listeners.size === 0
-    listeners.add(listener)
+    const entry = { listener }
+    listeners.add(entry)
     if (wasEmpty && !timerActive) {
       const started = startInterval(tick, intervalMs)
       if (started.started) {
@@ -193,7 +199,7 @@ export function createSharedClock(options: SharedClockOptions = {}): SharedClock
     return () => {
       if (!active) return
       active = false
-      listeners.delete(listener)
+      listeners.delete(entry)
       if (listeners.size === 0 && timerActive) {
         const handle = timerHandle
         timerActive = false

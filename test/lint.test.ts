@@ -319,6 +319,37 @@ describe('lintUiSource rule coverage', () => {
       ['no-gradient-glow', 2, 'linear-gradient('],
       ['no-pure-black', 2, '#000'],
     ])
+
+    const bypasses = [
+      "export const B1 = ({ cond, props }: { cond: boolean; props: { mask: string } }) => cond ? props.mask : 'linear-gradient(#fff, #000)'",
+      "export const B2 = ({ cond, state }: { cond: boolean; state: { maskImage: string } }) => cond ? state.maskImage : 'linear-gradient(#fff, #000)'",
+      "export const B3 = (a: string, mask: string) => (a || mask) : 'linear-gradient(#fff, #000)'",
+      'export const B4 = () => <div className="[mask-image:foo linear-gradient(#fff,#000)]" />',
+      'export const B5 = () => <div className="[mask-image:\'linear-gradient(#fff,#000)\']" />',
+      'export const B6 = () => <div className="[mask-image:none;background:linear-gradient(#fff,#000)]" />',
+      'export const B7 = () => <div className="[mask-image:a:linear-gradient(#fff,#000)]" />',
+      "export const B8 = () => <div style={{ maskImage: 'linear-gradient(to left, linear-gradient(#fff, #000)' }} />",
+    ].join('\n')
+    const bypassHits = lintUiSource(bypasses, 'Bypass.tsx')
+    expect(bypassHits.filter((h) => h.ruleId === 'no-gradient-glow').map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 8,
+    ])
+    expect(bypassHits.filter((h) => h.ruleId === 'no-pure-black').map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ])
+
+    const cssBypasses = [
+      '.b1 { mask:[background:linear-gradient(#fff,#000)]; }',
+      '.b2 { mask-image: none\n background: linear-gradient(#fff, #000); }',
+      '.ok { mask-image: linear-gradient(to left, transparent, #000 18px); }',
+    ].join('\n')
+    const cssBypassHits = lintUiSource(cssBypasses, 'bypass.css')
+    expect(cssBypassHits.map((h) => [h.ruleId, h.line, h.match])).toEqual([
+      ['no-gradient-glow', 1, 'linear-gradient('],
+      ['no-pure-black', 1, '#000'],
+      ['no-gradient-glow', 3, 'linear-gradient('],
+      ['no-pure-black', 3, '#000'],
+    ])
   })
 
   it('exempts horizontal progressbar/track elements from no-status-dot-pill while catching real dots', () => {
@@ -355,6 +386,16 @@ describe('lintUiSource rule coverage', () => {
       "export const Dot = () => <span className=\"lk-badge\"><span style={{ width: 6, height: 6, borderRadius: '9999px' }} />OK</span>",
     ].join('\n')
     expect(lintUiSource(jsx, 'Progress.tsx').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 2],
+    ])
+
+    const jsFallback = [
+      "export const DotFlex = () => h('span', { class: 'lk-badge flex-1' }, [h('span', { class: 'size-1.5 rounded-full bg-ok' })])",
+      "export const DotFull = () => h('span', { class: 'lk-badge w-full' }, [h('span', { class: 'w-1.5 h-1.5 rounded-full bg-ok' })])",
+      "export const Track = () => h('div', { class: 'status-pill h-2 w-full rounded-full' })",
+    ].join('\n')
+    expect(lintUiSource(jsFallback, 'badgeRender.ts').map((h) => [h.ruleId, h.line])).toEqual([
+      ['no-status-dot-pill', 1],
       ['no-status-dot-pill', 2],
     ])
   })

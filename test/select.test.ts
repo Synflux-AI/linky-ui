@@ -152,4 +152,56 @@ describe('computeSelectPanelPosition', () => {
       placement: 'below',
     })
   })
+
+  it('caps panel width with maxWidth when viewport > triggerWidth > maxWidth and handles ultra-narrow viewports smoothly', () => {
+    expect(
+      computeSelectPanelPosition(
+        { top: 80, left: 20, width: 420, height: 32 },
+        { width: 1024, height: 768 },
+        { maxWidth: 300 },
+      ),
+    ).toEqual({
+      left: 20,
+      top: 116,
+      width: 300,
+      maxHeight: 280,
+      placement: 'below',
+    })
+
+    expect(
+      computeSelectPanelPosition(
+        { top: 80, left: 20, width: 420, height: 32 },
+        { width: 1024, height: 768 },
+        { minWidth: 200, maxWidth: 300 },
+      ),
+    ).toEqual({
+      left: 20,
+      top: 116,
+      width: 300,
+      maxHeight: 280,
+      placement: 'below',
+    })
+
+    expect(
+      computeSelectPanelPosition(
+        { top: 80, left: 20, width: 120, height: 32 },
+        { width: 12, height: 400 },
+        { edge: 8 },
+      ).width,
+    ).toBe(0)
+    expect(
+      computeSelectPanelPosition(
+        { top: 80, left: 20, width: 120, height: 32 },
+        { width: 20, height: 400 },
+        { edge: 8 },
+      ).width,
+    ).toBe(4)
+    expect(
+      computeSelectPanelPosition(
+        { top: 80, left: 20, width: 120, height: 32 },
+        { width: 0, height: 400 },
+        { edge: 8 },
+      ).width,
+    ).toBe(120)
+  })
 })

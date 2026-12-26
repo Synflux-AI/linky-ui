@@ -37,7 +37,7 @@ const ROUNDED_FULL_JSX_RE = /\bborderRadius\s*:\s*(?:['"](?:9999px|999px|50%|100
 const ROUNDED_FULL_APPLY_RE = /@apply[^;]*\brounded-full\b/gi;
 const REFRESH_TOKEN_RE = /refresh|刷新|\breload\b/i;
 const SPINNER_GUARD_RE = /lk-spinner|animate-spin|spinner|border-[trbl]-transparent/i;
-const DOT_TRACK_GUARD_RE = /\brole\s*(?:=\s*(?:\{\s*)?|:\s*)['"]progressbar['"]|(?<![a-zA-Z0-9_-])(?:w-full|h-full|flex-1)(?![a-zA-Z0-9_-])/i;
+const DOT_TRACK_GUARD_RE = /\brole\s*(?:=\s*(?:\{\s*)?|:\s*)['"]progressbar['"]/i;
 const DOT_TW_SQUARE_RE = /(?<![a-zA-Z0-9_-])size-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
 const DOT_TW_W_RE = /(?<![a-zA-Z0-9_-])w-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
 const DOT_TW_H_RE = /(?<![a-zA-Z0-9_-])h-(?:1|1\.5|2|2\.5|\[(?:[4-9]|10)px\])(?![a-zA-Z0-9_./-])/;
@@ -779,20 +779,29 @@ function collectMaskGradientRanges(masked) {
     const propRe = new RegExp(MASK_PROP_RE.source, MASK_PROP_RE.flags);
     let match;
     while ((match = propRe.exec(masked)) !== null) {
-        // Skip JS ternary expressions like `cond ? mask : 'linear-gradient(...)'`
+        // Only allow CSS/object/attribute/Tailwind/string boundaries immediately before a mask property name.
         let prevIdx = match.index - 1;
         while (prevIdx >= 0 && /\s/.test(masked[prevIdx]))
             prevIdx -= 1;
-        if (prevIdx >= 0 && masked[prevIdx] === '?')
+        if (prevIdx >= 0 && !'{;,["\'`'.includes(masked[prevIdx]))
             continue;
         const afterColon = match.index + match[0].length;
         let valueStart = afterColon;
         let valueEnd = -1;
         if (masked[match.index - 1] === '[') {
             let bracketDepth = 1;
+            let parenDepth = 0;
             for (let i = afterColon; i < masked.length; i += 1) {
                 const ch = masked[i];
-                if (ch === '[')
+                if (/\s/.test(ch) || ch === "'" || ch === '"' || ch === '`' || ch === ';' || (parenDepth === 0 && ch === ':')) {
+                    valueEnd = -1;
+                    break;
+                }
+                if (ch === '(')
+                    parenDepth += 1;
+                else if (ch === ')' && parenDepth > 0)
+                    parenDepth -= 1;
+                else if (ch === '[')
                     bracketDepth += 1;
                 else if (ch === ']') {
                     bracketDepth -= 1;
@@ -836,7 +845,9 @@ function collectMaskGradientRanges(masked) {
                         parenDepth += 1;
                     else if (ch === ')' && parenDepth > 0)
                         parenDepth -= 1;
-                    else if (ch === ';' || ch === '}' || (parenDepth === 0 && (ch === '"' || ch === "'" || ch === '`'))) {
+                    else if (ch === ';' ||
+                        ch === '}' ||
+                        (parenDepth === 0 && (ch === '"' || ch === "'" || ch === '`' || ch === ':' || ch === '['))) {
                         valueEnd = i;
                         break;
                     }
@@ -863,9 +874,10 @@ function collectMaskGradientRanges(masked) {
                     }
                 }
             }
-            if (closeIdx !== -1) {
-                ranges.push({ start: gradStart, end: closeIdx + 1 });
-            }
+            if (closeIdx === -1)
+                break;
+            ranges.push({ start: gradStart, end: closeIdx + 1 });
+            gradRe.lastIndex = closeIdx + 1 - valueStart;
         }
     }
     return ranges;

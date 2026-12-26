@@ -186,8 +186,8 @@ export function formatMultiSelectSummary(
 
 /**
  * Computes clamped floating panel coordinates for a select trigger.
- * Keeps panel width >= trigger width (clamped to viewport), flips above/below based on
- * available vertical space, and clamps `maxHeight` within the visible side.
+ * Keeps panel width >= trigger width (capped by `maxWidth` and clamped to viewport),
+ * flips above/below based on available vertical space, and clamps `maxHeight` within the visible side.
  */
 export function computeSelectPanelPosition(
   triggerRect: RectLike,
@@ -211,8 +211,8 @@ export function computeSelectPanelPosition(
   const availWidth = Math.max(0, vpWidth - edge * 2)
   const triggerWidth = Math.max(0, finiteOr(triggerRect.width, 0))
   const targetMinWidth = Math.min(minWidth, maxWidth)
-  const desiredWidth = Math.max(triggerWidth, targetMinWidth)
-  const width = availWidth > 0 ? Math.min(desiredWidth, availWidth) : desiredWidth
+  const desiredWidth = Math.min(Math.max(triggerWidth, targetMinWidth), maxWidth)
+  const width = vpWidth > 0 ? Math.min(desiredWidth, availWidth) : desiredWidth
 
   const maxLeft = Math.max(edge, vpWidth - width - edge)
   const left = Math.min(Math.max(finiteOr(triggerRect.left, edge), edge), maxLeft)

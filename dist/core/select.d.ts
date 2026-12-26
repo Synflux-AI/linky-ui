@@ -64,7 +64,7 @@ export declare function invertOptionValues(options: readonly SelectOptionLike[],
 export declare function formatMultiSelectSummary(selectedOptions: readonly Pick<SelectOptionLike, 'label'>[], options?: MultiSelectSummaryOptions): string;
 /**
  * Computes clamped floating panel coordinates for a select trigger.
- * Keeps panel width >= trigger width (clamped to viewport), flips above/below based on
- * available vertical space, and clamps `maxHeight` within the visible side.
+ * Keeps panel width >= trigger width (capped by `maxWidth` and clamped to viewport),
+ * flips above/below based on available vertical space, and clamps `maxHeight` within the visible side.
  */
 export declare function computeSelectPanelPosition(triggerRect: RectLike, viewport: SizeLike, options?: SelectPanelPositionOptions): SelectPanelPosition;
