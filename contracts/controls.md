@@ -204,3 +204,49 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
   - Keyboard navigation (`ArrowDown`/`ArrowUp`/`Home`/`End`/`Enter`/`Space`/`Tab`/`Escape`) skips disabled items, isolates Escape inside `LkDrawer`/`LkDialog`, and recovers focus cleanly to the menu panel on in-place `items` mutation.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: Divider skipped at index 0; danger item neutral at rest; disabled item ignored; custom `#trigger` slot works; Escape isolated inside `LkDrawer`; mutation focus recovery and unmount cleanup.
+
+## hover-tip
+
+- **CSS primitives**: none. Style with `--lk-surface`, `--lk-border`, `--lk-radius-card`, `--lk-shadow-popover`.
+- **Core modules**: `@linky/ui/core/charts` (`computeFloatingTooltipPosition`), `@linky/ui/core/overlay` (`getFloatingZIndex`)
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - Read-only supplement of one or two lines. Interactive or structured content belongs in `info-tip`. Never use the native `title` attribute.
+  - Stays closed when `text` is empty, when disabled, or when the trigger already shows the full text. Detect clipping by horizontal overflow, or by vertical overflow larger than half a line height, on the trigger, its descendants, and the nearest clipping ancestor.
+  - Rendered in `document.body` with `role="tooltip"`; the trigger references it through `aria-describedby` only while open.
+  - Centered above the trigger with a `6px` gap, flips below when there is no room, and stays `12px` away from the viewport edges. Position is measured before the tip becomes visible.
+  - Maximum width `min(390px, calc(100vw - 24px))`; long text wraps and is never truncated. `pointer-events: none`.
+  - Opens on `mouseenter` and closes on `mouseleave`. When the trigger is focusable it also opens on keyboard focus and closes on blur. Closes when it becomes disabled while open.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Fully visible text does not open; clipped text opens with the full string; flips below near the top edge; clamps at both side edges; disabling while open closes it.
+
+## anchored-confirm
+
+- **CSS primitives**: `.lk-btn`, `.lk-btn--ghost`, `.lk-btn--primary`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - For small inline actions whose consequence must be read first. Destructive actions use `LkConfirmDialog` / `async-overlay-dialog-drawer`. Contains no form fields.
+  - `role="dialog"` labelled by its title, with a close button. Footer order is cancel, then confirm. The confirm button can be omitted when the action is unavailable and the body explains why.
+  - Desktop: `340px` wide, right edge aligned to the trigger, `8px` gap, flips above when there is no room below, `16px` viewport gutter.
+  - Mobile: spans the viewport minus `16px` on each side over a dimmed scrim. Tapping the scrim only closes the card and never reaches the content below.
+  - Scrolling or resizing repositions the card and does not close it.
+  - Closes on cancel, close button, outside pointerdown (desktop), scrim tap (mobile), and Escape. Escape ignores IME composition, does not close the enclosing drawer or dialog, and restores focus to the trigger.
+  - While loading, the confirm button is disabled and shows a spinner.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Flips above near the bottom edge; scroll repositions without closing; scrim tap does not click through; Escape closes only the card inside a drawer; omitted confirm renders no footer.
+
+## drawer-content
+
+- **CSS primitives**: `.lk-drawer__header`, `.lk-drawer__title`, `.lk-drawer__body`, `.lk-drawer__footer`, `.lk-tabs`, `.lk-overlay-close`
+- **Core modules**: `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkDrawer` for the shell. Build sections, rows, and stats in the product.
+- **Invariants**:
+  - Header: optional badges, then a `15px` / `600` single-line truncated title, then an optional `11px` subtitle. Actions and the close button stay at the top right. Tabs sit inside the header so they stay fixed while the body scrolls.
+  - Section: `--lk-surface` card with a uniform `1px` border and `14px` radius. Title is `13px` / `600`, an info tip follows the title, and the section action aligns right.
+  - Danger section: `--lk-err-border` border and `--lk-err` title, placed last.
+  - Row: `90px` fixed label in `11px` `--lk-ink-3`, value in `13px` `--lk-ink`, hairline between rows and none after the last. Long values wrap and are never truncated. IDs, keys, and endpoints use `--lk-font-mono`.
+  - Stat: `--lk-canvas` block with an `11px` label and an `18px` (`15px` below `1024px`) `600` tabular value. Blocks in one row keep equal height even when a sub line is missing.
+  - Footer: right-aligned buttons with an `8px` gap, primary last, plus `env(safe-area-inset-bottom)` padding below `1024px`.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Long title truncates without pushing the close button out; long values wrap; tabs stay visible after scrolling the body; danger section renders last.

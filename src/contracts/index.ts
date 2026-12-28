@@ -18,6 +18,9 @@ export type UiContractId =
   | 'select'
   | 'filter-select'
   | 'row-actions-menu'
+  | 'hover-tip'
+  | 'anchored-confirm'
+  | 'drawer-content'
   | 'bubble-quadrant'
   | 'stacked-bar'
   | 'availability-bars'
@@ -31,6 +34,7 @@ export interface UiContract {
   readonly title: string
   readonly cssPrimitives: readonly string[]
   readonly coreModules: readonly string[]
+  /** Empty when the pattern has no packaged Vue wrapper. */
   readonly vueComponent: string | readonly string[]
   readonly dom?: { module: string; mount: string }
   readonly invariants: readonly string[]
@@ -38,7 +42,7 @@ export interface UiContract {
   readonly docPath: string
 }
 
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.0. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.1. */
 export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
   {
     id: 'tabs',
@@ -412,6 +416,58 @@ export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
       'Escape isolates inside overlays and in-place items mutation recovers focus onto menu panel.',
     ],
     redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
+    docPath: 'contracts/controls.md',
+  },
+  {
+    id: 'hover-tip',
+    category: 'control',
+    title: 'Read-only Hover Tip',
+    cssPrimitives: [],
+    coreModules: ['@linky/ui/core/charts', '@linky/ui/core/overlay'],
+    vueComponent: [],
+    invariants: [
+      'Read-only text only; stays closed when the trigger already shows the full text; never uses native title.',
+      'Centered above with a 6px gap, flips below, keeps a 12px viewport gutter, wraps at 390px, and ignores pointer events.',
+      'Opens on hover, and on keyboard focus when the trigger is focusable; linked through aria-describedby while open.',
+    ],
+    redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
+    docPath: 'contracts/controls.md',
+  },
+  {
+    id: 'anchored-confirm',
+    category: 'control',
+    title: 'Anchored Inline Confirmation',
+    cssPrimitives: ['.lk-btn', '.lk-btn--ghost', '.lk-btn--primary'],
+    coreModules: ['@linky/ui/core/position', '@linky/ui/core/overlay'],
+    vueComponent: [],
+    invariants: [
+      'For small inline actions only; destructive actions use the confirm dialog, and the card holds no form fields.',
+      'Desktop card is 340px, right-aligned to the trigger, and flips above; mobile spans the viewport over a dimmed scrim.',
+      'Scroll repositions without closing; scrim taps never click through; Escape closes only the card and restores focus.',
+    ],
+    redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
+    docPath: 'contracts/controls.md',
+  },
+  {
+    id: 'drawer-content',
+    category: 'control',
+    title: 'Drawer Header, Section, Row, and Stat Layout',
+    cssPrimitives: [
+      '.lk-drawer__header',
+      '.lk-drawer__title',
+      '.lk-drawer__body',
+      '.lk-drawer__footer',
+      '.lk-tabs',
+      '.lk-overlay-close',
+    ],
+    coreModules: ['@linky/ui/core/overlay'],
+    vueComponent: 'LkDrawer',
+    invariants: [
+      'Header and footer stay fixed, tabs sit inside the header, and only the body scrolls.',
+      'Sections are 14px-radius bordered cards; the danger section uses err border and title and comes last.',
+      'Rows use a 90px label and wrap long values; stat blocks in one row keep equal height.',
+    ],
+    redlineRules: ['no-emoji', 'no-pure-black', 'no-single-side-accent-border', 'no-gradient-glow', 'no-brand-hex-leak'],
     docPath: 'contracts/controls.md',
   },
   {

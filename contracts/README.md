@@ -1,6 +1,6 @@
 # @linky/ui Agent-Native Contracts
 
-Concise, machine-verified assembly contracts for `@linky/ui` v0.7.0. Every selector, core module specifier, Vue wrapper name, and redline rule referenced in `contracts/*.md` is mirrored in `@linky/ui/contracts` and checked against built `dist/` outputs by `test/contracts.test.ts`.
+Concise, machine-verified assembly contracts for `@linky/ui` v0.7.1. Every selector, core module specifier, Vue wrapper name, and redline rule referenced in `contracts/*.md` is mirrored in `@linky/ui/contracts` and checked against built `dist/` outputs by `test/contracts.test.ts`.
 
 ## Architecture (4 Core Layers + Optional Vue 3 Wrappers)
 

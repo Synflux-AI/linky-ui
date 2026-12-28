@@ -23,6 +23,9 @@ const EXPECTED_CONTROLS: UiContractId[] = [
   'select',
   'filter-select',
   'row-actions-menu',
+  'hover-tip',
+  'anchored-confirm',
+  'drawer-content',
 ]
 
 const EXPECTED_CHARTS: UiContractId[] = [
