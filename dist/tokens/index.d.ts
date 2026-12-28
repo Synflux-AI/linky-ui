@@ -8,7 +8,7 @@ export declare const LINKY_TOKENS: {
         readonly border: '#e2e8f0';
         readonly borderStrong: '#cbd5e1';
         readonly inkStrong: '#0f172a';
-        readonly ink: '#1e293b';
+        readonly ink: '#334155';
         readonly ink2: '#475569';
         readonly ink3: '#64748b';
         readonly ink4: '#94a3b8';
@@ -44,16 +44,16 @@ export declare const LINKY_TOKENS: {
         readonly mono: "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace";
     };
     readonly size: {
-        readonly controlH: '32px';
-        readonly controlHSm: '28px';
+        readonly controlH: '36px';
+        readonly controlHSm: '30px';
         readonly badgeH: '20px';
     };
     readonly radius: {
         readonly xs: '4px';
         readonly item: '5px';
-        readonly control: '6px';
+        readonly control: '8px';
         readonly card: '12px';
-        readonly dialog: '12px';
+        readonly dialog: '16px';
     };
     readonly shadow: {
         readonly segment: '0 1px 2px rgba(15, 23, 42, 0.06)';

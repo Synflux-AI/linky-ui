@@ -22,8 +22,8 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 - **Optional Vue wrapper**: `LkSegmented` (generic `modelValue`/`options`, `plain`, `size`, `asTabs`, `mobileFill`, item `tone`, `#option`)
 - **Invariants**:
   - Default mode renders `role="group"` with `aria-pressed`; `asTabs` mode renders `role="tablist"` with `role="tab"`, `aria-selected`, roving `tabindex`, and `ArrowLeft`/`ArrowRight`/`Home`/`End` skipping disabled options (guarded by `isImeComposing`).
-  - Height `32px` track (`--lk-control-h`), `2px` padding, `28px` item (`--lk-control-h-sm`), white active surface with subtle `--lk-shadow-segment`; `size="lg"` uses `36px` track, `32px` items, `13px` font size.
-  - Option-level `tone="danger"` renders active state with `--lk-err-soft` / `--lk-err` in both default and `plain` modes.
+  - Height `36px` track (`--lk-control-h`) with uniform `1px` border and `2px` padding, `30px` item (`calc(var(--lk-control-h) - 6px)`), solid `--lk-primary-600` active item with `--lk-surface` text; `plain` drops the border and uses `--lk-primary-50` / `--lk-primary-700`. `size="lg"` uses `38px` track, `32px` items, `13px` font size.
+  - Option-level `tone="danger"` renders the active item as solid `--lk-err` with `--lk-surface` text, or `--lk-err-soft` / `--lk-err` in `plain` mode.
   - Sanitize `on*` event handler keys out of item `attrs` before spreading to prevent injection/double-binding.
   - `mobileFill` switches to full-width flex fill on `<640px` with ellipsis truncation.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
@@ -129,7 +129,7 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 - **Core modules**: `@linky/ui/core/lint`
 - **Optional Vue wrapper**: `LkRefreshButton`
 - **Invariants**:
-  - Rectangular control border radius (`--lk-radius-control`, `6px`); NEVER `rounded-full` or pill-shaped.
+  - Rectangular control border radius (`--lk-radius-control`, `8px`); NEVER `rounded-full` or pill-shaped.
   - Uses inline SVG icon with `.lk-icon--spin` while busy, sets `disabled` and `aria-busy="true"`, and guards against re-entrant clicks while an async `task` promise is pending.
   - Wraps button text in `.lk-refresh-btn__label`, emits `busy-change` on busy transitions, and exposes `{ busy }` via `defineExpose`.
   - Always preserves an accessible `aria-label` (especially in `iconOnly` mode) and guards state updates after unmount.
@@ -158,7 +158,7 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 - **Invariants**:
   - Registers on global overlay stack (`pushOverlay`/`popOverlay`/`isTopOverlay`), reference-counting `document.body.style.overflow = 'hidden'`.
   - Only the topmost overlay reacts to `Escape`; IME composition events (`isImeComposing`, i.e., `isComposing` or `keyCode === 229`) and `defaultPrevented` events are ignored.
-  - Stacked drawer width narrowing uses `computeStackedDrawerWidth(belowWidth, { baseWidth = 640, stackInset = 80, minWidth = 360 })`, capped by `baseWidth` and floored by `minWidth`.
+  - Stacked drawer width narrowing uses `computeStackedDrawerWidth(belowWidth, { baseWidth = 640, stackInset = 48, minWidth = 360 })`, capped by `baseWidth` and floored by `minWidth`.
   - Backdrop click closes only when pointerdown and click share the backdrop target within `BACKDROP_DRAG_THRESHOLD_PX` (`10px`).
   - `busy` (or `loading` on `LkConfirmDialog`) locks backdrop click, Escape, and hides the close button to prevent interrupting in-flight mutations.
   - Closing or unmounting releases stack entry, restores body scroll at depth `0`, and restores focus to the opener. Preserves consumer `aria-labelledby` when `#header` slot is used.

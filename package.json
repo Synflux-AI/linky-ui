@@ -1,6 +1,6 @@
 {
   "name": "@linky/ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products",
   "type": "module",
   "license": "MIT",
@@ -10,6 +10,7 @@
   "files": [
     "dist",
     "contracts",
+    "DESIGN.md",
     "README.md"
   ],
   "exports": {
@@ -134,6 +135,7 @@
       "default": "./dist/contracts/index.js"
     },
     "./contracts/*": "./contracts/*",
+    "./DESIGN.md": "./DESIGN.md",
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "default": "./dist/vue/index.js"

@@ -283,6 +283,17 @@ describe('tokens CSS and JS sync', () => {
     expect(primitivesCoreCss).toMatch(/\.lk-segmented::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/)
     const segItemBlock = primitivesCoreCss.match(/\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(segItemBlock).toContain('flex-shrink: 0')
+    // Items must keep fitting the bordered track when a product overrides only --lk-control-h.
+    expect(segmentedBlock).toContain('border: 1px solid var(--lk-border)')
+    expect(segItemBlock).toContain('height: calc(var(--lk-control-h) - 6px)')
+    const segActiveBlock = primitivesCoreCss.match(/\n\.lk-segmented__item\[data-active='true'\]\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(segActiveBlock).toContain('background: var(--lk-primary-600)')
+    expect(segActiveBlock).toContain('color: var(--lk-surface)')
+
+    const ghostBlock = primitivesCoreCss.match(/\.lk-btn--ghost\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(ghostBlock).toContain('color: var(--lk-primary-600)')
+    const ghostIconBlock = primitivesCoreCss.match(/\.lk-btn--ghost:where\(\.lk-btn--icon\)\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(ghostIconBlock).toContain('color: var(--lk-ink-2)')
 
     const tabsBlock = primitivesCoreCss.match(/\.lk-tabs\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(tabsBlock).toContain('overflow-y: hidden')
@@ -539,7 +550,7 @@ describe('tokens CSS and JS sync', () => {
     expect(inputInvalidFocusBlock).toContain('border-color: var(--lk-err)')
 
     const segLgBlock = primitivesCoreCss.match(/\.lk-segmented--lg\s*\{([^}]*)\}/)?.[1] ?? ''
-    expect(segLgBlock).toContain('height: 36px')
+    expect(segLgBlock).toContain('height: 38px')
     const segLgItemBlock = primitivesCoreCss.match(/\.lk-segmented--lg\s+\.lk-segmented__item\s*\{([^}]*)\}/)?.[1] ?? ''
     expect(segLgItemBlock).toContain('height: 32px')
     expect(segLgItemBlock).toContain('padding: 0 12px')
@@ -650,9 +661,9 @@ describe('tokens CSS and JS sync', () => {
     }
   })
 
-  it('contains zero emoji or dingbat glyphs across src/, test/, contracts/, and README.md', () => {
+  it('contains zero emoji or dingbat glyphs across src/, test/, contracts/, README.md, and DESIGN.md', () => {
     const root = process.cwd()
-    const files: string[] = ['README.md']
+    const files: string[] = ['README.md', 'DESIGN.md']
     for (const dir of ['src', 'test', 'contracts']) {
       for (const rel of readdirSync(join(root, dir), { recursive: true }) as string[]) {
         if (/\.(ts|css|md)$/.test(rel)) files.push(join(dir, rel))

@@ -38,7 +38,7 @@ export interface UiContract {
   readonly docPath: string
 }
 
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.6.0. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.0. */
 export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
   {
     id: 'tabs',
@@ -72,8 +72,8 @@ export const LINKY_UI_CONTRACTS: readonly UiContract[] = [
     vueComponent: 'LkSegmented',
     invariants: [
       'Default role="group" with aria-pressed; asTabs uses role="tablist", aria-selected, and roving tabindex.',
-      '32px track with 2px padding and 28px items (size="lg": 36px track, 32px items, 13px text); active pill uses light surface and subtle shadow.',
-      'Option-level tone="danger" highlights active state with --lk-err-soft / --lk-err without gradients or side stripes.',
+      '36px bordered track with 2px padding and 30px items (size="lg": 38px track, 32px items, 13px text); active item is solid --lk-primary-600, or --lk-primary-50 in plain mode.',
+      'Option-level tone="danger" highlights active state with solid --lk-err (--lk-err-soft in plain mode) without gradients or side stripes.',
       'on* keys in option attrs are stripped before binding; mobileFill fills narrow screens with ellipsis.',
     ],
     redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
