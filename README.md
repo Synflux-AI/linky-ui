@@ -14,7 +14,7 @@ Read [DESIGN.md](DESIGN.md) before building or changing any UI. It defines page 
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.7.1
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.7.2
 ```
 
 ## Usage

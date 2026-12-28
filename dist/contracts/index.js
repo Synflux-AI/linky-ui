@@ -1,4 +1,4 @@
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.1. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.2. */
 export const LINKY_UI_CONTRACTS = [
     {
         id: 'tabs',
@@ -471,6 +471,7 @@ export const LINKY_UI_CONTRACTS = [
             'Non-credential fields spread getNonCredentialInputAttrs; credential fields declare a real autocomplete value.',
             'Font size is 16px below 640px to stop iOS zoom.',
             'Textarea reuses .lk-input with height: auto, a minimum of about three lines, resize: vertical, and 8px vertical padding.',
+            'Numeric fields put the unit in the label and keep an empty value distinct from 0.',
             'Secret fields are masked with an eye toggle inside the right edge. A stored secret is never sent back; use the placeholder to say that leaving it blank keeps it.',
         ],
         redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],
@@ -699,6 +700,7 @@ export const LINKY_UI_CONTRACTS = [
             'Reloading keeps the old rows at 50% opacity with stable column widths and sets aria-busy. The loading row appears only when there is no data yet.',
             'Clickable rows are focusable and open on Enter. Buttons, switches, links, and selected text inside a row never open it.',
             'Column settings hide and reorder columns, keep at least one visible, offer a reset, and persist per browser. Hiding a column moves its header filter to the toolbar or clears it.',
+            'Expandable rows use a leading button with aria-expanded; the child row follows directly on --lk-canvas.',
             'Bulk selection uses a header checkbox with an indeterminate state and shows selected and total counts.',
         ],
         redlineRules: ['no-emoji', 'no-pure-black', 'no-gradient-glow', 'no-brand-hex-leak'],

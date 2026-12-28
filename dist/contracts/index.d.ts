@@ -17,7 +17,7 @@ export interface UiContract {
     readonly redlineRules: readonly UiLintRuleId[];
     readonly docPath: string;
 }
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.1. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.7.2. */
 export declare const LINKY_UI_CONTRACTS: readonly UiContract[];
 export declare function getUiContract(id: UiContractId): UiContract;
 export declare function getUiContract(id: string): UiContract | undefined;
