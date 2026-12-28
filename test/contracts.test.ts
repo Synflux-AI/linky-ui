@@ -23,6 +23,25 @@ const EXPECTED_CONTROLS: UiContractId[] = [
   'select',
   'filter-select',
   'row-actions-menu',
+  'hover-tip',
+  'anchored-confirm',
+  'drawer-content',
+  'button',
+  'input',
+  'badge',
+  'switch',
+  'notice',
+  'empty-state',
+  'pagination',
+  'copy-button',
+  'table-sort-button',
+  'toast',
+  'version-banner',
+  'table',
+  'choice-group',
+  'file-upload',
+  'code-block',
+  'entity-card',
 ]
 
 const EXPECTED_CHARTS: UiContractId[] = [
@@ -150,6 +169,12 @@ describe('LINKY_UI_CONTRACTS registry integrity (zero drift)', () => {
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('covers every exported Vue component with a contract', async () => {
+    const vueMod = await import(join(ROOT, 'dist', 'vue', 'index.js'))
+    const covered = new Set(LINKY_UI_CONTRACTS.flatMap((c) => c.vueComponent))
+    expect(Object.keys(vueMod).filter((name) => /^Lk[A-Z]/.test(name) && !covered.has(name))).toEqual([])
   })
 
   it('validates redlineRules, docPath files, contract markdown headings, and zero emoji', () => {

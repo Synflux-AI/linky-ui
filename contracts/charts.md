@@ -14,6 +14,9 @@ Framework-agnostic specs for all 6 pure-SVG `@linky/ui` chart patterns. Each hea
   - Internal scroll inside the tooltip panel MUST be ignored (no close, no reposition).
   - Escape closes the tooltip and calls `preventDefault()` + `stopPropagation()` so enclosing `LkDialog`/`LkDrawer` stays open.
   - Stale invisible tooltips MUST close and release global listeners whenever data shrinks, becomes empty, or enters an error state so Escape is never trapped.
+  - Reference pointer behavior for new charts: hover previews and click pins; the pointer may move from the chart into a preview card without closing it; scrolling closes a preview and repositions a pinned card; the close button appears only when pinned.
+  - Reference touch behavior for new charts: tapping pins the card over a dimmed scrim with body scroll locked; tapping the same item, the close button, or the scrim closes it. The scrim only reacts to a press that started on it, so the opening tap never closes the card or clicks through.
+  - Reference placement for new charts: `10px` gap from the anchor, `8px` viewport gutter, automatic flip.
   - Distinguish `close()` (clears active highlight/selection and emits dismiss/null) from `closeSilent()` (closes tooltip panel and releases listeners WITHOUT clearing `activeIndex` or selection).
 
 ## bubble-quadrant
