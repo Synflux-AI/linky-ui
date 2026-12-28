@@ -1,6 +1,6 @@
 import type { UiLintRuleId } from '../core/lint.js';
 export type UiContractCategory = 'control' | 'chart';
-export type UiContractId = 'tabs' | 'segmented' | 'time-range-segmented' | 'comparison-switch' | 'date-range-popover' | 'range-page-header' | 'active-filter-bar' | 'stat-card' | 'info-tip' | 'refresh-button' | 'last-updated' | 'async-overlay-dialog-drawer' | 'select' | 'filter-select' | 'row-actions-menu' | 'hover-tip' | 'anchored-confirm' | 'drawer-content' | 'bubble-quadrant' | 'stacked-bar' | 'availability-bars' | 'latency-waterfall' | 'timeline-strip' | 'sparkline';
+export type UiContractId = 'tabs' | 'segmented' | 'time-range-segmented' | 'comparison-switch' | 'date-range-popover' | 'range-page-header' | 'active-filter-bar' | 'stat-card' | 'info-tip' | 'refresh-button' | 'last-updated' | 'async-overlay-dialog-drawer' | 'select' | 'filter-select' | 'row-actions-menu' | 'hover-tip' | 'anchored-confirm' | 'drawer-content' | 'button' | 'input' | 'badge' | 'switch' | 'notice' | 'empty-state' | 'pagination' | 'copy-button' | 'table-sort-button' | 'toast' | 'version-banner' | 'table' | 'choice-group' | 'file-upload' | 'code-block' | 'entity-card' | 'bubble-quadrant' | 'stacked-bar' | 'availability-bars' | 'latency-waterfall' | 'timeline-strip' | 'sparkline';
 export interface UiContract {
     readonly id: UiContractId;
     readonly category: UiContractCategory;

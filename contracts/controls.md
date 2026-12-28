@@ -158,6 +158,7 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 - **Invariants**:
   - Registers on global overlay stack (`pushOverlay`/`popOverlay`/`isTopOverlay`), reference-counting `document.body.style.overflow = 'hidden'`.
   - Only the topmost overlay reacts to `Escape`; IME composition events (`isImeComposing`, i.e., `isComposing` or `keyCode === 229`) and `defaultPrevented` events are ignored.
+  - Pass the size tier (`560`, `680`, or `880`) as `baseWidth`; the `640` default is only a fallback.
   - Stacked drawer width narrowing uses `computeStackedDrawerWidth(belowWidth, { baseWidth = 640, stackInset = 48, minWidth = 360 })`, capped by `baseWidth` and floored by `minWidth`.
   - Backdrop click closes only when pointerdown and click share the backdrop target within `BACKDROP_DRAG_THRESHOLD_PX` (`10px`).
   - `busy` (or `loading` on `LkConfirmDialog`) locks backdrop click, Escape, and hides the close button to prevent interrupting in-flight mutations.
@@ -211,8 +212,8 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
 - **Core modules**: `@linky/ui/core/charts` (`computeFloatingTooltipPosition`), `@linky/ui/core/overlay` (`getFloatingZIndex`)
 - **Optional Vue wrapper**: none. Build it in the product.
 - **Invariants**:
-  - Read-only supplement of one or two lines. Interactive or structured content belongs in `info-tip`. Never use the native `title` attribute.
-  - Stays closed when `text` is empty, when disabled, or when the trigger already shows the full text. Detect clipping by horizontal overflow, or by vertical overflow larger than half a line height, on the trigger, its descendants, and the nearest clipping ancestor.
+  - Read-only supplement of a few short lines. Interactive or structured content belongs in `info-tip`. Never use the native `title` attribute.
+  - Stays closed when `text` is empty or when disabled. A tip that completes truncated text also stays closed when the trigger already shows the full text; a tip that adds new information (time conversion, disabled reason) always opens. Detect clipping by horizontal overflow, or by vertical overflow larger than half a line height, on the trigger, its descendants, and the nearest clipping ancestor.
   - Rendered in `document.body` with `role="tooltip"`; the trigger references it through `aria-describedby` only while open.
   - Centered above the trigger with a `6px` gap, flips below when there is no room, and stays `12px` away from the viewport edges. Position is measured before the tip becomes visible.
   - Maximum width `min(390px, calc(100vw - 24px))`; long text wraps and is never truncated. `pointer-events: none`.
@@ -250,3 +251,218 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
   - Footer: right-aligned buttons with an `8px` gap, primary last, plus `env(safe-area-inset-bottom)` padding below `1024px`.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: Long title truncates without pushing the close button out; long values wrap; tabs stay visible after scrolling the body; danger section renders last.
+
+## button
+
+- **CSS primitives**: `.lk-btn`, `.lk-btn--primary`, `.lk-btn--secondary`, `.lk-btn--ghost`, `.lk-btn--danger`, `.lk-btn--danger-ghost`, `.lk-btn--danger-quiet`, `.lk-btn--sm`, `.lk-btn--icon`, `.lk-spinner`
+- **Core modules**: none
+- **Optional Vue wrapper**: `LkButton`
+- **Invariants**:
+  - Native `<button>` with an explicit `type` (`button` unless it submits a form). Links that navigate stay `<a>`.
+  - One `primary` per area. `ghost` text buttons use `--lk-primary-600`; `ghost` icon buttons stay neutral. `danger` appears only inside a confirmation; `danger-quiet` is the entry point for delete and void; `danger-ghost` is for remove icons inside rows.
+  - Icon-only buttons require `aria-label`. Text buttons may lead with one `14px`-`16px` icon.
+  - While loading: `disabled`, `aria-busy="true"`, and a leading `.lk-spinner`. Repeated clicks never submit twice.
+  - Every variant keeps a `1px` border (transparent when invisible) so it matches the height of inputs in the same row.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Loading disables and sets `aria-busy`; icon button exposes `aria-label`; default `type` is `button`; ghost icon color stays neutral.
+
+## input
+
+- **CSS primitives**: `.lk-input`, `.lk-input--full`, `.lk-input--invalid`
+- **Core modules**: `@linky/ui/core/form`
+- **Optional Vue wrapper**: `LkInput`
+- **Invariants**:
+  - Every field has a visible label linked by `for` / `id`, or `aria-label` in toolbars. A placeholder never replaces the label.
+  - Invalid state sets `aria-invalid="true"`, keeps the red border and ring while focused, and links the message with `aria-describedby`.
+  - Non-credential fields spread `getNonCredentialInputAttrs`; credential fields declare a real `autocomplete` value.
+  - Font size is `16px` below `640px` to stop iOS zoom.
+  - Textarea reuses `.lk-input` with `height: auto`, a minimum of about three lines, `resize: vertical`, and `8px` vertical padding.
+  - Secret fields are masked with an eye toggle inside the right edge. A stored secret is never sent back; use the placeholder to say that leaving it blank keeps it.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: `aria-invalid` keeps red styling on focus; non-credential attributes are present; secret toggle switches masking and its `aria-label`.
+
+## badge
+
+- **CSS primitives**: `.lk-badge`, `.lk-badge--brand`, `.lk-badge--neutral`, `.lk-badge--outline`, `.lk-badge--ok`, `.lk-badge--warn`, `.lk-badge--err`
+- **Core modules**: none
+- **Optional Vue wrapper**: `LkBadge`
+- **Invariants**:
+  - Always contains text. Never a dot, a pill radius, or color alone.
+  - `ok`, `warn`, and `err` express state. `neutral`, `outline`, and `brand` express category.
+  - One status badge per object. When several states apply, show the most urgent one.
+  - Static element without click handlers. Never truncated; the neighboring name truncates instead.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-status-dot-pill`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Each tone maps to its class; no dot element is rendered; long names truncate while the badge stays complete.
+
+## switch
+
+- **CSS primitives**: `.lk-switch`, `.lk-switch__thumb`
+- **Core modules**: none
+- **Optional Vue wrapper**: `LkSwitch`
+- **Invariants**:
+  - Takes effect immediately. Settings that need a save button use a checkbox.
+  - `button[role="switch"]` with `aria-checked` and an accessible name from `label`, `aria-label`, or `aria-labelledby`.
+  - Disabled while the request is in flight. On failure it returns to the previous value and the reason is shown next to it.
+  - Inside a clickable row, clicking the switch never triggers the row.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: `aria-checked` follows the value; disabled blocks changes; failure rolls back; row click is not triggered.
+
+## notice
+
+- **CSS primitives**: `.lk-notice`, `.lk-notice--info`, `.lk-notice--ok`, `.lk-notice--warn`, `.lk-notice--alert`, `.lk-notice--err`, `.lk-notice--soft`, `.lk-notice__title`, `.lk-notice__body`
+- **Core modules**: none
+- **Optional Vue wrapper**: `LkNotice`
+- **Invariants**:
+  - Sits next to the content it explains: inside the card that failed, or at the top of a form for errors that belong to no field. A page-level load failure is one line of red text under the page header with a retry action; use the notice when it needs more than one line.
+  - `err` uses `role="alert"`; other tones use `role="status"`.
+  - Short title plus one point per line. Load failures include a retry action. Never auto-dismisses.
+  - Uniform `1px` border on four sides or none with `--soft`; never a side stripe.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: `err` renders `role="alert"`; other tones render `role="status"`; title and body slots render.
+
+## empty-state
+
+- **CSS primitives**: `.lk-empty`, `.lk-empty--dashed`, `.lk-empty__icon`, `.lk-empty__title`, `.lk-empty__desc`, `.lk-empty__action`
+- **Core modules**: none
+- **Optional Vue wrapper**: `LkEmpty`
+- **Invariants**:
+  - Distinguishes nothing yet, nothing matching the filters, and load failure. A failure is never shown as empty.
+  - No data offers the create action when the user may create. No match offers clearing the filters.
+  - Inside a table it replaces the rows, keeps the header, and stays centered in the visible area while the table scrolls sideways.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Three cases render different copy; action slot renders; table header remains.
+
+## pagination
+
+- **CSS primitives**: `.lk-pagination`, `.lk-pagination__info`, `.lk-pagination__actions`, `.lk-pagination__page-size`, `.lk-pagination__size-select`, `.lk-pagination__jump`, `.lk-pagination__jump-label`, `.lk-pagination__jump-input`
+- **Core modules**: `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: `LkPagination`
+- **Invariants**:
+  - `nav` with `aria-label`. Shows page, page count, page size, and total when known.
+  - Previous and next are disabled at the ends. Unknown totals rely on `hasNext`.
+  - Jump accepts positive integers only, clamps to the valid range, submits on Enter, and ignores IME composition.
+  - Changing filters or page size returns to page 1. The old rows stay dimmed until the new page arrives.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Ends disable buttons; jump clamps and ignores invalid text; unknown total uses `hasNext`.
+
+## copy-button
+
+- **CSS primitives**: `.lk-copy-btn`, `.lk-btn--icon`
+- **Core modules**: `@linky/ui/core/clipboard`
+- **Optional Vue wrapper**: `LkCopyButton`
+- **Invariants**:
+  - Copies the complete original value even when the page shows a shortened one.
+  - Success switches to a check icon and copied label for about `1.5s`, then resets. Failure is reported and never shown as success.
+  - Icon-only mode updates `aria-label` with the state. Clicking never triggers the enclosing row or disclosure.
+  - Timers are cleared on unmount; only the latest click controls the state.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Success label resets; failure emits `error`; unmount clears the timer; truncated display copies the full text.
+
+## table-sort-button
+
+- **CSS primitives**: `.lk-sort-btn`, `.lk-sort-btn--active`, `.lk-sort-btn--right`, `.lk-sort-btn--center`, `.lk-sort-btn--block`, `.lk-sort-btn--pill`
+- **Core modules**: `@linky/ui/core/sort`
+- **Optional Vue wrapper**: `LkTableSortButton`
+- **Invariants**:
+  - Two states after activation: first click applies the most useful direction for that column, the next click reverses it. Empty values stay last in both directions.
+  - `th` carries `aria-sort`; the button label states the column and current direction.
+  - Arrow sits after the text. Idle arrows are faint. The active column uses the primary color.
+  - Sort arrows and the filter funnel are different icons and never replace each other.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: First click direction per column; second click reverses; `aria-sort` matches; label announces direction.
+
+## toast
+
+- **CSS primitives**: `.lk-toast-stack`, `.lk-toast`, `.lk-toast--card`, `.lk-toast--info`, `.lk-toast--ok`, `.lk-toast--warn`, `.lk-toast--err`, `.lk-toast__message`, `.lk-toast__close`
+- **Core modules**: `@linky/ui/core/toast`
+- **Optional Vue wrapper**: `LkToastHost`
+- **Invariants**:
+  - Only for results that have no place on the page, for example a background job that finished elsewhere. Saving shows inline text next to the button instead.
+  - Never the only record of an error, and never contains a required action.
+  - One host per app. The stack is bounded, duplicates merge through `dedupeKey`, and each toast can be closed.
+  - `aria-live="polite"`; errors use `role="alert"`.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Bounded stack; dedupe; close button; `role="alert"` for errors.
+
+## version-banner
+
+- **CSS primitives**: `.lk-version-bar`, `.lk-version-bar__text`, `.lk-version-bar__actions`, `.lk-version-bar__action`, `.lk-version-bar__dismiss`
+- **Core modules**: `@linky/ui/core/version`
+- **Optional Vue wrapper**: `LkVersionBanner`
+- **Invariants**:
+  - Slim bar at the top of the page with a refresh action and a dismiss button. It never reloads by itself.
+  - Copy depends on the role: administrators see the version, other users only see that an update is available.
+  - Development versions and non-JSON manifests never trigger it.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Hidden without an update; dismiss hides it; refresh emits once; role changes the copy.
+
+## table
+
+- **CSS primitives**: `.lk-table-wrap`, `.lk-table`, `.lk-table--dense`, `.lk-table--reloading`
+- **Core modules**: none
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - Native `table` with `th[scope="col"]`. Header stays fixed at the top of the table's own scroll area, which only matters when the height is limited; short paginated tables scroll with the page. The wrapper scrolls sideways; the page never does.
+  - Numeric columns align right with tabular figures; everything else aligns left. Header and cells share alignment and padding.
+  - Reloading keeps the old rows at `50%` opacity with stable column widths and sets `aria-busy`. The loading row appears only when there is no data yet.
+  - Clickable rows are focusable and open on Enter. Buttons, switches, links, and selected text inside a row never open it.
+  - Column settings hide and reorder columns, keep at least one visible, offer a reset, and persist per browser. Hiding a column moves its header filter to the toolbar or clears it.
+  - Bulk selection uses a header checkbox with an `indeterminate` state and shows selected and total counts.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Reload keeps rows and widths; Enter opens a row; inner controls do not; hidden column does not leave an invisible filter.
+
+## choice-group
+
+- **CSS primitives**: `.lk-btn`
+- **Core modules**: none
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - Option buttons suit two to five short choices in a form: bordered `--lk-radius-control` buttons, selected with `--lk-primary-600` border, `--lk-primary-50` background, and `--lk-primary-700` text.
+  - Single choice uses `role="radiogroup"` with `role="radio"` and arrow keys, or native radios. Multiple choice uses native checkboxes with `accent-color: var(--lk-primary-600)`.
+  - The whole label is clickable. The group has a visible label, and required groups carry the red asterisk.
+  - When a required group is missing, outline each option of that row in red instead of drawing a box around the group.
+  - Checkboxes express choices that are saved with the form. Immediate effects use the switch.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Arrow keys move the selection; label click toggles; missing choice outlines options and moves focus to the first one.
+
+## file-upload
+
+- **CSS primitives**: `.lk-btn`, `.lk-btn--secondary`
+- **Core modules**: none
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - A labelled native `input[type="file"]` stays keyboard reachable. The button says what to pick; after picking it offers replacing and removing, with the name truncated.
+  - Dropping is optional and only reacts to files, not to dragged text or links. The drop area shows a dashed primary border on `--lk-primary-50` while dragging.
+  - Validates type and size before uploading. Errors sit below the button as file name plus reason.
+  - Several files upload one after another with a counter. One failure does not stop the rest, and files added meanwhile join the queue.
+  - Remembers the target record when the file is picked, so switching records during the upload cannot attach it elsewhere.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Rejects wrong type and size; one failure continues the queue; dragging text does nothing; switching records keeps the target.
+
+## code-block
+
+- **CSS primitives**: `.lk-copy-btn`
+- **Core modules**: `@linky/ui/core/clipboard`
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - Collapsed by default behind a header with the label, line count, and copy button. Copying does not toggle it.
+  - `11px` `--lk-font-mono` text on `--lk-canvas` with a uniform border. Wraps long lines and scrolls inside a bounded height; it never widens the page.
+  - Very long single values are shortened for display with their size. Copy always returns the complete original.
+  - Content is rendered as text, never as HTML.
+  - Search inside the block highlights matches with previous and next. Escape clears a non-empty search before it closes the drawer.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: Copy returns the full text; HTML input renders as text; long lines do not overflow; Escape clears the search first.
+
+## entity-card
+
+- **CSS primitives**: `.lk-popover`
+- **Core modules**: `@linky/ui/core/position`, `@linky/ui/core/overlay`
+- **Optional Vue wrapper**: none. Build it in the product.
+- **Invariants**:
+  - Shows a summary of the user or object behind a name: identity, status, and a few key figures, plus an optional link to the full detail.
+  - Mouse: opens after a short delay and stays open while the pointer is on the name or the card. Only one card is open at a time.
+  - Touch: the first tap opens the card and does not open the row. The second tap runs the name action. Tapping elsewhere closes it.
+  - Keyboard: opens on focus, closes on blur and Escape without closing the enclosing drawer.
+  - Shows known data at once and fills in the rest. Missing live values render as a dash, never as zero. Deleted objects keep their last known name.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: One card at a time; first tap does not open the row; pointer can enter the card; Escape stays isolated; missing values show a dash.
