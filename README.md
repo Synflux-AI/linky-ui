@@ -7,10 +7,14 @@ Agent-Native, framework-agnostic design tokens, CSS primitives, pure TypeScript 
 - Flat light-mode palette: no gradients, no glow, no pure black, no status dots, no emoji/dingbats
 - Neutral multi-brand entries (`tokens-neutral.css`, `theme-neutral.css`, `primitives-neutral.css`, `vue-neutral.css`)
 
+## Design Spec
+
+Read [DESIGN.md](DESIGN.md) before building or changing any UI. It defines page layout, component choice, copy, and number formats, and links to the assembly contracts. It ships with the package, so the installed version always matches the installed tokens (`@linky/ui/DESIGN.md`).
+
 ## Install
 
 ```sh
-bun add @linky/ui@github:Synflux-AI/linky-ui#v0.6.0
+bun add @linky/ui@github:Synflux-AI/linky-ui#v0.7.0
 ```
 
 ## Usage
@@ -118,6 +122,22 @@ void LINKY_UI_CONTRACTS
 
 See [contracts/README.md](contracts/README.md), [contracts/controls.md](contracts/controls.md), and [contracts/charts.md](contracts/charts.md) for Vue 3, React 19, and Cloudflare Workers assembly contracts.
 
+## Upgrading to v0.7.0
+
+Class names, exports, and component APIs are unchanged, but default visuals follow `DESIGN.md`: taller controls (36px / 30px), 8px control and 16px dialog radii, a lighter `--lk-ink`, solid primary segmented selection, primary-colored ghost text buttons, and a 48px default drawer stack inset. Compare screenshots before upgrading.
+
+To keep the previous sizes, override the tokens after importing the stylesheet:
+
+```css
+:root {
+  --lk-control-h: 32px;
+  --lk-control-h-sm: 28px;
+  --lk-radius-control: 6px;
+  --lk-radius-dialog: 12px;
+  --lk-ink: #1e293b;
+}
+```
+
 ## Subpath Exports
 
 | Subpath | Target |
@@ -159,6 +179,7 @@ See [contracts/README.md](contracts/README.md), [contracts/controls.md](contract
 | `@linky/ui/dom/filters` | Native `mountFilterSelect` and `mountActiveFilterBar` with [assembly contracts](contracts/controls.md#filter-select). Load the primitives stylesheet and invoke each disposer before remounting. |
 | `@linky/ui/core/charts` | Pure TS bubble/quadrant scales & label placement, focus/filter redline state helpers, stacked bar layout, UTC+8 trend buckets/comparison series, monitor mini-chart geometry, and floating tooltip positioning/touch auto-dismiss |
 | `@linky/ui/contracts` | Typed Agent-Native contract registry (`LINKY_UI_CONTRACTS`, `getUiContract`) verified against `dist/` |
+| `@linky/ui/DESIGN.md` | Design spec for people and agents: layout, component choice, copy, formats, and review checklist |
 | `@linky/ui/contracts/*` | High-density Markdown assembly contracts (`contracts/README.md`, `contracts/controls.md`, `contracts/charts.md`) |
 
 ## Quick Reference

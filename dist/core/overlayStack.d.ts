@@ -22,7 +22,7 @@ export interface StackedDrawerWidthOptions {
 }
 export declare const BACKDROP_DRAG_THRESHOLD_PX = 10;
 export declare const DEFAULT_DRAWER_BASE_WIDTH = 640;
-export declare const DEFAULT_DRAWER_STACK_INSET = 80;
+export declare const DEFAULT_DRAWER_STACK_INSET = 48;
 export declare const DEFAULT_DRAWER_MIN_WIDTH = 360;
 /** Returns true when a keyboard event occurred during active IME composition. */
 export declare function isImeComposing(event: ImeEventLike | null | undefined): boolean;

@@ -165,7 +165,7 @@ describe('overlayStack', () => {
 
   it('computes stacked drawer widths capped by baseWidth and floored by minWidth', () => {
     expect(DEFAULT_DRAWER_BASE_WIDTH).toBe(640)
-    expect(DEFAULT_DRAWER_STACK_INSET).toBe(80)
+    expect(DEFAULT_DRAWER_STACK_INSET).toBe(48)
     expect(DEFAULT_DRAWER_MIN_WIDTH).toBe(360)
 
     expect(computeStackedDrawerWidth(null)).toBe(640)
@@ -174,15 +174,15 @@ describe('overlayStack', () => {
     expect(computeStackedDrawerWidth(Number.NEGATIVE_INFINITY)).toBe(640)
 
     // Normal cascade down to minWidth floor
-    expect(computeStackedDrawerWidth(640)).toBe(560)
-    expect(computeStackedDrawerWidth(560)).toBe(480)
-    expect(computeStackedDrawerWidth(480)).toBe(400)
+    expect(computeStackedDrawerWidth(640)).toBe(592)
+    expect(computeStackedDrawerWidth(592)).toBe(544)
+    expect(computeStackedDrawerWidth(544)).toBe(496)
     expect(computeStackedDrawerWidth(400)).toBe(360)
     expect(computeStackedDrawerWidth(360)).toBe(360)
 
     // Capped by baseWidth when belowWidth is wider
     expect(computeStackedDrawerWidth(800)).toBe(640)
-    expect(computeStackedDrawerWidth(800, { baseWidth: 880 })).toBe(720)
+    expect(computeStackedDrawerWidth(800, { baseWidth: 880 })).toBe(752)
 
     // Floored by minWidth
     expect(computeStackedDrawerWidth(0)).toBe(360)
@@ -191,7 +191,7 @@ describe('overlayStack', () => {
     expect(computeStackedDrawerWidth(null, { baseWidth: 300, minWidth: 360 })).toBe(360)
 
     // Guards against invalid/negative option values
-    expect(computeStackedDrawerWidth(640, { baseWidth: Number.NaN, stackInset: Number.NaN, minWidth: Number.NaN })).toBe(560)
+    expect(computeStackedDrawerWidth(640, { baseWidth: Number.NaN, stackInset: Number.NaN, minWidth: Number.NaN })).toBe(592)
     expect(computeStackedDrawerWidth(600, { stackInset: -40 })).toBe(600)
   })
 })
