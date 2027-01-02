@@ -220,6 +220,12 @@ export function sanitizeAppSwitcherIcon(raw) {
             return undefined;
         strokeLinejoin = raw.strokeLinejoin.trim();
     }
+    let framed;
+    if (raw.framed !== undefined) {
+        if (typeof raw.framed !== 'boolean')
+            return undefined;
+        framed = raw.framed;
+    }
     const counter = { count: 0 };
     const elements = [];
     for (const elRaw of raw.elements) {
@@ -237,8 +243,35 @@ export function sanitizeAppSwitcherIcon(raw) {
         ...(strokeWidth !== undefined ? { strokeWidth } : {}),
         ...(strokeLinecap !== undefined ? { strokeLinecap } : {}),
         ...(strokeLinejoin !== undefined ? { strokeLinejoin } : {}),
+        ...(framed !== undefined ? { framed } : {}),
         elements,
     };
+}
+function isExplicitPaint(value) {
+    if (typeof value !== 'string')
+        return false;
+    const lower = value.trim().toLowerCase();
+    return lower.length > 0 && lower !== 'none' && lower !== 'currentcolor';
+}
+function nodesHaveExplicitPaint(nodes) {
+    for (const node of nodes) {
+        if (isExplicitPaint(node.attrs.fill) || isExplicitPaint(node.attrs.stroke))
+            return true;
+        if (node.children?.length && nodesHaveExplicitPaint(node.children))
+            return true;
+    }
+    return false;
+}
+/** Returns true when an icon spec should render frameless (bare) without a boxed background/border. */
+export function isAppSwitcherIconBare(spec) {
+    if (!spec)
+        return false;
+    if (spec.framed !== undefined)
+        return !spec.framed;
+    if (isExplicitPaint(spec.fill) || isExplicitPaint(spec.stroke) || nodesHaveExplicitPaint(spec.elements)) {
+        return true;
+    }
+    return spec.fill !== undefined && spec.fill.trim().toLowerCase() !== 'none' && spec.stroke === undefined;
 }
 /** Normalizes an untrusted app-switcher catalog payload into safe groups, items, and optional portal link. */
 export function normalizeAppSwitcherCatalog(raw) {

@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, mergeProps, nextTick, ref, watch } from 'vue';
-import { createAppSwitcherLoader, filterAppSwitcherCatalog, moveAppSwitcherIndex, normalizeAppSwitcherCatalog, resolveCurrentAppId, sanitizeAppSwitcherIcon, sanitizeAppSwitcherUrl, } from '../core/appSwitcher.js';
+import { createAppSwitcherLoader, filterAppSwitcherCatalog, isAppSwitcherIconBare, moveAppSwitcherIndex, normalizeAppSwitcherCatalog, resolveCurrentAppId, sanitizeAppSwitcherIcon, sanitizeAppSwitcherUrl, } from '../core/appSwitcher.js';
 import { getNonCredentialInputAttrs } from '../core/form.js';
 import { isImeComposing } from '../core/overlayStack.js';
 import { LkButton } from './LkButton.js';
@@ -27,15 +27,14 @@ function renderFallbackAppIcon() {
         h('rect', { x: 9, y: 9, width: 4.5, height: 4.5, rx: 1 }),
     ]);
 }
-function renderIconSpecVNode(raw) {
-    const spec = sanitizeAppSwitcherIcon(raw);
+function renderIconSpecVNode(spec, size) {
     if (!spec)
         return renderFallbackAppIcon();
     return h('svg', {
         class: 'lk-icon',
         viewBox: spec.viewBox,
-        width: 18,
-        height: 18,
+        width: size,
+        height: size,
         fill: spec.fill ?? 'none',
         ...(spec.stroke !== undefined ? { stroke: spec.stroke } : {}),
         ...(spec.strokeWidth !== undefined ? { 'stroke-width': spec.strokeWidth } : {}),
@@ -343,6 +342,9 @@ export const LkAppSwitcher = defineComponent({
                         h('div', { class: 'lk-app-switcher__grid' }, groupEntry.items.map((item) => {
                             const itemIdx = runningIdx++;
                             const isCurrent = item.id === resolvedCurrentId.value;
+                            const hasIconSlot = Boolean(slots.icon);
+                            const spec = hasIconSlot ? undefined : sanitizeAppSwitcherIcon(item.icon);
+                            const bare = hasIconSlot ? item.icon?.framed === false : isAppSwitcherIconBare(spec);
                             return h('a', {
                                 key: item.id,
                                 href: item.url,
@@ -359,7 +361,7 @@ export const LkAppSwitcher = defineComponent({
                                 onFocus: () => { activeIndex.value = itemIdx; },
                                 onClick: (event) => onItemClick(item, isCurrent, event),
                             }, [
-                                h('span', { class: 'lk-app-switcher__item-icon', 'aria-hidden': 'true' }, slots.icon ? slots.icon({ item }) : [renderIconSpecVNode(item.icon)]),
+                                h('span', { class: ['lk-app-switcher__item-icon', bare && 'lk-app-switcher__item-icon--bare'], 'aria-hidden': 'true' }, hasIconSlot ? slots.icon({ item }) : [renderIconSpecVNode(spec, bare ? 26 : 18)]),
                                 h('span', { class: 'lk-app-switcher__item-text' }, [
                                     h('span', { class: 'lk-app-switcher__item-name' }, item.shortName ?? item.name),
                                     item.host ? h('span', { class: 'lk-app-switcher__item-host' }, item.host) : null,

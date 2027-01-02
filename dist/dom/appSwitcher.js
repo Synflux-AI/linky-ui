@@ -1,4 +1,4 @@
-import { createAppSwitcherLoader, filterAppSwitcherCatalog, moveAppSwitcherIndex, normalizeAppSwitcherCatalog, resolveCurrentAppId, sanitizeAppSwitcherIcon, sanitizeAppSwitcherUrl, } from '../core/appSwitcher.js';
+import { createAppSwitcherLoader, filterAppSwitcherCatalog, isAppSwitcherIconBare, moveAppSwitcherIndex, normalizeAppSwitcherCatalog, resolveCurrentAppId, sanitizeAppSwitcherIcon, sanitizeAppSwitcherUrl, } from '../core/appSwitcher.js';
 import { getNonCredentialInputAttrs } from '../core/form.js';
 import { getFloatingZIndex, isImeComposing, subscribeOverlayOpen } from '../core/overlayStack.js';
 import { computePopoverPosition, measureNaturalHeight } from '../core/position.js';
@@ -104,15 +104,14 @@ function createFallbackAppIcon() {
     svg.append(svgEl('rect', { x: 2.5, y: 2.5, width: 4.5, height: 4.5, rx: 1 }), svgEl('rect', { x: 9, y: 2.5, width: 4.5, height: 4.5, rx: 1 }), svgEl('rect', { x: 2.5, y: 9, width: 4.5, height: 4.5, rx: 1 }), svgEl('rect', { x: 9, y: 9, width: 4.5, height: 4.5, rx: 1 }));
     return svg;
 }
-function createSpecIcon(raw) {
-    const spec = sanitizeAppSwitcherIcon(raw);
+function createSpecIcon(spec, size) {
     if (!spec)
         return null;
     const attrs = {
         class: 'lk-icon',
         viewBox: spec.viewBox,
-        width: 18,
-        height: 18,
+        width: size,
+        height: size,
         fill: spec.fill ?? 'none',
         'aria-hidden': 'true',
     };
@@ -346,10 +345,12 @@ export function mountAppSwitcher(host, options = {}) {
                     if (isCurrent) {
                         link.setAttribute('aria-current', 'page');
                     }
-                    const iconWrap = el('span', 'lk-app-switcher__item-icon');
-                    iconWrap.setAttribute('aria-hidden', 'true');
                     const customIcon = options.renderIcon ? options.renderIcon(item) : null;
-                    iconWrap.append(customIcon ?? createSpecIcon(item.icon) ?? createFallbackAppIcon());
+                    const spec = customIcon ? undefined : sanitizeAppSwitcherIcon(item.icon);
+                    const bare = customIcon ? item.icon?.framed === false : isAppSwitcherIconBare(spec);
+                    const iconWrap = el('span', bare ? 'lk-app-switcher__item-icon lk-app-switcher__item-icon--bare' : 'lk-app-switcher__item-icon');
+                    iconWrap.setAttribute('aria-hidden', 'true');
+                    iconWrap.append(customIcon ?? createSpecIcon(spec, bare ? 26 : 18) ?? createFallbackAppIcon());
                     const textWrap = el('span', 'lk-app-switcher__item-text');
                     const nameEl = el('span', 'lk-app-switcher__item-name', item.shortName ?? item.name);
                     textWrap.append(nameEl);

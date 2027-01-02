@@ -2359,6 +2359,16 @@
   border-color: var(--lk-primary-200);
 }
 
+.lk-app-switcher__item-icon--bare {
+  background: transparent;
+  border-color: transparent;
+}
+
+.lk-app-switcher__item--current .lk-app-switcher__item-icon--bare {
+  background: transparent;
+  border-color: transparent;
+}
+
 .lk-app-switcher__item-text {
   display: flex;
   flex-direction: column;

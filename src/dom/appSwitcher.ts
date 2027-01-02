@@ -1,6 +1,7 @@
 import {
   createAppSwitcherLoader,
   filterAppSwitcherCatalog,
+  isAppSwitcherIconBare,
   moveAppSwitcherIndex,
   normalizeAppSwitcherCatalog,
   resolveCurrentAppId,
@@ -152,14 +153,13 @@ function createFallbackAppIcon(): SVGSVGElement {
   return svg
 }
 
-function createSpecIcon(raw: AppSwitcherIconSpec | undefined): SVGSVGElement | null {
-  const spec = sanitizeAppSwitcherIcon(raw)
+function createSpecIcon(spec: AppSwitcherIconSpec | undefined, size: number): SVGSVGElement | null {
   if (!spec) return null
   const attrs: Record<string, string | number> = {
     class: 'lk-icon',
     viewBox: spec.viewBox,
-    width: 18,
-    height: 18,
+    width: size,
+    height: size,
     fill: spec.fill ?? 'none',
     'aria-hidden': 'true',
   }
@@ -413,10 +413,15 @@ export function mountAppSwitcher(host: HTMLElement, options: MountAppSwitcherOpt
             link.setAttribute('aria-current', 'page')
           }
 
-          const iconWrap = el('span', 'lk-app-switcher__item-icon')
-          iconWrap.setAttribute('aria-hidden', 'true')
           const customIcon = options.renderIcon ? options.renderIcon(item) : null
-          iconWrap.append(customIcon ?? createSpecIcon(item.icon) ?? createFallbackAppIcon())
+          const spec = customIcon ? undefined : sanitizeAppSwitcherIcon(item.icon)
+          const bare = customIcon ? item.icon?.framed === false : isAppSwitcherIconBare(spec)
+          const iconWrap = el(
+            'span',
+            bare ? 'lk-app-switcher__item-icon lk-app-switcher__item-icon--bare' : 'lk-app-switcher__item-icon',
+          )
+          iconWrap.setAttribute('aria-hidden', 'true')
+          iconWrap.append(customIcon ?? createSpecIcon(spec, bare ? 26 : 18) ?? createFallbackAppIcon())
 
           const textWrap = el('span', 'lk-app-switcher__item-text')
           const nameEl = el('span', 'lk-app-switcher__item-name', item.shortName ?? item.name)
