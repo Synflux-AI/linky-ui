@@ -22,6 +22,8 @@ export interface PopoverOptions {
     matchWidth?: boolean;
     offset?: number;
     padding?: number;
+    maxHeight?: number;
+    ignoreRefs?: readonly Ref<HTMLElement | null>[];
     onClose: (reason: PopoverCloseReason) => void;
 }
 export declare function areStylesEqual(a: CSSProperties, b: CSSProperties): boolean;

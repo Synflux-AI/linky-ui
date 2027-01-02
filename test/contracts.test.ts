@@ -42,6 +42,7 @@ const EXPECTED_CONTROLS: UiContractId[] = [
   'file-upload',
   'code-block',
   'entity-card',
+  'app-switcher',
 ]
 
 const EXPECTED_CHARTS: UiContractId[] = [

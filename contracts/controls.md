@@ -466,3 +466,19 @@ Framework-agnostic specs for shared `@linky/ui` control patterns. Each heading m
   - Shows known data at once and fills in the rest. Missing live values render as a dash, never as zero. Deleted objects keep their last known name.
 - **Redline rules**: `no-emoji`, `no-pure-black`, `no-gradient-glow`, `no-brand-hex-leak`
 - **Required test assertions**: One card at a time; first tap does not open the row; pointer can enter the card; Escape stays isolated; missing values show a dash.
+
+## app-switcher
+
+- **DOM**: `mountAppSwitcher(host, options)` from `@linky/ui/dom/app-switcher`. Returns a disposer that tears down listeners, overlay subscriptions, and DOM nodes.
+- **CSS primitives**: `.lk-app-switcher-host`, `.lk-app-switcher__trigger-wrap`, `.lk-app-switcher__trigger`, `.lk-app-switcher__scrim`, `.lk-app-switcher__panel`, `.lk-app-switcher__search`, `.lk-app-switcher__search-icon`, `.lk-app-switcher__search-input`, `.lk-app-switcher__search-clear`, `.lk-app-switcher__body`, `.lk-app-switcher__group`, `.lk-app-switcher__group-title`, `.lk-app-switcher__grid`, `.lk-app-switcher__item`, `.lk-app-switcher__item--active`, `.lk-app-switcher__item--current`, `.lk-app-switcher__item-icon`, `.lk-app-switcher__item-text`, `.lk-app-switcher__item-name`, `.lk-app-switcher__item-host`, `.lk-app-switcher__item-ext`, `.lk-app-switcher__state`, `.lk-app-switcher__footer`, `.lk-app-switcher__footer-link`
+- **Core modules**: `@linky/ui/core/app-switcher`, `@linky/ui/core/position`, `@linky/ui/core/overlay`, `@linky/ui/core/form`
+- **Optional Vue wrapper**: `LkAppSwitcher` (supports `#trigger="{ open, toggle }"` and `#icon="{ item }"`, emits `select` and `open-change`)
+- **Invariants**:
+  - Trigger exposes `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls`; panel uses `role="dialog"` with `aria-label`.
+  - All URLs pass `sanitizeAppSwitcherUrl` (`http:` / `https:` only). Structured SVG icon specs pass `sanitizeAppSwitcherIcon` (strict tag/attribute/paint/transform allowlist, max depth `3`, max nodes `32`) and render strictly as DOM nodes or VNodes with zero `innerHTML` or `v-html`.
+  - Multi-token case-insensitive filtering preserves group order, omits empty groups, and places unknown `groupId` entries under a fallback group.
+  - Current-app matching checks explicit `currentAppId` first, then longest normalized `origin` + pathname prefix match, setting `aria-current="page"`.
+  - Lazy loading via `createAppSwitcherLoader` deduplicates concurrent requests, enforces TTL memory/sessionStorage caching, validates JSON `content-type`, and exposes `force: true` retry on error.
+  - `Escape` is captured with `isImeComposing` guard so enclosing overlays remain open and trigger focus is restored; outside clicks and mobile scrim dismiss cleanly; search input uses `16px` font below `640px` to prevent iOS zoom.
+- **Redline rules**: `no-emoji`, `no-pure-black`, `no-single-side-accent-border`, `no-gradient-glow`, `no-brand-hex-leak`
+- **Required test assertions**: URL and SVG sanitization reject unsafe inputs; longest-prefix current-app matching respects path boundaries; loader deduplicates, caches, and retries; DOM and Vue wrappers handle keyboard navigation, search filter, Escape isolation, outside click, SSR safety, and zero `innerHTML`/`v-html` injection.

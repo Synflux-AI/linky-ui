@@ -78,8 +78,9 @@ export function usePopover(opts) {
         const panelWidth = Math.max(p.width || panelEl.offsetWidth || 0, opts.matchWidth ? a.width : 0);
         const panelHeight = Math.max(p.height || 0, measureNaturalHeight(panelEl, 0));
         const pos = computePopoverPosition({ top: a.top, left: a.left, width: a.width, height: a.height, bottom: a.bottom, right: a.right }, { width: panelWidth, height: panelHeight }, { width: window.innerWidth, height: window.innerHeight }, { placement: opts.placement(), offset: opts.offset, padding: opts.padding });
+        const cappedMaxHeight = opts.maxHeight !== undefined ? Math.min(opts.maxHeight, pos.maxHeight) : pos.maxHeight;
         const nextStyle = {
-            position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${pos.maxHeight}px`,
+            position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${cappedMaxHeight}px`,
             zIndex: String(getFloatingZIndex()),
             ...(opts.matchWidth && a.width > 0 ? { minWidth: `${a.width}px` } : {}),
         };
@@ -102,6 +103,8 @@ export function usePopover(opts) {
             return;
         const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
         if (isInsideElement(opts.triggerRef.value, e.target, path) || isInsideElement(opts.panelRef.value, e.target, path))
+            return;
+        if (opts.ignoreRefs?.some((r) => isInsideElement(r.value, e.target, path)))
             return;
         opts.onClose('outside');
     };

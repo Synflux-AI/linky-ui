@@ -49,7 +49,8 @@ export function findEnabledIndex(
 export type PopoverCloseReason = 'escape' | 'outside' | 'overlay'
 export interface PopoverOptions {
   open: Ref<boolean>; triggerRef: Ref<HTMLElement | null>; panelRef: Ref<HTMLElement | null>
-  placement: () => PopoverPlacement; matchWidth?: boolean; offset?: number; padding?: number
+  placement: () => PopoverPlacement; matchWidth?: boolean; offset?: number; padding?: number; maxHeight?: number
+  ignoreRefs?: readonly Ref<HTMLElement | null>[]
   onClose: (reason: PopoverCloseReason) => void
 }
 
@@ -98,8 +99,9 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
       { width: window.innerWidth, height: window.innerHeight },
       { placement: opts.placement(), offset: opts.offset, padding: opts.padding },
     )
+    const cappedMaxHeight = opts.maxHeight !== undefined ? Math.min(opts.maxHeight, pos.maxHeight) : pos.maxHeight
     const nextStyle: CSSProperties = {
-      position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${pos.maxHeight}px`,
+      position: 'fixed', top: `${pos.top}px`, left: `${pos.left}px`, maxHeight: `${cappedMaxHeight}px`,
       zIndex: String(getFloatingZIndex()),
       ...(opts.matchWidth && a.width > 0 ? { minWidth: `${a.width}px` } : {}),
     }
@@ -117,6 +119,7 @@ export function usePopover(opts: PopoverOptions): PopoverHandle {
     if (!active || !opts.open.value) return
     const path = typeof e.composedPath === 'function' ? e.composedPath() : []
     if (isInsideElement(opts.triggerRef.value, e.target, path) || isInsideElement(opts.panelRef.value, e.target, path)) return
+    if (opts.ignoreRefs?.some((r) => isInsideElement(r.value, e.target, path))) return
     opts.onClose('outside')
   }
   const onScroll = (e: Event) => {

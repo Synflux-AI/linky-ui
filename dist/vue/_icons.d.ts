@@ -11,3 +11,6 @@ export declare function renderMoreHorizontalIcon(size?: number): VNode;
 export declare function renderSortIcon(direction: SortDirection, size?: number): VNode;
 export declare function renderInfoIcon(size?: number): VNode;
 export declare function renderCalendarIcon(size?: number): VNode;
+export declare function renderAppGridIcon(size?: number): VNode;
+export declare function renderSearchIcon(size?: number, extraClass?: string): VNode;
+export declare function renderExternalLinkIcon(size?: number, extraClass?: string): VNode;
