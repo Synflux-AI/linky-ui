@@ -13,6 +13,7 @@ export interface AppSwitcherIconSpec {
   readonly strokeWidth?: number | string
   readonly strokeLinecap?: string
   readonly strokeLinejoin?: string
+  readonly framed?: boolean
   readonly elements: readonly AppSwitcherSvgNode[]
 }
 
@@ -269,6 +270,11 @@ export function sanitizeAppSwitcherIcon(raw: unknown): AppSwitcherIconSpec | und
     if (typeof raw.strokeLinejoin !== 'string' || !LINE_JOIN_SET.has(raw.strokeLinejoin.trim())) return undefined
     strokeLinejoin = raw.strokeLinejoin.trim()
   }
+  let framed: boolean | undefined
+  if (raw.framed !== undefined) {
+    if (typeof raw.framed !== 'boolean') return undefined
+    framed = raw.framed
+  }
 
   const counter = { count: 0 }
   const elements: AppSwitcherSvgNode[] = []
@@ -286,8 +292,33 @@ export function sanitizeAppSwitcherIcon(raw: unknown): AppSwitcherIconSpec | und
     ...(strokeWidth !== undefined ? { strokeWidth } : {}),
     ...(strokeLinecap !== undefined ? { strokeLinecap } : {}),
     ...(strokeLinejoin !== undefined ? { strokeLinejoin } : {}),
+    ...(framed !== undefined ? { framed } : {}),
     elements,
   }
+}
+
+function isExplicitPaint(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const lower = value.trim().toLowerCase()
+  return lower.length > 0 && lower !== 'none' && lower !== 'currentcolor'
+}
+
+function nodesHaveExplicitPaint(nodes: readonly AppSwitcherSvgNode[]): boolean {
+  for (const node of nodes) {
+    if (isExplicitPaint(node.attrs.fill) || isExplicitPaint(node.attrs.stroke)) return true
+    if (node.children?.length && nodesHaveExplicitPaint(node.children)) return true
+  }
+  return false
+}
+
+/** Returns true when an icon spec should render frameless (bare) without a boxed background/border. */
+export function isAppSwitcherIconBare(spec: AppSwitcherIconSpec | undefined): boolean {
+  if (!spec) return false
+  if (spec.framed !== undefined) return !spec.framed
+  if (isExplicitPaint(spec.fill) || isExplicitPaint(spec.stroke) || nodesHaveExplicitPaint(spec.elements)) {
+    return true
+  }
+  return spec.fill !== undefined && spec.fill.trim().toLowerCase() !== 'none' && spec.stroke === undefined
 }
 
 /** Normalizes an untrusted app-switcher catalog payload into safe groups, items, and optional portal link. */

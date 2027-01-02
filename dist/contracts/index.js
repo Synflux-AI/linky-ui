@@ -1,4 +1,4 @@
-/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.8.0. */
+/** Machine-verified registry of Agent-Native assembly contracts for @linky/ui v0.8.1. */
 export const LINKY_UI_CONTRACTS = [
     {
         id: 'tabs',
@@ -803,6 +803,7 @@ export const LINKY_UI_CONTRACTS = [
             '.lk-app-switcher__item--active',
             '.lk-app-switcher__item--current',
             '.lk-app-switcher__item-icon',
+            '.lk-app-switcher__item-icon--bare',
             '.lk-app-switcher__item-text',
             '.lk-app-switcher__item-name',
             '.lk-app-switcher__item-host',
@@ -822,6 +823,7 @@ export const LINKY_UI_CONTRACTS = [
         invariants: [
             'Trigger exposes aria-haspopup="dialog", aria-expanded, and aria-controls; panel uses role="dialog" with aria-label.',
             'All URLs pass sanitizeAppSwitcherUrl (http/https only) and SVG icons render strictly via structured DOM/VNode trees after sanitizeAppSwitcherIcon (zero innerHTML/v-html).',
+            'Standalone brand/filled icons (or framed: false) render frameless via .lk-app-switcher__item-icon--bare at 26px; monochrome stroke icons, framed: true, and fallbacks keep the light frame at 18px.',
             'Catalog filtering matches every whitespace-separated token case-insensitively and preserves group ordering; unknown group IDs fall back cleanly.',
             'Current-app resolution picks explicit match or longest normalized origin + pathname prefix match and sets aria-current="page".',
             'Escape isolates inside stacked overlays (guarded by isImeComposing) and restores trigger focus; outside clicks and scrim dismiss cleanly; mobile clamps panel width with 16px search font.',

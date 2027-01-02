@@ -11,6 +11,7 @@ export interface AppSwitcherIconSpec {
     readonly strokeWidth?: number | string;
     readonly strokeLinecap?: string;
     readonly strokeLinejoin?: string;
+    readonly framed?: boolean;
     readonly elements: readonly AppSwitcherSvgNode[];
 }
 export interface AppSwitcherGroup {
@@ -61,6 +62,8 @@ export interface AppSwitcherLoader {
 export declare function sanitizeAppSwitcherUrl(raw: unknown): string | null;
 /** Validates a structured SVG icon specification against strict tag, attribute, paint, depth, and node limits. */
 export declare function sanitizeAppSwitcherIcon(raw: unknown): AppSwitcherIconSpec | undefined;
+/** Returns true when an icon spec should render frameless (bare) without a boxed background/border. */
+export declare function isAppSwitcherIconBare(spec: AppSwitcherIconSpec | undefined): boolean;
 /** Normalizes an untrusted app-switcher catalog payload into safe groups, items, and optional portal link. */
 export declare function normalizeAppSwitcherCatalog(raw: unknown): AppSwitcherCatalog;
 /** Resolves the active app ID from an explicit ID or longest matching origin + pathname prefix. */

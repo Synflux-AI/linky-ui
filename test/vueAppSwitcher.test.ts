@@ -36,6 +36,20 @@ const catalog: AppSwitcherCatalog = {
       },
     },
     {
+      id: 'brand',
+      name: 'Brand App',
+      url: 'https://brand.example.com',
+      host: 'brand.example.com',
+      groupId: 'workspace',
+      icon: {
+        viewBox: '0 0 24 24',
+        elements: [
+          { tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20, rx: 5, fill: '#2563eb' } },
+          { tag: 'circle', attrs: { cx: 12, cy: 12, r: 4, fill: '#ffffff' } },
+        ],
+      },
+    },
+    {
       id: 'ops',
       name: 'Ops Console',
       url: 'https://ops.example.com',
@@ -86,7 +100,7 @@ describe('LkAppSwitcher', () => {
 
     const panel = document.body.querySelector('.lk-app-switcher__panel') as HTMLElement
     expect(panel).not.toBeNull()
-    expect(panel.querySelectorAll('.custom-icon')).toHaveLength(2)
+    expect(panel.querySelectorAll('.custom-icon')).toHaveLength(3)
     expect(panel.querySelector('.lk-app-switcher__item--current')?.getAttribute('data-app-id')).toBe('mail')
     expect(panel.querySelector('.lk-app-switcher__footer-link')?.getAttribute('href')).toBe('https://portal.example.com/')
 
@@ -138,7 +152,18 @@ describe('LkAppSwitcher', () => {
     ;(panel.querySelector('[role="alert"] button') as HTMLButtonElement).click()
     await new Promise((r) => setTimeout(r, 10))
     await nextTick()
-    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(2)
+    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(3)
+
+    const items = Array.from(panel.querySelectorAll('.lk-app-switcher__item')) as HTMLAnchorElement[]
+    const mailIconWrap = items[0]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    const brandIconWrap = items[1]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    const fallbackIconWrap = items[2]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    expect(mailIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
+    expect(mailIconWrap.querySelector('svg')?.getAttribute('width')).toBe('18')
+    expect(brandIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(true)
+    expect(brandIconWrap.querySelector('svg')?.getAttribute('width')).toBe('26')
+    expect(brandIconWrap.querySelector('svg')?.getAttribute('height')).toBe('26')
+    expect(fallbackIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     await nextTick()

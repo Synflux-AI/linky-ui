@@ -38,6 +38,32 @@ const testCatalog: AppSwitcherCatalog = {
       },
     },
     {
+      id: 'brand',
+      name: 'Brand App',
+      url: 'https://brand.example.com',
+      host: 'brand.example.com',
+      groupId: 'ops',
+      icon: {
+        viewBox: '0 0 24 24',
+        elements: [
+          { tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20, rx: 5, fill: '#2563eb' } },
+          { tag: 'circle', attrs: { cx: 12, cy: 12, r: 4, fill: '#ffffff' } },
+        ],
+      },
+    },
+    {
+      id: 'framed-brand',
+      name: 'Framed Brand',
+      url: 'https://framed.example.com',
+      host: 'framed.example.com',
+      groupId: 'ops',
+      icon: {
+        viewBox: '0 0 24 24',
+        framed: true,
+        elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20, rx: 5, fill: '#64748b' } }],
+      },
+    },
+    {
       id: 'monitor',
       name: 'Status Monitor',
       url: 'https://status.example.com',
@@ -78,15 +104,31 @@ describe('mountAppSwitcher', () => {
     expect(openStates).toEqual([true])
 
     const items = Array.from(panel.querySelectorAll('.lk-app-switcher__item')) as HTMLAnchorElement[]
-    expect(items).toHaveLength(3)
+    expect(items).toHaveLength(5)
     expect(items[0]?.getAttribute('aria-current')).toBe('page')
     expect(items[0]?.classList.contains('lk-app-switcher__item--current')).toBe(true)
-    expect(items[2]?.getAttribute('target')).toBe('_blank')
-    expect(items[2]?.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(items[4]?.getAttribute('target')).toBe('_blank')
+    expect(items[4]?.getAttribute('rel')).toBe('noopener noreferrer')
+
+    // Monochrome stroke icon stays framed at 18px; brand icon renders bare at 26px; explicit framed: true stays framed at 18px.
+    const mailIconWrap = items[0]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    const brandIconWrap = items[2]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    const framedBrandIconWrap = items[3]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    const fallbackIconWrap = items[4]?.querySelector('.lk-app-switcher__item-icon') as HTMLElement
+    expect(mailIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
+    expect(mailIconWrap.querySelector('svg')?.getAttribute('width')).toBe('18')
+    expect(mailIconWrap.querySelector('svg')?.getAttribute('height')).toBe('18')
+    expect(brandIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(true)
+    expect(brandIconWrap.querySelector('svg')?.getAttribute('width')).toBe('26')
+    expect(brandIconWrap.querySelector('svg')?.getAttribute('height')).toBe('26')
+    expect(framedBrandIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
+    expect(framedBrandIconWrap.querySelector('svg')?.getAttribute('width')).toBe('18')
+    expect(fallbackIconWrap.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
 
     // Invalid script SVG spec must never inject a <script> tag; falls back to safe icon.
     expect(panel.querySelector('script')).toBeNull()
     expect(items[1]?.querySelector('.lk-app-switcher__item-icon svg')).not.toBeNull()
+    expect(items[1]?.querySelector('.lk-app-switcher__item-icon')?.classList.contains('lk-app-switcher__item-icon--bare')).toBe(false)
 
     const footerLink = panel.querySelector('.lk-app-switcher__footer-link') as HTMLAnchorElement
     expect(footerLink.getAttribute('href')).toBe('https://portal.example.com/')
@@ -105,7 +147,7 @@ describe('mountAppSwitcher', () => {
     expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(0)
     const clearBtn = panel.querySelector('.lk-app-switcher__state button') as HTMLButtonElement
     clearBtn.click()
-    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(3)
+    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(5)
 
     // Plain click on current item prevents navigation, calls onSelect, and closes cleanly.
     const currentItem = panel.querySelector('.lk-app-switcher__item--current') as HTMLAnchorElement
@@ -137,7 +179,7 @@ describe('mountAppSwitcher', () => {
     const retryBtn = panel.querySelector('[role="alert"] button') as HTMLButtonElement
     retryBtn.click()
     await new Promise((r) => setTimeout(r, 10))
-    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(3)
+    expect(panel.querySelectorAll('.lk-app-switcher__item')).toHaveLength(5)
 
     // Opening a new parent overlay auto-dismisses the open switcher.
     pushOverlay('parent-dialog', 'dialog')

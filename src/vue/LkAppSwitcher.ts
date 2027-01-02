@@ -2,6 +2,7 @@ import { computed, defineComponent, h, mergeProps, nextTick, ref, watch, type Pr
 import {
   createAppSwitcherLoader,
   filterAppSwitcherCatalog,
+  isAppSwitcherIconBare,
   moveAppSwitcherIndex,
   normalizeAppSwitcherCatalog,
   resolveCurrentAppId,
@@ -62,14 +63,13 @@ function renderFallbackAppIcon(): VNode {
   ])
 }
 
-function renderIconSpecVNode(raw: AppSwitcherIconSpec | undefined): VNode {
-  const spec = sanitizeAppSwitcherIcon(raw)
+function renderIconSpecVNode(spec: AppSwitcherIconSpec | undefined, size: number): VNode {
   if (!spec) return renderFallbackAppIcon()
   return h('svg', {
     class: 'lk-icon',
     viewBox: spec.viewBox,
-    width: 18,
-    height: 18,
+    width: size,
+    height: size,
     fill: spec.fill ?? 'none',
     ...(spec.stroke !== undefined ? { stroke: spec.stroke } : {}),
     ...(spec.strokeWidth !== undefined ? { 'stroke-width': spec.strokeWidth } : {}),
@@ -367,6 +367,9 @@ export const LkAppSwitcher = defineComponent({
             h('div', { class: 'lk-app-switcher__grid' }, groupEntry.items.map((item) => {
               const itemIdx = runningIdx++
               const isCurrent = item.id === resolvedCurrentId.value
+              const hasIconSlot = Boolean(slots.icon)
+              const spec = hasIconSlot ? undefined : sanitizeAppSwitcherIcon(item.icon)
+              const bare = hasIconSlot ? item.icon?.framed === false : isAppSwitcherIconBare(spec)
               return h('a', {
                 key: item.id,
                 href: item.url,
@@ -383,8 +386,8 @@ export const LkAppSwitcher = defineComponent({
                 onFocus: () => { activeIndex.value = itemIdx },
                 onClick: (event: MouseEvent) => onItemClick(item, isCurrent, event),
               }, [
-                h('span', { class: 'lk-app-switcher__item-icon', 'aria-hidden': 'true' },
-                  slots.icon ? slots.icon({ item }) : [renderIconSpecVNode(item.icon)]),
+                h('span', { class: ['lk-app-switcher__item-icon', bare && 'lk-app-switcher__item-icon--bare'], 'aria-hidden': 'true' },
+                  hasIconSlot ? slots.icon!({ item }) : [renderIconSpecVNode(spec, bare ? 26 : 18)]),
                 h('span', { class: 'lk-app-switcher__item-text' }, [
                   h('span', { class: 'lk-app-switcher__item-name' }, item.shortName ?? item.name),
                   item.host ? h('span', { class: 'lk-app-switcher__item-host' }, item.host) : null,

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test'
 import {
   createAppSwitcherLoader,
   filterAppSwitcherCatalog,
+  isAppSwitcherIconBare,
   moveAppSwitcherIndex,
   normalizeAppSwitcherCatalog,
   resolveCurrentAppId,
@@ -100,6 +101,48 @@ describe('sanitizeAppSwitcherIcon', () => {
     })
     expect(icon).toBeDefined()
     expect(icon?.elements).toHaveLength(2)
+
+    expect(sanitizeAppSwitcherIcon({ viewBox: '0 0 24 24', framed: false, elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20 } }] })?.framed).toBe(false)
+    expect(sanitizeAppSwitcherIcon({ viewBox: '0 0 24 24', framed: true, elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20 } }] })?.framed).toBe(true)
+    expect(sanitizeAppSwitcherIcon({ viewBox: '0 0 24 24', framed: 'false' as never, elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20 } }] })).toBeUndefined()
+  })
+
+  it('classifies standalone brand/filled icons as bare and keeps stroke or framed icons boxed', () => {
+    expect(isAppSwitcherIconBare(undefined)).toBe(false)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20 } }],
+    })).toBe(false)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      elements: [
+        { tag: 'rect', attrs: { x: 2, y: 2, width: 12, height: 12, fill: '#2563eb' } },
+        { tag: 'circle', attrs: { cx: 14, cy: 14, r: 3, fill: '#ffffff' } },
+      ],
+    })).toBe(true)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      elements: [{ tag: 'g', attrs: {}, children: [{ tag: 'path', attrs: { d: 'M2 2h20', stroke: '#64748b' } }] }],
+    })).toBe(true)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      fill: 'currentColor',
+      elements: [{ tag: 'path', attrs: { d: 'M2 2h20v20H2Z' } }],
+    })).toBe(true)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      framed: true,
+      elements: [{ tag: 'rect', attrs: { x: 2, y: 2, width: 20, height: 20, fill: '#2563eb' } }],
+    })).toBe(false)
+    expect(isAppSwitcherIconBare({
+      viewBox: '0 0 24 24',
+      framed: false,
+      fill: 'none',
+      stroke: 'currentColor',
+      elements: [{ tag: 'path', attrs: { d: 'M2 2h20' } }],
+    })).toBe(true)
   })
 
   it('rejects disallowed tags, attributes, paints, transforms, viewBox, depth, and node counts', () => {
