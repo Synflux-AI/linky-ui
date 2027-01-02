@@ -2192,6 +2192,10 @@
   flex-shrink: 0;
 }
 
+.lk-app-switcher__trigger-wrap {
+  display: inline-flex;
+}
+
 .lk-app-switcher__trigger {
   width: var(--lk-control-h-sm);
   height: var(--lk-control-h-sm);

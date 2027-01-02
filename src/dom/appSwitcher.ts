@@ -308,12 +308,15 @@ export function mountAppSwitcher(host: HTMLElement, options: MountAppSwitcherOpt
       scrim.style.zIndex = String(z - 1)
     }
 
-    const syncActive = (scroll = true) => {
+    const syncActive = (scroll = true, moveFocus = false) => {
       renderedLinks.forEach((link, idx) => {
         const isActive = idx === activeIndex
         link.classList.toggle('lk-app-switcher__item--active', isActive)
         if (isActive && scroll && typeof link.scrollIntoView === 'function') {
           link.scrollIntoView({ block: 'nearest' })
+        }
+        if (isActive && moveFocus && typeof link.focus === 'function') {
+          link.focus({ preventScroll: true })
         }
       })
     }
@@ -427,7 +430,11 @@ export function mountAppSwitcher(host: HTMLElement, options: MountAppSwitcherOpt
 
           link.addEventListener('mouseenter', () => {
             activeIndex = itemIdx
-            syncActive(false)
+            syncActive(false, false)
+          }, { signal })
+          link.addEventListener('focus', () => {
+            activeIndex = itemIdx
+            syncActive(false, false)
           }, { signal })
           link.addEventListener('click', (event) => {
             options.onSelect?.(item, event)
@@ -489,28 +496,28 @@ export function mountAppSwitcher(host: HTMLElement, options: MountAppSwitcherOpt
       if (event.key === 'ArrowDown') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'next')
-        syncActive()
+        syncActive(true, !inSearch)
       } else if (event.key === 'ArrowUp') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'prev')
-        syncActive()
+        syncActive(true, !inSearch)
       } else if (!inSearch && event.key === 'ArrowRight') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'next')
-        syncActive()
+        syncActive(true, true)
       } else if (!inSearch && event.key === 'ArrowLeft') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'prev')
-        syncActive()
+        syncActive(true, true)
       } else if (!inSearch && event.key === 'Home') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'first')
-        syncActive()
+        syncActive(true, true)
       } else if (!inSearch && event.key === 'End') {
         event.preventDefault()
         activeIndex = moveAppSwitcherIndex(total, activeIndex, 'last')
-        syncActive()
-      } else if (event.key === 'Enter' && inSearch && activeIndex >= 0) {
+        syncActive(true, true)
+      } else if (event.key === 'Enter' && (inSearch || event.target === panel) && activeIndex >= 0) {
         const targetLink = renderedLinks[activeIndex]
         if (targetLink) {
           event.preventDefault()
@@ -521,9 +528,9 @@ export function mountAppSwitcher(host: HTMLElement, options: MountAppSwitcherOpt
 
     const onPointerdown = (event: Event) => {
       const path = typeof event.composedPath === 'function' ? event.composedPath() : []
-      if (path.includes(trigger) || path.includes(panel)) return
+      if (path.includes(trigger) || path.includes(panel) || path.includes(scrim)) return
       const target = event.target
-      if (target instanceof Node && (trigger.contains(target) || panel.contains(target))) return
+      if (target instanceof Node && (trigger.contains(target) || panel.contains(target) || scrim.contains(target))) return
       close(false)
     }
 

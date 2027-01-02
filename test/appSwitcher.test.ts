@@ -93,7 +93,7 @@ describe('sanitizeAppSwitcherIcon', () => {
           attrs: { transform: 'rotate(15 12 12)' },
           children: [
             { tag: 'path', attrs: { d: 'M8 12h8', fill: 'rgba(15, 23, 42, 0.2)' } },
-            { tag: 'circle', attrs: { cx: 12, cy: 12, r: 2, fill: '#3e4ebc' } },
+            { tag: 'circle', attrs: { cx: 12, cy: 12, r: 2, fill: '#334155' } },
           ],
         },
       ],
@@ -135,6 +135,27 @@ describe('sanitizeAppSwitcherIcon', () => {
       viewBox: '0 0 24 24',
       elements: Array.from({ length: 33 }, () => validEl),
     })).toBeUndefined()
+  })
+
+  it('validates chained transforms in linear time without ReDoS backtracking', () => {
+    const valid = sanitizeAppSwitcherIcon({
+      viewBox: '0 0 24 24',
+      elements: [
+        { tag: 'g', attrs: { transform: 'translate(2, 4) rotate(15 12 12)' }, children: [{ tag: 'path', attrs: { d: 'M1 1h5' } }] },
+        { tag: 'g', attrs: { transform: 'translate(1,2)scale(0.5)' }, children: [{ tag: 'path', attrs: { d: 'M1 1h5' } }] },
+      ],
+    })
+    expect(valid).toBeDefined()
+
+    for (const repeats of [24, 80]) {
+      const start = performance.now()
+      const res = sanitizeAppSwitcherIcon({
+        viewBox: '0 0 24 24',
+        elements: [{ tag: 'g', attrs: { transform: `${'scale(1) '.repeat(repeats)}!` } }],
+      })
+      expect(res).toBeUndefined()
+      expect(performance.now() - start).toBeLessThan(50)
+    }
   })
 })
 
@@ -253,6 +274,36 @@ describe('createAppSwitcherLoader', () => {
 
     loader2.clear()
     expect(storage.has('lk-test-apps')).toBe(false)
+  })
+
+  it('preserves original sessionStorage expiresAt instead of extending TTL on read', async () => {
+    const now = Date.now()
+    const origExpiry = now + 50
+    storage.set('lk-test-ttl', JSON.stringify({
+      expiresAt: origExpiry,
+      catalog: {
+        groups: [{ id: 'g', title: 'Group' }],
+        items: [{ id: 'stored', name: 'Stored', url: 'https://stored.example.com', groupId: 'g' }],
+      },
+    }))
+    let calls = 0
+    const fetchImpl = (async () => {
+      calls += 1
+      return new Response(JSON.stringify({
+        groups: [{ id: 'g', title: 'Group' }],
+        items: [{ id: 'fresh', name: 'Fresh', url: 'https://fresh.example.com', groupId: 'g' }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }) as unknown as typeof fetch
+
+    const loader = createAppSwitcherLoader('/api/apps', { ttlMs: 60_000, storageKey: 'lk-test-ttl', fetchImpl })
+    const first = await loader.load()
+    expect(first.items[0]?.id).toBe('stored')
+    expect(calls).toBe(0)
+
+    await new Promise((r) => setTimeout(r, 70))
+    const second = await loader.load()
+    expect(second.items[0]?.id).toBe('fresh')
+    expect(calls).toBe(1)
   })
 
   it('rejects non-ok and non-JSON responses', async () => {

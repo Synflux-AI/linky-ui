@@ -114,6 +114,7 @@ export const LkAppSwitcher = defineComponent({
     const loadedCatalog = ref<AppSwitcherCatalog | null>(null)
     const triggerRef = ref<HTMLElement | null>(null)
     const panelRef = ref<HTMLElement | null>(null)
+    const scrimRef = ref<HTMLElement | null>(null)
     const searchRef = ref<HTMLInputElement | null>(null)
     let loadSeq = 0
     let loaderEndpoint: string | undefined
@@ -123,6 +124,10 @@ export const LkAppSwitcher = defineComponent({
     const setPanelRef = (el: unknown) => {
       const resolved = resolveElement(el)
       if (resolved !== panelRef.value) panelRef.value = resolved
+    }
+    const setScrimRef = (el: unknown) => {
+      const resolved = resolveElement(el)
+      if (resolved !== scrimRef.value) scrimRef.value = resolved
     }
     const setSearchRef = (el: unknown) => {
       searchRef.value = resolveElement(el) as HTMLInputElement | null
@@ -159,6 +164,8 @@ export const LkAppSwitcher = defineComponent({
       open,
       triggerRef,
       panelRef,
+      ignoreRefs: [scrimRef],
+      maxHeight: 520,
       placement: () => props.placement,
       matchWidth: false,
       onClose: () => {
@@ -235,10 +242,11 @@ export const LkAppSwitcher = defineComponent({
       if (open.value) void nextTick(() => updatePosition())
     })
 
-    const scrollActiveItem = () => {
+    const syncActiveItem = (moveFocus: boolean) => {
       if (activeIndex.value < 0) return
       const el = panelRef.value?.querySelectorAll('.lk-app-switcher__item')[activeIndex.value] as HTMLElement | undefined
       if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' })
+      if (moveFocus && el && typeof el.focus === 'function') el.focus({ preventScroll: true })
     }
 
     const onKeydown = (e: KeyboardEvent) => {
@@ -249,28 +257,28 @@ export const LkAppSwitcher = defineComponent({
       if (e.key === 'ArrowDown') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'next')
-        void nextTick(scrollActiveItem)
+        void nextTick(() => syncActiveItem(!inSearch))
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'prev')
-        void nextTick(scrollActiveItem)
+        void nextTick(() => syncActiveItem(!inSearch))
       } else if (!inSearch && e.key === 'ArrowRight') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'next')
-        void nextTick(scrollActiveItem)
+        void nextTick(() => syncActiveItem(true))
       } else if (!inSearch && e.key === 'ArrowLeft') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'prev')
-        void nextTick(scrollActiveItem)
+        void nextTick(() => syncActiveItem(true))
       } else if (!inSearch && e.key === 'Home') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'first')
-        void nextTick(scrollActiveItem)
+        void nextTick(() => syncActiveItem(true))
       } else if (!inSearch && e.key === 'End') {
         e.preventDefault()
         activeIndex.value = moveAppSwitcherIndex(total, activeIndex.value, 'last')
-        void nextTick(scrollActiveItem)
-      } else if (e.key === 'Enter' && inSearch && activeIndex.value >= 0) {
+        void nextTick(() => syncActiveItem(true))
+      } else if (e.key === 'Enter' && (inSearch || e.target === panelRef.value) && activeIndex.value >= 0) {
         const targetEl = panelRef.value?.querySelectorAll('.lk-app-switcher__item')[activeIndex.value] as HTMLAnchorElement | undefined
         if (targetEl) {
           e.preventDefault()
@@ -292,7 +300,7 @@ export const LkAppSwitcher = defineComponent({
     return () => {
       const { hostAttrs, triggerAttrs } = splitHostAttrs(attrs)
       const trigger = slots.trigger
-        ? h('span', mergeProps(triggerAttrs, { ref: setTriggerRef, style: { display: 'inline-flex' } }),
+        ? h('span', mergeProps(triggerAttrs, { ref: setTriggerRef, class: 'lk-app-switcher__trigger-wrap' }),
           slots.trigger({ open: open.value, toggle }))
         : h(LkButton, mergeProps(triggerAttrs, {
           ref: setTriggerRef,
@@ -312,6 +320,7 @@ export const LkAppSwitcher = defineComponent({
         const z = Number(panelStyle.value.zIndex ?? 60)
         const scrim = h('div', {
           key: `${panelId}-scrim`,
+          ref: setScrimRef,
           class: 'lk-backdrop lk-app-switcher__scrim',
           'aria-hidden': 'true',
           style: { zIndex: String(z - 1) },
@@ -371,6 +380,7 @@ export const LkAppSwitcher = defineComponent({
                   itemIdx === activeIndex.value && 'lk-app-switcher__item--active',
                 ],
                 onMouseenter: () => { activeIndex.value = itemIdx },
+                onFocus: () => { activeIndex.value = itemIdx },
                 onClick: (event: MouseEvent) => onItemClick(item, isCurrent, event),
               }, [
                 h('span', { class: 'lk-app-switcher__item-icon', 'aria-hidden': 'true' },

@@ -78,7 +78,7 @@ const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const RGB_COLOR_RE = /^rgba?\(\s*\d{1,3}(?:\.\d+)?\s*,\s*\d{1,3}(?:\.\d+)?\s*,\s*\d{1,3}(?:\.\d+)?(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/
 const VAR_TOKEN_RE = /^var\(--lk-[a-z0-9-]+\)$/
-const TRANSFORM_RE = /^(?:\s*(?:translate|rotate|scale|matrix)\(\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:\s*[\s,]\s*[-+]?(?:\d+\.?\d*|\.\d+))*\s*\)\s*)+$/
+const TRANSFORM_STEP_RE = /(?:translate|rotate|scale|matrix)\(\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:(?:\s*,\s*|\s+)[-+]?(?:\d+\.?\d*|\.\d+))*\s*\)\s*/y
 const NUMBER_STR_RE = /^[-+]?(?:\d+\.?\d*|\.\d+)$/
 const SAFE_GEOMETRY_RE = /^[a-zA-Z0-9\s.,+-]+$/
 const LINE_CAP_SET = new Set(['butt', 'round', 'square'])
@@ -145,6 +145,20 @@ function isSafePaintValue(value: unknown): value is string {
   return HEX_COLOR_RE.test(trimmed) || RGB_COLOR_RE.test(trimmed) || VAR_TOKEN_RE.test(trimmed)
 }
 
+function isSafeTransform(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (trimmed.length === 0 || trimmed.length > 256) return undefined
+  let pos = 0
+  while (pos < trimmed.length) {
+    TRANSFORM_STEP_RE.lastIndex = pos
+    const match = TRANSFORM_STEP_RE.exec(trimmed)
+    if (!match || match[0].length === 0) return undefined
+    pos = TRANSFORM_STEP_RE.lastIndex
+  }
+  return trimmed
+}
+
 function isSafeNumericAttr(value: unknown): string | number | undefined {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : undefined
@@ -180,8 +194,9 @@ function sanitizeSvgNode(
       if (typeof val !== 'string' || !LINE_JOIN_SET.has(val.trim())) return null
       attrs[key] = val.trim()
     } else if (key === 'transform') {
-      if (typeof val !== 'string' || !TRANSFORM_RE.test(val) || val.length > 256) return null
-      attrs[key] = val.trim()
+      const safeTransform = isSafeTransform(val)
+      if (!safeTransform) return null
+      attrs[key] = safeTransform
     } else if (key === 'd' || key === 'points') {
       if (typeof val !== 'string') return null
       const trimmed = val.trim()
@@ -446,7 +461,7 @@ export function moveAppSwitcherIndex(
   return current <= 0 || current >= total ? total - 1 : current - 1
 }
 
-function readStorageCache(key: string): AppSwitcherCatalog | null {
+function readStorageCache(key: string): { expiresAt: number; catalog: AppSwitcherCatalog } | null {
   try {
     if (typeof sessionStorage === 'undefined') return null
     const raw = sessionStorage.getItem(key)
@@ -456,7 +471,7 @@ function readStorageCache(key: string): AppSwitcherCatalog | null {
       sessionStorage.removeItem(key)
       return null
     }
-    return normalizeAppSwitcherCatalog(parsed.catalog)
+    return { expiresAt: parsed.expiresAt, catalog: normalizeAppSwitcherCatalog(parsed.catalog) }
   } catch {
     return null
   }
@@ -498,8 +513,8 @@ export function createAppSwitcherLoader(
       if (storageKey) {
         const stored = readStorageCache(storageKey)
         if (stored) {
-          memCache = { expiresAt: Date.now() + ttlMs, catalog: stored }
-          return stored
+          memCache = stored
+          return stored.catalog
         }
       }
       if (inFlight && inFlight.generation === generation) return inFlight.promise

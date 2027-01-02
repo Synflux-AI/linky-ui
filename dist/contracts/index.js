@@ -787,6 +787,7 @@ export const LINKY_UI_CONTRACTS = [
         title: 'Cross-System App Switcher',
         cssPrimitives: [
             '.lk-app-switcher-host',
+            '.lk-app-switcher__trigger-wrap',
             '.lk-app-switcher__trigger',
             '.lk-app-switcher__scrim',
             '.lk-app-switcher__panel',

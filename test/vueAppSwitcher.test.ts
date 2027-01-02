@@ -150,4 +150,54 @@ describe('LkAppSwitcher', () => {
     await nextTick()
     expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
   })
+
+  it('supports searchable:false focus/Enter, scrim pointerdown guard, and style-free #trigger SSR', async () => {
+    const ssrTrigger = await renderToString(createSSRApp({
+      render: () => h(LkAppSwitcher, { catalog }, {
+        trigger: () => h('button', { type: 'button' }, 'Apps'),
+      }),
+    }))
+    expect(ssrTrigger).toContain('lk-app-switcher__trigger-wrap')
+    expect(ssrTrigger).not.toContain('style=')
+
+    const selected: string[] = []
+    const { root } = mount(() => h(LkAppSwitcher, {
+      catalog,
+      searchable: false,
+      currentAppId: 'mail',
+      onSelect: (item: AppSwitcherItem) => selected.push(item.id),
+    }))
+
+    const trigger = root.querySelector('button.lk-app-switcher__trigger') as HTMLButtonElement
+    trigger.click()
+    await nextTick()
+
+    const panel = document.body.querySelector('.lk-app-switcher__panel') as HTMLElement
+    const scrim = document.body.querySelector('.lk-app-switcher__scrim') as HTMLElement
+    const links = Array.from(panel.querySelectorAll('.lk-app-switcher__item')) as HTMLAnchorElement[]
+
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(document.activeElement).toBe(links[0]!)
+
+    // Scrim pointerdown keeps panel open; click closes it.
+    scrim.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(document.body.querySelector('.lk-app-switcher__panel')).not.toBeNull()
+
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(selected).toEqual(['mail'])
+    expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
+
+    trigger.click()
+    await nextTick()
+    const scrim2 = document.body.querySelector('.lk-app-switcher__scrim') as HTMLElement
+    scrim2.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(document.body.querySelector('.lk-app-switcher__panel')).not.toBeNull()
+    scrim2.click()
+    await nextTick()
+    expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
+  })
 })

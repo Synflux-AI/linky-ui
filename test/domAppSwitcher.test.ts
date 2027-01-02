@@ -166,12 +166,51 @@ describe('mountAppSwitcher', () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
     expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
 
+    // Scrim pointerdown must not close early (prevents click-through); click dismisses cleanly.
     trigger.click()
     const scrim = document.body.querySelector('.lk-app-switcher__scrim') as HTMLElement
+    scrim.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+    expect(document.body.querySelector('.lk-app-switcher__panel')).not.toBeNull()
     scrim.click()
     expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
 
     dispose()
     expect(host.children).toHaveLength(0)
+  })
+
+  it('moves focus and activates with Enter when searchable is false or after focusing a link', () => {
+    const host = mountEl()
+    const selected: string[] = []
+    const dispose = mountAppSwitcher(host, {
+      catalog: testCatalog,
+      searchable: false,
+      currentAppId: 'mail',
+      onSelect: (item) => selected.push(item.id),
+    })
+    unmounts.push(dispose)
+
+    const trigger = host.querySelector('button.lk-app-switcher__trigger') as HTMLButtonElement
+    trigger.click()
+    const panel = document.body.querySelector('.lk-app-switcher__panel') as HTMLElement
+    const links = Array.from(panel.querySelectorAll('.lk-app-switcher__item')) as HTMLAnchorElement[]
+
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    expect(document.activeElement).toBe(links[0]!)
+    expect(links[0]?.classList.contains('lk-app-switcher__item--active')).toBe(true)
+
+    links[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    expect(document.activeElement).toBe(links[1]!)
+
+    links[0]!.focus()
+    links[0]!.click()
+    expect(selected).toEqual(['mail'])
+    expect(document.body.querySelector('.lk-app-switcher__panel')).toBeNull()
+
+    // Reopen and verify Enter on panel container activates highlighted link too.
+    trigger.click()
+    const panel2 = document.body.querySelector('.lk-app-switcher__panel') as HTMLElement
+    panel2.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    panel2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    expect(selected).toEqual(['mail', 'mail'])
   })
 })
