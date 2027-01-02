@@ -15,6 +15,7 @@ export { LkCopyButton } from './LkCopyButton.js';
 export { LkTableSortButton } from './LkTableSortButton.js';
 export { LkSelect } from './LkSelect.js';
 export { LkRowActionsMenu } from './LkRowActionsMenu.js';
+export { LkAppSwitcher } from './LkAppSwitcher.js';
 export { LkComparisonSwitch } from './LkComparisonSwitch.js';
 export { LkTimeRangeSegmented } from './LkTimeRangeSegmented.js';
 export { LkDateRangePopover } from './LkDateRangePopover.js';

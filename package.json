@@ -1,6 +1,6 @@
 {
   "name": "@linky/ui",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Shared design tokens, framework-agnostic utilities, and UI primitives for Linky products",
   "type": "module",
   "license": "MIT",
@@ -125,6 +125,16 @@
       "types": "./dist/dom/filters.d.ts",
       "import": "./dist/dom/filters.js",
       "default": "./dist/dom/filters.js"
+    },
+    "./core/app-switcher": {
+      "types": "./dist/core/appSwitcher.d.ts",
+      "import": "./dist/core/appSwitcher.js",
+      "default": "./dist/core/appSwitcher.js"
+    },
+    "./dom/app-switcher": {
+      "types": "./dist/dom/appSwitcher.d.ts",
+      "import": "./dist/dom/appSwitcher.js",
+      "default": "./dist/dom/appSwitcher.js"
     },
     "./core/charts": {
       "types": "./dist/core/charts/index.d.ts",

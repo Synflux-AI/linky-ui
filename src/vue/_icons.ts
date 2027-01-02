@@ -83,3 +83,36 @@ export function renderCalendarIcon(size = 14): VNode {
     h('path', { d: 'M5 1.5v3M11 1.5v3M2 6.5h12' }),
   ])
 }
+
+export function renderAppGridIcon(size = 16): VNode {
+  const dots: VNode[] = []
+  for (const cy of [3.5, 8, 12.5]) {
+    for (const cx of [3.5, 8, 12.5]) {
+      dots.push(h('circle', { cx, cy, r: 1.3 }))
+    }
+  }
+  return h('svg', {
+    class: 'lk-icon',
+    viewBox: '0 0 16 16',
+    width: size,
+    height: size,
+    fill: 'currentColor',
+    'aria-hidden': 'true',
+  }, dots)
+}
+
+export function renderSearchIcon(size = 14, extraClass?: string): VNode {
+  return iconSvg(
+    size,
+    [h('circle', { cx: 7, cy: 7, r: 4.5 }), h('path', { d: 'M10.5 10.5L13.5 13.5' })],
+    extraClass,
+  )
+}
+
+export function renderExternalLinkIcon(size = 12, extraClass?: string): VNode {
+  return iconSvg(
+    size,
+    [h('path', { d: 'M6 10l6-6' }), h('path', { d: 'M7.5 4H12v4.5' })],
+    extraClass,
+  )
+}
